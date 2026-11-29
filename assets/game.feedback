@@ -1,0 +1,154 @@
+# Game feel: what each game event does (editor [Feedback] panel). One block per reaction, fields from feedback::Reaction.
+@format feedback 1
+
+reaction Tag
+  sound tag
+  effect star
+  shake 0.08
+  shakeSeconds 0.2
+  shakeRange 15
+
+reaction Tag.local
+  players local
+  shake 0.16
+  shakeSeconds 0.2
+  flash 0.08
+  flashSeconds 0.08
+  hitStop 0.06
+
+reaction TagVictim
+  shake 0.22
+  shakeSeconds 0.25
+  flash 0.18
+  flashSeconds 0.15
+  flashColor #FF6040
+  hitStop 0.08
+
+reaction Eliminated
+  sound blast
+  effect blast
+  shake 0.45
+  shakeSeconds 0.45
+  shakeFrequency 14
+  shakeRange 25
+
+reaction Eliminated.smoke
+  effect smoke
+
+reaction Eliminated.local
+  players local
+  flash 0.55
+  flashSeconds 0.5
+  flashColor #FF8A30
+  hitStop 0.12
+
+reaction Land
+  sound land
+  soundParam speed
+  effect dust
+  strengthFrom value
+  strengthFull 14
+
+reaction FuseDanger.local
+  players local
+  flash 0.12
+  flashSeconds 0.2
+  flashColor #FF3020
+
+reaction RoundWin
+  sound roundWin
+  effect star
+
+reaction Hide
+  sound rustle
+  effect leaves
+
+reaction Unhide
+  sound rustle
+  effect leaves
+
+reaction Found
+  sound found
+  effect leaves
+  shake 0.1
+  shakeRange 12
+
+reaction Found.star
+  effect star
+
+reaction Shove
+  sound shove
+  effect dust
+  shake 0.06
+  shakeRange 10
+
+reaction ShoveHit.local
+  players local
+  shake 0.18
+  shakeSeconds 0.2
+  hitStop 0.05
+
+reaction Impact
+  sound impact
+  soundParam speed
+  effect dust
+  strengthFrom value
+  strengthFull 8
+
+reaction Pickup
+  sound pickup
+  effect star
+
+reaction ItemUse
+  sound itemUse
+  effect spark
+  shake 0.05
+  shakeRange 8
+
+reaction TrapSet
+  sound snareSet
+  effect dust
+
+reaction Snared
+  sound snareSnap
+  effect star
+  shake 0.12
+  shakeRange 10
+
+reaction Snared.local
+  players local
+  hitStop 0.08
+  flash 0.15
+  flashSeconds 0.15
+  flashColor #FF9040
+
+reaction CrateBack
+  sound crateBack
+  effect spark
+
+reaction Jump
+  sound jump
+
+reaction SprintStart
+  sound sprint
+
+reaction StaminaEmpty
+  sound winded
+
+reaction ShoveHit
+  sound shoveHit
+
+reaction FuseWarn
+  sound alarm
+
+reaction FuseDanger
+  sound alarm
+
+reaction Countdown
+  sound countdown
+
+reaction MatchStart
+  sound go
+
+reaction Footstep
+  sound step

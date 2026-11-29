@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.6; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/GameOptions.h"
 
 #include "mealkit/core/Modules.h"
@@ -15,13 +15,15 @@ void printGameUsage(const char* name, bool headless) {
     else std::printf("%s (MealKit %s)\n", name, MEALKIT_VERSION);
     std::printf("Match:\n"
                 "  --host [port]          host a match (default: the game's default port, game.defaultPort in mealkit.project)\n"
-                "  --join <addr[:port]>   join a host\n");
+                "  --join <addr[:port]>   join a host (or, with a relay, a six-digit room code)\n"
+                "  --relay <ws://..>      host and join rooms on a relay server (tools/relay.py; default game.relayNativeUrl)\n");
     if (!headless)
         std::printf("  --steam                host a Steam friends-only lobby (invite with I or Shift+Tab)\n"
                     "  --steam-join <lobby>   join a Steam lobby by id (invites from Steam join automatically)\n");
     std::printf("  --local                host on 127.0.0.1 only (same-PC testing)\n"
                 "  --players <n>          max players when hosting (default: the game's default, max 8)\n"
                 "  --auto-start <n>       host: start when n players are in the lobby%s\n"
+                "%s"
                 "  --match-data <n>       match setting chosen by the host and sent to everyone (the game decides; alias --bodies)\n"
                 "  --delay <ms>           fixed input delay in milliseconds (default: automatic from the players' ping, mealkit.project)\n"
                 "  --seed <n>             world seed\n"
@@ -37,13 +39,18 @@ void printGameUsage(const char* name, bool headless) {
                 "  --desync-test <t>      nudge the physics before tick t to cause a desync (dumps go to build/desync)\n"
                 "  --record-inputs <file> save the confirmed inputs and hashes of every tick\n"
                 "  --modules              list the engine modules built into this executable, in dependency order\n",
-                headless ? " (default: --players)" : "", headless ? " (required unless replaying)" : "");
+                headless ? " (default: --players)" : "",
+                headless ? "  --dedicated            host a dedicated server: it holds slot 0 without playing, --players counts clients (max 7), --auto-start is the minimum\n"
+                           "                         that starts the match, one match per process (exits when the last client leaves)\n"
+                         : "",
+                headless ? " (required unless replaying or --dedicated)" : "");
     if (headless)
         std::printf("  --replay-inputs <file> replay a recorded match and compare every tick hash (no network)\n"
                     "  --test <file>          run a scenario test (tests/*.scenario) and check state values\n"
                     "  --update-expected      with --test: rewrite the == values in the file with the current results\n"
                     "  --write-kinds          write build/editor/kinds.txt (object kinds for MkRender) and exit\n"
-                    "  --final-state          print the state numbers at the last tick (STATE path value)\n");
+                    "  --final-state          print the state numbers at the last tick (STATE path value)\n"
+                    "  --gym                  learning-agent environment: JSON lines on stdin/stdout (reset/step/close, game/Gym.h)\n");
     std::printf("  --any-build            host: accept peers running a different build (compiler comparison tests)\n"
                 "  --net-lag <ms>         add round-trip time to this process's connection (testing)\n"
                 "  --net-jitter <ms>      vary each packet's delay by up to this much (testing)\n"
@@ -72,6 +79,7 @@ void printGameUsage(const char* name, bool headless) {
                 "  --benchmark [seconds]  fixed seed, bot input, vsync off: measure 30 s after a 3 s warm-up, write benchmark.txt, exit\n"
                 "  --benchmark-out <txt>  benchmark report path (default benchmark.txt)\n"
                 "  --cook <out.pak>       cook the assets the game reaches into a pack and exit (development builds; build.bat Export runs it)\n"
+                "  --cook-web             with --cook: cook for the browser (ADPCM audio, webHalfTextures at half size)\n"
                 "  --pack <file.pak>      play from this pack instead of the assets folder (default: the .pak next to the exe)\n"
                 "  --headless --help      run without a window (headless options, replay)\n");
 }
@@ -101,9 +109,11 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if ((a == "--steam-join" || a == "+connect_lobby") && !headless && next(v)) { // +connect_lobby: accepting a Steam invite
             o.mode = MatchOptions::Mode::SteamJoin;
             o.steamLobby = std::strtoull(v, nullptr, 10);
-        } else if (a == "--local") o.loopbackOnly = true;
+        } else if (a == "--relay" && next(v)) o.relayUrl = v;
+        else if (a == "--local") o.loopbackOnly = true;
         else if (a == "--players" && next(v)) o.maxPlayers = u32Of(v);
         else if (a == "--auto-start" && next(v)) o.autoStart = u32Of(v);
+        else if (a == "--dedicated" && headless) o.dedicated = true, o.mode = MatchOptions::Mode::Host;
         else if ((a == "--match-data" || a == "--bodies") && next(v)) o.matchData = u32Of(v);
         else if (a == "--delay" && next(v)) o.inputDelayMs = u32Of(v), o.delayGiven = true;
         else if (a == "--seed" && next(v)) o.seed = std::strtoull(v, nullptr, 10);
@@ -123,6 +133,7 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--update-expected" && headless) o.updateExpected = true;
         else if (a == "--write-kinds" && headless) o.writeKinds = true;
         else if (a == "--final-state" && headless) o.finalState = true;
+        else if (a == "--gym" && headless) o.gym = true;
         else if (a == "--any-build") o.anyBuild = true;
         else if (a == "--net-lag" && next(v)) o.netLagMs = static_cast<f32>(std::atof(v));
         else if (a == "--net-jitter" && next(v)) o.netJitterMs = static_cast<f32>(std::atof(v));
@@ -170,6 +181,7 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
             if (i + 1 < argc && argv[i + 1][0] != '-') w.benchmarkSeconds = std::max(1.0, std::atof(argv[++i]));
         } else if (a == "--benchmark-out" && next(v)) w.benchmarkPath = v;
         else if (a == "--cook" && next(v)) w.cookPath = v;
+        else if (a == "--cook-web") w.cookWeb = true;
         else if (a == "--pack" && next(v)) w.packPath = v;
         else if (a == "--modules") { // engine modules in this build (core/Modules.h), then exit
             logEngineModules();

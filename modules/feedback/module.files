@@ -1,8 +1,9 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine feedback 0.1.5 v0.1.5 eb882826e9b8a791bf3215d7e37b8b62b71cba45 https://github.com/MealKit-Engine/module-feedback
-1c0f678de30eef295883471a5c6d3c70b6ecb5e5290fe20ea4391cadf561dc69  editor/mealkit/editor/FeedbackPanel.cpp
-8b31eec38fc51bda111b4903c47bc49ed669473d5859a6e5d1aac8d62110a291  editor/mealkit/editor/FeedbackPanel.h
-7fc5d77dd117a05be1215f5e0f56c8bb391cc68759998267233a34935af12224  include/mealkit/feedback/Feedback.h
+source engine feedback 0.2.0 v0.2.0 f3a8479d6bd4f3bacfabcd5ac02ee3381d04055b https://github.com/MealKit-Engine/module-feedback
+bea3a180bf1b3484aeaead696c40d7cf65b797cce02dc48b12718d264076e730  API.txt
+007d8b791950eb914eeb0f4f8f17bdd0f09de2764c59d43c32f9c01f1ca46e44  editor/mealkit/editor/FeedbackPanel.cpp
+8d3b3d0b75daf0fa4d9dc22be3d38207d8845217964c5aa4fa7f6899f06c7204  editor/mealkit/editor/FeedbackPanel.h
+0a6abdd6a7f40889969e5b71d8d251e0a1842cd38b5170439d9d6ab76cdbc4d6  include/mealkit/feedback/Feedback.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-bc26ef0d65c2ad5902c1ddea467fb40116e81f0769407de39efa1f039d736a01  module.txt
-330ad9290507fad796723bb45b1dbdc4e4be0511e5d9e330ff587cdca588a3d2  src/mealkit/feedback/Feedback.cpp
+8c7ab1e9ad1bb9d2333c0b9ecf2dc2408b388df52dfc07c35af6e01dcf72730c  module.txt
+3dc8053368c39bfea6ee5a9c77c9e589fb6d4267b197014ff30e979d40d99bfb  src/mealkit/feedback/Feedback.cpp

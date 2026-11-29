@@ -1,10 +1,12 @@
-// Vendored copy of module-feedback 0.1.5; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-feedback 0.2.0; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/render/Fwd.h"
 #include "mealkit/core/Math.h"
 #include "mealkit/core/Reflect.h"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -12,10 +14,14 @@ namespace mealkit::audio {
 class Engine;
 }
 
-// Event → feedback table (docs/CODING_MODEL.md "Attaching sound, effects, and shake to simulation events"): game feel as data.
-// One row of assets/feedback.table = event kind (MEALKIT_ENUM value name of the game event type) → sound + screen shake + flash + hitstop.
-// The game just calls ctx.feedback.trigger(event, localPlayer) per tick event, and the table decides what happens (editor [Feedback] panel).
-// It's all view side: hitstop only freezes the screen while the simulation keeps running (lockstep). The table is outside the content hash, so edits during play show immediately.
+// Event → feedback (docs/CODING_MODEL.md "Attaching sound, effects, and shake to simulation events"): game feel as data.
+// assets/game.feedback ("@format feedback 1"), one block per reaction:
+//   reaction Push                 ← event kind (MEALKIT_ENUM value name of the game event type), or "Push.local": another reaction to Push
+//     sound push                  ← Reaction fields, one per line
+//     shake 0.12
+//   reaction Footstep             ← a name animation and cutscene events play (Player::play)
+// The game just calls ctx.feedback.trigger(event, localPlayer) per tick event, and the file decides what happens (editor [Feedback] panel).
+// It's all view side: hitstop only freezes the screen while the simulation keeps running (lockstep). The file is outside the content hash, so edits during play show immediately.
 namespace mealkit::feedback {
 
 // One feedback row. Field descriptions are editor text, so English (Korean in engine/res/strings/ko.txt)
@@ -46,7 +52,10 @@ MEALKIT_STRUCT(Reaction) {
     MEALKIT_FIELD(f32, kickSeconds, 0.2f, "Bloom and exposure kick time (s)");
     MEALKIT_FIELD(f32, hitFlash, 0.0f, "Object flash at full strength (0 to 1)");
     MEALKIT_FIELD(f32, hitFlashSeconds, 0.1f, "Object flash time (s)|showIf=hitFlash>0");
-    MEALKIT_FIELD(std::string, targetFrom, "player", "Event field with the id that flashes|showIf=hitFlash>0");
+    MEALKIT_FIELD(std::string, targetFrom, "player", "Event field with the id of the object hit flash and squash act on");
+    MEALKIT_FIELD(f32, squash, 0.0f, "Object squash kick at full strength (negative squashes, positive stretches)");
+    MEALKIT_FIELD(f32, squashFrequency, 5.0f, "Squash spring frequency (Hz)|showIf=squash");
+    MEALKIT_FIELD(f32, squashDamping, 0.3f, "Squash spring damping (1 is no wobble)|showIf=squash");
 };
 
 // One particle effect = assets/effects/<name>.fx (docs/DECISIONS.md 2026-10-27 "Particles use our own runtime"). A burst of particles emitted at once:
@@ -72,7 +81,13 @@ MEALKIT_STRUCT(Effect) {
 };
 inline constexpr const char* kEffectFolder = "effects"; // relative to assets, files are <name>.fx
 
-inline constexpr const char* kFeedbackTable = "feedback.table"; // relative to assets
+inline constexpr const char* kFeedbackFile = "game.feedback"; // relative to assets
+
+// Reads a feedback file's text: reaction names and values in file order. Problems (format, unknown fields, bad values) go to errors.
+bool readFeedback(std::string_view source, const std::string& path, std::vector<std::string>& names, std::vector<Reaction>& reactions,
+                  std::vector<std::string>& errors);
+// The file text for these reactions (fields equal to the default are left out)
+std::string writeFeedback(const std::vector<std::string>& names, const std::vector<Reaction>& reactions);
 
 class Player {
 public:
@@ -110,18 +125,28 @@ public:
     void postKick(f32& bloom, f32& exposure) const;
     // Flash amount 0..1 of an id from the row's targetFrom field. View code passes it to render::instanceFlash when drawing that object
     f32 objectFlash(u32 id) const;
+    // Squash of an id from the row's targetFrom field: a damped spring kicked by `squash`. Height scale is 1 + value; view code keeps the volume
+    // (width = 1/sqrt(height), see squashScale) and multiplies it into the object's scale. Already scaled by the flash setting
+    f32 objectSquash(u32 id) const;
     // During hitstop (freezes game view clocks/interpolation/effects. The simulation continues)
     bool hitStop() const;
     void clear(); // clears ongoing shake/flash/hitstop (when stopping play)
     // Accessibility (player settings): shake/flash scale 0..1, hitstop on/off. The table stays the same; only results are multiplied
     void setAccessibility(f32 shakeScale, f32 flashScale, bool hitStop);
 
-    void reload(); // reread the table now (after the editor saves)
+    void reload(); // reread the file now (after the editor saves)
     const std::vector<std::string>& rowIds() const;
 
 private:
     struct Impl;
     Impl* m = nullptr;
 };
+
+// Squash value (Player::objectSquash) to a scale that keeps the volume: {xz, y, xz}. The height never goes below 0.2 or the object would vanish
+inline Vec3 squashScale(f32 squash) {
+    const f32 y = std::max(1.0f + squash, 0.2f); // const-ok: never flip or vanish
+    const f32 xz = 1.0f / std::sqrt(y);
+    return {xz, y, xz};
+}
 
 } // namespace mealkit::feedback

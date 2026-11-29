@@ -1,6 +1,7 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine online 0.1.2 v0.1.2 d938f1bf0c2b407b5abb4c523b5a5cf40020d884 https://github.com/MealKit-Engine/module-online
+source engine online 0.1.3 v0.1.3 4cea0a886c28d1c4493c2c56e396f989f1bb19eb https://github.com/MealKit-Engine/module-online
+307f26b4002c18109186c03a1cc7ca956d12ac5d3bcfe9b8a10a411e9d2830d9  API.txt
 438d51ac86649f7ec59ee5792cddcacfc3f5571838eaf378fc4bac8eb4edd113  include/mealkit/online/Online.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-a5a1850a3f137212f6c179e1a4710ddd5046f5358b441668a046cd5a93547d53  module.txt
+7beb51a8e946318bc8ab5152bdb70999ddf13f161823edb53c7804afb9751cc5  module.txt
 336a636cc934a7203a39cc6080915326f3baccc35d8bfce5b7329bdcda811e42  src/mealkit/online/OnlineNone.cpp

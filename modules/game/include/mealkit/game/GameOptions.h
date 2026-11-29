@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.6; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Types.h"
@@ -16,11 +16,14 @@ namespace mealkit::game {
 struct MatchOptions {
     enum class Mode { Offline, Host, Join, SteamHost, SteamJoin } mode = Mode::Offline;
     u16 port = 0; // 0 = game defaults() (usually game.defaultPort in mealkit.project)
-    std::string joinAddress;
+    std::string joinAddress; // or a relay room code (net/Relay.h)
+    std::string relayUrl;    // --relay <ws://host:port>: host and join codes through this relay (desktop; over game.relayNativeUrl)
+    std::string relayGame;   // headless: the game's name on the relay (filled from the project)
     u64 steamLobby = 0;     // SteamJoin: lobby id
     bool loopbackOnly = false; // 127.0.0.1 only (same-PC tests, no firewall prompt)
     u32 maxPlayers = 0;     // 0 = game defaults()
     u32 autoStart = 0;      // host: start when this many players gather (headless 0 = maxPlayers)
+    bool dedicated = false; // --dedicated (headless host): a server that holds slot 0 without playing; --players counts clients (max 7), --auto-start is the minimum that starts the match
     u32 matchData = 0;      // match setting decided by the game (set by the host and sent to everyone. sandbox: box count, 0 = scene)
     u32 inputDelayMs = 100; // --delay <ms>: fixed if given, otherwise auto adjustment from project settings (this is the initial value)
     u32 inputDelay = 3;     // ticks (set from inputDelayMs and the tick rate after reading the project)
@@ -38,6 +41,7 @@ struct MatchOptions {
     std::string hashLogPath, recordInputsPath;
     std::string replayInputsPath; // headless --replay-inputs (hash comparison), windowed --replay (viewing)
     std::string testPath;         // headless --test: scenario file (game/Scenario.h)
+    bool gym = false;             // --gym: headless learning-agent environment on stdin/stdout (game/Gym.h)
     bool finalState = false;      // --final-state: print the numbers of the state at the last tick ("STATE path value")
     bool writeKinds = false;      // --write-kinds: write build/editor/kinds.txt (object kinds for MkRender) and exit
     bool updateExpected = false;  // --update-expected: rewrite the scenario's == values with the results
@@ -69,6 +73,7 @@ struct WindowOptions {
     f64 benchmarkSeconds = 0.0; // --benchmark [seconds]: benchmark mode if not 0 (mealkit/game/Benchmark.h)
     std::string benchmarkPath = "benchmark.txt";
     std::string cookPath; // --cook: write the shipping pack and exit (game/Cook.h)
+    bool cookWeb = false; // --cook-web: cook for the browser (smaller audio and textures, game/Cook.h)
     std::string packPath; // --pack: mount this pack instead of the *.pak next to the exe (play the cooked game in a dev build)
 };
 

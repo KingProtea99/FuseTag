@@ -1,6 +1,7 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine scene 0.3.2 v0.3.2 064427331c14c45c2dfd5ab278e731ac2ff8a7d0 https://github.com/MealKit-Engine/module-scene
-cfba7589eafb705b0ea97ced3080e4ae6b185a19f29274084b7dbb08436c3d3d  include/mealkit/scene/Scene.h
+source engine scene 0.3.7 v0.3.7 2ea1e14965778d8d89e0d4beee2c549d6e01442b https://github.com/MealKit-Engine/module-scene
+ad5ba71ae4abf25772e9ab8c3b90edb3f1fd50e53edd7ae0343940300c566f4d  API.txt
+fef7e9418a6c2110fe669c69abfda73b27534fe69af5a24c2d2e6e8983a2bf4a  include/mealkit/scene/Scene.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-7fdc28d00122246679ad52c5676be79331949e1834c7a236539d542f03717e3d  module.txt
-d359b6759c5174c0b62503f4061f82c04d901b3c41f9b5d52fb1359651077442  src/mealkit/scene/Scene.cpp
+06d4815afdfe4366d98adabedee094e05cbde2a0dadb37906f4364a59bee9d64  module.txt
+316bf2107bd30fcb1af5c9b7d460ae251192e79b3b30ec9be7dc03c512f9a7d1  src/mealkit/scene/Scene.cpp

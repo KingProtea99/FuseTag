@@ -1,8 +1,9 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine session 0.1.2 v0.1.2 31b2239bb50c6fc18e9d641c9e026f069b45e200 https://github.com/MealKit-Engine/module-session
+source engine session 0.1.3 v0.1.3 15acf6555291b36648c31b412164a2d7aade7b1b https://github.com/MealKit-Engine/module-session
+cc1f11ca5a9e549508dcd05b02f0a7fe1570426f409732f5cb608cd03408f78d  API.txt
 61c1c6f9b499179a10e40fbd7890760f1a16af5aa03bcaa5d493b4de71bd632b  include/mealkit/session/LocalSession.h
-d17a5eb4a17a36dbdfed94479b4b976d60f1948e89c3d6554c540f7610094dd5  include/mealkit/session/Session.h
+7c2c2ba85cbb8f07750be8e32a2f1e24338780bb88ed5a03bd79317997f981dc  include/mealkit/session/Session.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-70bad66c252c037f167017da8a7729aa325d528a3da165bdea2350e3d0cf3175  module.txt
+f5a3b3b672d837098070a413366663e29bf26f8dd4944284ce62b428a53685fc  module.txt
 4dd880057c537c63daccfaf1a7709530e1b27c1313637f6e02d12e90bb79b27d  src/mealkit/session/LocalSession.cpp
 7ef75f8192afaff98fb5af1d48bc747a038808f6486f049c73fec7aa24b2d784  src/mealkit/session/Session.cpp

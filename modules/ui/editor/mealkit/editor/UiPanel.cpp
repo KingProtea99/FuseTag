@@ -1,3 +1,4 @@
+// Vendored copy of module-ui 0.1.17; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/editor/UiPanel.h"
 
 #include "mealkit/editor/FieldEditor.h"

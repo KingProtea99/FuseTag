@@ -1,3 +1,4 @@
+// Vendored copy of module-ui 0.1.17; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mkui/Document.h"

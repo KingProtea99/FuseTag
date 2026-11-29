@@ -1,4 +1,4 @@
-// Vendored copy of module-scene 0.3.2; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-scene 0.3.7; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Math.h"
@@ -29,6 +29,8 @@ inline constexpr const char* kTypeReverbZone = "reverb_zone"; // reverb area (vi
 inline constexpr const char* kTypeTerrain = "terrain"; // heightmap terrain (colliding, fields are TerrainFields, asset/Terrain.h). size = the box the heights fill
 inline constexpr const char* kTypeSprite = "sprite"; // image in the world (view only, fields are SpriteFields, render/Sprites.h). color = tint
 
+inline constexpr const char* kTypePath = "path"; // ordered points an `ai` patrol follows (invisible in the game, fields are PathFields, readPath); enters the content hash
+inline constexpr const char* kTypeJoint = "joint"; // physics joint between two named solids (fields are JointFields, readJoint); enters the content hash
 inline constexpr const char* kTypeTilemap = "tilemap"; // painted grid of sheet cells (fields are TilemapFields); solid tiles collide as merged boxes (tilemapBoxes)
 
 // Fields of point light objects (a built-in kind, but edited with inspector/field lines like game kinds). Read with readObject<PointLightFields>(e)
@@ -85,9 +87,35 @@ MEALKIT_STRUCT(TilemapFields) {
     MEALKIT_FIELD(i32, height, 9, "Grid height (cells)");
     MEALKIT_FIELD(f32, cellSize, 1.0f, "Cell size (m)");
     MEALKIT_FIELD(std::string, solid, {}, "Solid tiles (sheet cell numbers, e.g. 3 5 8-11)");
-    MEALKIT_FIELD(std::string, cells, {}, "Cells (tile numbers row by row from the top, . = empty)");
+    MEALKIT_FIELD(std::string, cells, {}, "Cells (tile numbers row by row from the top, . for empty)");
     MEALKIT_VIEW_FIELD(i32, layer, 0, "Layer (higher draws over lower)");
     MEALKIT_VIEW_FIELD(bool, pixelArt, true, "Pixel art (nearest texel, no filtering)");
+};
+
+// Fields of path objects (docs/DECISIONS.md 2026-11-25 "E1 paths"): a polyline of points in the object's own space ("x y z; x y z; ..."), so
+// moving, turning or scaling the object moves the path. closed joins the last point back to the first. Read with readPath
+MEALKIT_STRUCT(PathFields) {
+    MEALKIT_FIELD(bool, closed, false, "Closed loop (the last point joins the first)");
+    MEALKIT_FIELD(std::string, points, {}, "Points (x y z; x y z; ... in the object's space)");
+};
+
+// Fields of joint objects (docs/DECISIONS.md 2026-11-25 "E7 joints"): a physics link between two scene objects named by bodyA and bodyB (`solid`
+// objects; an empty name is the world). The object's position is the anchor, its local +Y the hinge/slider axis. A solid a
+// joint names turns dynamic when its dynamic flag says so (the other stays as it is). Spring and Rope run from the anchor to body B's own position.
+// Hinge limits are in degrees, slider limits in meters, both from the placed pose; 0 and 0 = free. Read with readJoint
+MEALKIT_ENUM(JointKind, u8, Hinge, Slider, Spring, Fixed, Rope);
+MEALKIT_STRUCT(JointFields) {
+    MEALKIT_FIELD(JointKind, kind, JointKind::Hinge, "Kind");
+    MEALKIT_FIELD(std::string, bodyA, {}, "Body A (object name, empty: the world)");
+    MEALKIT_FIELD(std::string, bodyB, {}, "Body B (object name, empty: the world)");
+    MEALKIT_FIELD(bool, dynamicA, false, "Body A is dynamic");
+    MEALKIT_FIELD(bool, dynamicB, true, "Body B is dynamic");
+    MEALKIT_FIELD(f32, limitMin, 0.0f, "Lower limit (degrees for hinge, m for slider)");
+    MEALKIT_FIELD(f32, limitMax, 0.0f, "Upper limit (degrees for hinge, m for slider)");
+    MEALKIT_FIELD(f32, length, 0.0f, "Spring rest / rope max length (m, 0: as placed)");
+    MEALKIT_FIELD(f32, frequency, 2.0f, "Spring frequency (Hz)");
+    MEALKIT_FIELD(f32, damping, 0.3f, "Spring damping ratio");
+    MEALKIT_FIELD(f32, breakForce, 0.0f, "Break force (N, 0: unbreakable)");
 };
 
 // Fields of scatter layers: one model painted many times. Instances are in file (written by the editor), not in the scene
@@ -150,6 +178,7 @@ struct Entity {
     std::string folder;         // scene tree folder ("Props/Trees", empty = none). Editor only: not in the content hash, games don't read it
     std::string model;          // glTF path (relative to the assets folder, e.g. models/tree.glb). A box if empty
     reflect::TextFields fields; // fields of game kinds (path, value text)
+    std::string source;         // "<file>:<line>" of the `entity` line when read from a file (load warnings only; not saved, not in the hash)
 
     bool is(const char* typeName) const { return type == typeName; }
     template <class T>
@@ -266,12 +295,48 @@ struct TileBox {
 };
 std::vector<TileBox> tilemapBoxes(const Entity& e);
 
+// ---------------------------------------------------------------- Paths (kind "path")
+// Parses a points text ("x y z; x y z"); a piece that doesn't hold three numbers is skipped
+std::vector<Vec3> parsePathPoints(const std::string& text);
+std::string formatPathPoints(const std::vector<Vec3>& points);
+// A path baked into world points and a length table in whole millimeters. Distances along the path are integers, so which segment a distance
+// falls in is an integer comparison on every platform; the position inside a segment is one lerp (add, multiply). The only other float math is
+// one sqrt per segment (correctly rounded, the same everywhere) when the table is built, and none of it uses trig, so a path is deterministic
+// and may be read by the simulation (pass objects of a flattened scene: the object's own transform is applied, not its parents')
+struct ScenePath {
+    std::vector<Vec3> points;  // world points
+    std::vector<u32> distance; // millimeters from the first point to point i; a closed path has one more entry, the whole loop
+    bool closed = false;
+    u32 length = 0;            // millimeters (the loop for a closed path)
+    bool valid() const { return points.size() >= 2 && length > 0; }
+};
+ScenePath readPath(const Entity& e);
+
+// A joint object read for the simulation: names, kind and values with the anchor and axis in world space. Limits are radians for a hinge
+// (the object's degrees, converted with one multiply), meters for a slider. The world axis is the object's rotation applied to +Y
+struct SceneJoint {
+    JointFields fields;
+    Vec3 pivot;
+    Vec3 axis{0.0f, 1.0f, 0.0f};
+    f32 limitMin = 0.0f;
+    f32 limitMax = 0.0f;
+};
+SceneJoint readJoint(const Entity& e);
+// The point `millimeters` along the path: a closed path wraps around, an open one stops at its ends
+Vec3 pathPoint(const ScenePath& path, u32 millimeters);
+// Distance (millimeters) of the point on the path closest to p (the first one on a tie)
+u32 pathClosest(const ScenePath& path, Vec3 p);
+
+// Logs "<file>:<line>: object 'name' (id, kind): <warnings>" once per object and text (readObject may run every frame)
+void warnObject(const Entity& e, const std::string& warnings);
+
 // Reads the fields of a game kind. Fields not in the scene get the declaration's defaults.
 template <class T>
 T readObject(const Entity& e) {
     T value{};
     std::string warnings;
     reflect::fromText(reflect::typeOf<T>(), &value, e.fields, &warnings);
+    if (!warnings.empty()) warnObject(e, warnings);
     return value;
 }
 

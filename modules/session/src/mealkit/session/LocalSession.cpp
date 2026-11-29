@@ -1,3 +1,4 @@
+// Vendored copy of module-session 0.1.3; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/session/LocalSession.h"
 
 #include "mealkit/core/Hash.h"

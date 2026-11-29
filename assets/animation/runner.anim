@@ -1,0 +1,53 @@
+# Animation states of 'runner' (asset/AnimStates.h). The first state is the entry state.
+@format anim 1
+
+state idle
+  clip idle
+  -> air if air
+  -> fume if fuming
+  -> crouch if hiding
+  -> cheer if cheer
+  -> move if speed > 0.6
+  -> shove on shove
+
+state move
+  blend speed
+    idle 0
+    run 4
+    sprint 9
+  blendIn 0.15
+  event 0.25 Footstep
+  event 0.75 Footstep
+  -> air if air
+  -> fume if fuming
+  -> crouch if hiding
+  -> idle if speed < 0.4
+  -> shove on shove
+
+state air
+  clip fall
+  blendIn 0.12
+  -> idle if !air
+  -> shove on shove
+
+state fume
+  clip fume
+  blendIn 0.08
+  -> idle if !fuming
+
+state crouch
+  clip crouch
+  loop false
+  blendIn 0.2
+  -> idle if !hiding
+
+state shove
+  clip shove
+  loop false
+  blendIn 0.05
+  -> idle if end
+
+state cheer
+  clip cheer
+  blendIn 0.2
+  -> idle if !cheer
