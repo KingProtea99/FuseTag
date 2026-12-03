@@ -5,6 +5,7 @@
 #include "mealkit/core/Hash.h"
 #include "mealkit/core/Log.h"
 #include "mealkit/core/Profile.h"
+#include "mealkit/scene/SceneParts.h"
 
 #include <algorithm>
 #include <cstring>
@@ -53,26 +54,6 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
         } else if (e.is<HideSpot>()) {
             const scene::Bounds b = scene::areaBounds(e);
             world.hideSpots.push_back({b.min, b.max, scene::readObject<HideSpot>(e).kind});
-        } else if (e.is<RuleZone>()) {
-            const RuleZone zone = scene::readObject<RuleZone>(e);
-            const scene::Bounds b = scene::areaBounds(e);
-            objects::Trigger t;
-            t.center = (b.min + b.max) * 0.5f;    // const-ok: midpoint
-            t.halfSize = (b.max - b.min) * 0.5f; // const-ok: half
-            if (!world.systems.listens(zone.rule))
-                MEALKIT_WARN("RuleZone '%s': no row in tables/flow.table has from '%s'", e.name.c_str(), zone.rule.c_str());
-            world.systems.tag("RuleZone", world.zoneCount, zone.rule);
-            world.systems.place(world.state.parts, "RuleZone", world.zoneCount++, "objects.trigger", t, 0);
-        } else if (e.is<RuleTimer>()) {
-            const RuleTimer clock = scene::readObject<RuleTimer>(e);
-            objects::Timer timer;
-            timer.period = clock.period;
-            timer.onTicks = clock.onTime;
-            timer.startTick = clock.start;
-            if (!world.systems.listens(clock.rule))
-                MEALKIT_WARN("RuleTimer '%s': no row in tables/flow.table has from '%s'", e.name.c_str(), clock.rule.c_str());
-            world.systems.tag("RuleTimer", world.timerCount, clock.rule);
-            world.systems.place(world.state.parts, "RuleTimer", world.timerCount++, "objects.timer", timer, 0);
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -85,6 +66,7 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
         world.arenaMin = {-30.0f, -10.0f, -30.0f}; // const-ok: safe value for scenes without an area
         world.arenaMax = {30.0f, 20.0f, 30.0f};    // const-ok: safe value for scenes without an area
     }
+    world.zoneCount = scene::placeParts(world.systems, world.state.parts, scene).of("RuleZone");
     world.physics.optimize();
 }
 
@@ -105,7 +87,6 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit
     spawns.clear();
     hideSpots.clear();
     zoneCount = 0;
-    timerCount = 0;
     state = WorldState{};
     events.clear();
 

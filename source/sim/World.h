@@ -227,7 +227,6 @@ struct World {
     mealkit::sim::Table<ItemKind> items; // tables/items.table (content hash)
     mealkit::systems::Runner systems; // runs game.compose and flow.table on state.parts (not state: same on every peer)
     u32 zoneCount = 0;                // RuleZone objects in scene order: state.parts slots of kind RuleZone
-    u32 timerCount = 0;               // the same for RuleTimer
     mealkit::sim::NavGrid nav;         // baked from the static scene at reset, same on every peer (not state)
     mealkit::sim::NavSearch navSearch; // A* scratch memory (not state)
 

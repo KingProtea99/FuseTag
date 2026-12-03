@@ -5,6 +5,7 @@
 #include "sim/World.h"
 
 #include "mealkit/core/SystemRegistry.h"
+#include "mealkit/scene/SceneParts.h"
 
 namespace fusetag {
 namespace {
@@ -32,6 +33,21 @@ MEALKIT_SYSTEM(gameSpeed, "game.speed") {
     system.actions = {"start", "stop"};
     system.onStep<objects::Effects, &stepSpeed>();
     system.onAct<objects::Effects, &actSpeed>();
+}
+
+// The scene's rule zones and timers become parts (mealkit/scene/SceneParts.h)
+MEALKIT_SCENE_PART(ruleZone, RuleZone, "objects.trigger", objects::Trigger) {
+    const mealkit::scene::Bounds b = mealkit::scene::areaBounds(entity);
+    part.center = (b.min + b.max) * 0.5f;    // const-ok: midpoint
+    part.halfSize = (b.max - b.min) * 0.5f; // const-ok: half
+    return object.rule;
+}
+
+MEALKIT_SCENE_PART(ruleTimer, RuleTimer, "objects.timer", objects::Timer) {
+    part.period = object.period;
+    part.onTicks = object.onTime;
+    part.startTick = object.start;
+    return object.rule;
 }
 
 void runRules(World& world) {
