@@ -156,9 +156,10 @@ std::string Flow::endText(game::GameContext& ctx) const {
         return ctx.strings.format("reject.version", {{"mine", ctx.match.config().build.gameVersion}, {"host", r.hostVersion}});
     case session::RejectReason::Platform: return ctx.strings.format("reject.platform", {{"host", r.hostGroup}});
     case session::RejectReason::Content: {
-        static const char* keys[] = {"content.scene", "content.models", "content.tuning", "content.project", "content.tables"};
+        static const char* keys[] = {"content.scene", "content.models", "content.tuning", "content.project", "content.tables",
+                                     "content.simFiles"};
         std::string parts;
-        for (u32 i = 0; i < 5; ++i)
+        for (u32 i = 0; i < 6; ++i)
             if (r.contentMask & (1u << i)) parts += (parts.empty() ? "" : ", ") + ctx.strings.get(keys[i]);
         return ctx.strings.format("reject.content", {{"parts", parts}});
     }

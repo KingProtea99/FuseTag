@@ -176,6 +176,7 @@ content.models = models
 content.tuning = tuning
 content.project = project settings
 content.tables = tables
+content.simFiles = dialogue or module composition
 join.otherVersion = Other version ({version})
 join.otherData = Other data
 message.rejected = Cannot join the room

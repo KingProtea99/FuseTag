@@ -176,6 +176,7 @@ content.models = 모델
 content.tuning = 튜닝
 content.project = 프로젝트 설정
 content.tables = 표
+content.simFiles = 대화·모듈 조합
 join.otherVersion = 버전이 다름 ({version})
 join.otherData = 데이터가 다름
 message.rejected = 방에 들어갈 수 없습니다
