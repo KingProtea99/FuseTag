@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mealkit/asset/ModelCache.h"
+#include "mealkit/core/Composition.h"
 #include "mealkit/core/Math.h"
 #include "mealkit/core/Random.h"
 #include "mealkit/session/Session.h"
@@ -12,6 +13,7 @@
 #include "mealkit/sim/Pool.h"
 #include "mealkit/sim/TickEvents.h"
 #include "mealkit/sim/TickTimer.h"
+#include "objects/sim/Objects.h"
 #include "sim/Objects.h"
 #include "sim/Tables.h"
 #include "sim/Tuning.h"
@@ -98,47 +100,46 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_FIELD(u32, lastPlace, 0, "지난 라운드 순위 (1부터, 0이면 없음)");
     MEALKIT_FIELD(Id<Pawn>, pawn, {}, "캐릭터 (없으면 리스폰 대기)");
     MEALKIT_FIELD(TickTimer, respawn, {}, "리스폰");
-    // Round
+    // Round (MEALKIT_ROUND_FIELD: back to its default in resetRound)
     MEALKIT_FIELD(u32, fuse, 0, "남은 퓨즈 (틱)");
-    MEALKIT_FIELD(bool, it, false, "술래");
-    MEALKIT_FIELD(bool, out, false, "탈락");
-    MEALKIT_FIELD(u32, outOrder, 0, "탈락 순서 (1이 처음, 0이면 살아 있음)");
-    MEALKIT_FIELD(TickTimer, hold, {}, "묶임 (새 술래)");
-    MEALKIT_FIELD(TickTimer, immune, {}, "되잡기 면역");
-    MEALKIT_FIELD(u32, immuneFrom, kNoSlot, "면역 대상 (넘겨받은 술래)");
-    MEALKIT_FIELD(TickTimer, boost, {}, "넘겨준 뒤 빨라짐");
-    MEALKIT_FIELD(TickTimer, remove, {}, "탈락한 캐릭터가 사라지는 때");
+    MEALKIT_ROUND_FIELD(bool, it, false, "술래");
+    MEALKIT_ROUND_FIELD(bool, out, false, "탈락");
+    MEALKIT_ROUND_FIELD(u32, outOrder, 0, "탈락 순서 (1이 처음, 0이면 살아 있음)");
+    MEALKIT_ROUND_FIELD(TickTimer, hold, {}, "묶임 (새 술래)");
+    MEALKIT_ROUND_FIELD(TickTimer, immune, {}, "되잡기 면역");
+    MEALKIT_ROUND_FIELD(u32, immuneFrom, kNoSlot, "면역 대상 (넘겨받은 술래)");
+    MEALKIT_ROUND_FIELD(TickTimer, boost, {}, "넘겨준 뒤 빨라짐");
+    MEALKIT_ROUND_FIELD(TickTimer, remove, {}, "탈락한 캐릭터가 사라지는 때");
     MEALKIT_FIELD(u32, stamina, 0, "스태미나 (단위: staminaMax×staminaRecover 가 가득)");
-    MEALKIT_FIELD(bool, winded, false, "지침 (가득 찰 때까지 못 달림)");
-    MEALKIT_FIELD(bool, sprinting, false, "달리는 중");
+    MEALKIT_ROUND_FIELD(bool, winded, false, "지침 (가득 찰 때까지 못 달림)");
+    MEALKIT_ROUND_FIELD(bool, sprinting, false, "달리는 중");
     MEALKIT_FIELD(u32, tags, 0, "이번 매치에 잡은 횟수");
-    MEALKIT_FIELD(bool, hidden, false, "숨음");
-    MEALKIT_FIELD(u32, hideSpot, kNoSlot, "있는 숨는 곳 (World::hideSpots 번호)");
-    MEALKIT_FIELD(u32, stillTicks, 0, "숨는 곳에서 가만히 있은 틱");
-    MEALKIT_FIELD(u32, searched, 0, "술래가 옆에 있은 틱 (숨었을 때)");
-    MEALKIT_FIELD(TickTimer, shove, {}, "밀치기 재사용");
-    MEALKIT_FIELD(TickTimer, stunned, {}, "밀려서 조종 못 함 (덫에 걸려도)");
+    MEALKIT_ROUND_FIELD(bool, hidden, false, "숨음");
+    MEALKIT_ROUND_FIELD(u32, hideSpot, kNoSlot, "있는 숨는 곳 (World::hideSpots 번호)");
+    MEALKIT_ROUND_FIELD(u32, stillTicks, 0, "숨는 곳에서 가만히 있은 틱");
+    MEALKIT_ROUND_FIELD(u32, searched, 0, "술래가 옆에 있은 틱 (숨었을 때)");
+    MEALKIT_ROUND_FIELD(TickTimer, shove, {}, "밀치기 재사용");
+    MEALKIT_ROUND_FIELD(TickTimer, stunned, {}, "밀려서 조종 못 함 (덫에 걸려도)");
     MEALKIT_FIELD(u32, item, kNoItem, "가진 아이템 (items.table 행 번호)");
-    MEALKIT_FIELD(TickTimer, speedy, {}, "달리기 신발");
+    MEALKIT_ROUND_FIELD(TickTimer, speedy, {}, "달리기 신발");
     MEALKIT_FIELD(f32, speedyScale, 1.0f, "달리기 신발 속도 배율");
-    MEALKIT_FIELD(TickTimer, vanish, {}, "투명");
-    MEALKIT_FIELD(TickTimer, scope, {}, "투시");
+    MEALKIT_ROUND_FIELD(TickTimer, vanish, {}, "투명");
+    MEALKIT_ROUND_FIELD(TickTimer, scope, {}, "투시");
     MEALKIT_FIELD(u32, itemsUsed, 0, "이번 매치에 쓴 아이템");
-    MEALKIT_FIELD(objects::Effects, effects, {}, "규칙 효과 (규칙 구역·타이머)");
     // Bot brain (bots and players with kButtonAuto)
-    MEALKIT_FIELD(TickTimer, botThink, {}, "봇 다음 판단");
-    MEALKIT_FIELD(bool, botRepath, false, "봇 길찾기 대기");
+    MEALKIT_ROUND_FIELD(TickTimer, botThink, {}, "봇 다음 판단");
+    MEALKIT_ROUND_FIELD(bool, botRepath, false, "봇 길찾기 대기");
     MEALKIT_FIELD(Vec3, botGoal, {}, "봇 목표 지점");
-    MEALKIT_FIELD(u32, botTarget, kNoSlot, "봇 술래의 추격 대상");
+    MEALKIT_ROUND_FIELD(u32, botTarget, kNoSlot, "봇 술래의 추격 대상");
     MEALKIT_FIELD(bool, botSprint, false, "봇 달리기");
-    MEALKIT_FIELD(bool, botHiding, false, "봇이 숨는 곳으로 가는 중");
-    MEALKIT_FIELD(bool, botShove, false, "봇이 밀치려 함");
-    MEALKIT_FIELD(u32, botSearchSpot, kNoSlot, "봇 술래가 뒤지는 숨는 곳");
-    MEALKIT_FIELD(u32, botSearchTicks, 0, "그 숨는 곳 옆에 있은 틱");
-    MEALKIT_FIELD(bool, botUseItem, false, "봇이 아이템을 쓰려 함");
+    MEALKIT_ROUND_FIELD(bool, botHiding, false, "봇이 숨는 곳으로 가는 중");
+    MEALKIT_ROUND_FIELD(bool, botShove, false, "봇이 밀치려 함");
+    MEALKIT_ROUND_FIELD(u32, botSearchSpot, kNoSlot, "봇 술래가 뒤지는 숨는 곳");
+    MEALKIT_ROUND_FIELD(u32, botSearchTicks, 0, "그 숨는 곳 옆에 있은 틱");
+    MEALKIT_ROUND_FIELD(bool, botUseItem, false, "봇이 아이템을 쓰려 함");
     MEALKIT_ARRAY(Vec3, kBotPathPoints, botPath, "봇 경로 지점");
-    MEALKIT_FIELD(u32, botPathCount, 0, "봇 경로 지점 수");
-    MEALKIT_FIELD(u32, botPathNext, 0, "봇 다음 경로 지점");
+    MEALKIT_ROUND_FIELD(u32, botPathCount, 0, "봇 경로 지점 수");
+    MEALKIT_ROUND_FIELD(u32, botPathNext, 0, "봇 다음 경로 지점");
 };
 
 // Simulation → view notifications (sound/effects). sim/ only writes them. The feedback table (assets/feedback.table) chooses feedback by kind name.
@@ -170,8 +171,6 @@ inline constexpr u32 kMaxEventsPerTick = 64;
 // Match phase (matchflow/sim/MatchFlow.h, driven by sim/Match.cpp). The screen flow opens the results screen at Results
 using MatchPhase = matchflow::FlowPhase;
 
-inline constexpr u32 kMaxRuleZones = 16; // RuleZone objects per scene (more are ignored with a warning)
-
 MEALKIT_STRUCT(WorldState) {
     MEALKIT_FIELD(u32, tick, 0, "틱");
     MEALKIT_FIELD(matchflow::MatchFlow, flow, {}, "매치 흐름 (단계, 라운드)");
@@ -193,7 +192,7 @@ MEALKIT_STRUCT(WorldState) {
     MEALKIT_FIELD(u32, founds, 0, "이번 매치 찾아낸 수");
     MEALKIT_FIELD(u32, shoves, 0, "이번 매치 밀치기 수 (누군가 밀린 것만)");
     MEALKIT_FIELD(mealkit::Pcg32, rng, {}, "난수 (첫 술래, 봇)");
-    MEALKIT_ARRAY(objects::Trigger, kMaxRuleZones, ruleZones, "규칙 구역 (안에 있는 플레이어 슬롯, World::zoneRules 순서)");
+    MEALKIT_FIELD(mealkit::systems::ComponentStore, parts, {}, "조합한 부품 (game.compose)");
 };
 
 // The whole simulation. sim/ system functions (Systems.h) take only this (World&).
@@ -204,7 +203,8 @@ struct World {
 
     // humans = people in the match (input senders); bots fill up to tuning.botFill. physicsThreads = 0 matches the core count
     void reset(u64 seed, u32 humans, const Tuning& tuning, const mealkit::sim::Table<ItemKind>& items,
-               const mealkit::sim::Table<Rule>& ruleRows, const mealkit::scene::Scene& scene,
+               const mealkit::systems::Composition& composition, const mealkit::sim::Table<FlowRow>& flowRows,
+               const mealkit::scene::Scene& scene,
                mealkit::asset::ModelCache& models, u32 tickRate, u32 physicsThreads = 0);
     // Changes tuning mid-match (editor solo play only)
     void setTuning(const Tuning& value);
@@ -225,13 +225,9 @@ struct World {
     Tuning tuning;
     matchflow::MatchRules rules;    // from tuning (sim/Match.cpp matchRules)
     mealkit::sim::Table<ItemKind> items; // tables/items.table (content hash)
-    mealkit::sim::Table<Rule> ruleRows;  // tables/rules.table (content hash)
-    std::vector<u32> zoneRules;          // rule row of state.ruleZones[i] (RuleZone objects in scene order)
-    struct RuleClock {
-        objects::Timer timer;
-        u32 rule = objects::kNoRule;
-    };
-    std::vector<RuleClock> ruleTimers; // RuleTimer objects in scene order
+    mealkit::systems::Runner systems; // runs game.compose and flow.table on state.parts (not state: same on every peer)
+    u32 zoneCount = 0;                // RuleZone objects in scene order: state.parts slots of kind RuleZone
+    u32 timerCount = 0;               // the same for RuleTimer
     mealkit::sim::NavGrid nav;         // baked from the static scene at reset, same on every peer (not state)
     mealkit::sim::NavSearch navSearch; // A* scratch memory (not state)
 

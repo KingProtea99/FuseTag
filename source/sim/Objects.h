@@ -35,21 +35,21 @@ MEALKIT_OBJECT(ItemCrate) {
     MEALKIT_FIELD(mealkit::Ticks, respawn, mealkit::Ticks::seconds(12.0f), "Respawn time (s)");
 };
 
-// Rule zone (area): runs a tables/rules.table row for players who enter, stay inside or leave (sim/Rules.cpp)
+// Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)
 MEALKIT_OBJECT(RuleZone) {
     static constexpr const char* kObjectLabel = "Rule zone";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
-    MEALKIT_FIELD(mealkit::RowRef<Rule>, rule, {}, "Rule (rules.table row)");
+    MEALKIT_FIELD(std::string, rule, "", "Rule|a name the flow.table rows use in 'from'|pick=list:flow.from");
 };
 
-// Rule timer: on for onTime at the start of every period from start; a Timer row reaches every player in the round while it is on
+// Rule timer: on for onTime at the start of every period from start; reports started and ended to the flow rows
 MEALKIT_OBJECT(RuleTimer) {
     static constexpr const char* kObjectLabel = "Rule timer";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
     MEALKIT_FIELD(mealkit::Ticks, period, mealkit::Ticks::seconds(30.0f), "Period (s, 0 = once)");
     MEALKIT_FIELD(mealkit::Ticks, onTime, mealkit::Ticks::seconds(5.0f), "On time (s)");
     MEALKIT_FIELD(mealkit::Ticks, start, mealkit::Ticks::seconds(20.0f), "First on (s from match start)");
-    MEALKIT_FIELD(mealkit::RowRef<Rule>, rule, {}, "Rule (rules.table row)");
+    MEALKIT_FIELD(std::string, rule, "", "Rule|a name the flow.table rows use in 'from'|pick=list:flow.from");
 };
 
 } // namespace fusetag

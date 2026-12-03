@@ -1,0 +1,34 @@
+# MealKit table (FlowRow). Edit it in the editor's [Tables] panel or import a CSV there.
+@format table 1
+
+row mud_out
+when objects.trigger.exit
+from mud
+run game.speed.stop
+target Other
+amount 1
+duration 0
+
+row mud_in
+when objects.trigger.enter
+from mud
+run game.speed.start
+target Other
+amount 0.6
+duration 0
+
+row cold_snap_off
+when objects.timer.ended
+from cold_snap
+run game.speed.stop
+target All
+amount 1
+duration 0
+
+row cold_snap_on
+when objects.timer.started
+from cold_snap
+run game.speed.start
+target All
+amount 0.8
+duration 0

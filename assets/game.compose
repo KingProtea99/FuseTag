@@ -1,0 +1,18 @@
+# Which systems each kind has and the order they step (engine docs/MODULES.md "Composition").
+@format compose 1
+
+kind Player
+  # speed effects that rules put on a player
+  use game.speed
+
+kind RuleZone
+  use objects.trigger
+
+kind RuleTimer
+  use objects.timer
+
+order
+  game.speed
+  objects.trigger
+  objects.timer
+  flow

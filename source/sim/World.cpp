@@ -55,31 +55,24 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             world.hideSpots.push_back({b.min, b.max, scene::readObject<HideSpot>(e).kind});
         } else if (e.is<RuleZone>()) {
             const RuleZone zone = scene::readObject<RuleZone>(e);
-            const u32 row = world.ruleRows.find(zone.rule.id);
-            if (row == mealkit::kNoRow) {
-                MEALKIT_WARN("RuleZone '%s': no row '%s' in tables/rules.table", e.name.c_str(), zone.rule.id.c_str());
-            } else if (world.zoneRules.size() >= kMaxRuleZones) {
-                MEALKIT_WARN("RuleZone '%s' ignored: more than %u rule zones", e.name.c_str(), kMaxRuleZones);
-            } else {
-                const scene::Bounds b = scene::areaBounds(e);
-                objects::Trigger& t = world.state.ruleZones[world.zoneRules.size()];
-                t.center = (b.min + b.max) * 0.5f;    // const-ok: midpoint
-                t.halfSize = (b.max - b.min) * 0.5f; // const-ok: half
-                world.zoneRules.push_back(row);
-            }
+            const scene::Bounds b = scene::areaBounds(e);
+            objects::Trigger t;
+            t.center = (b.min + b.max) * 0.5f;    // const-ok: midpoint
+            t.halfSize = (b.max - b.min) * 0.5f; // const-ok: half
+            if (!world.systems.listens(zone.rule))
+                MEALKIT_WARN("RuleZone '%s': no row in tables/flow.table has from '%s'", e.name.c_str(), zone.rule.c_str());
+            world.systems.tag("RuleZone", world.zoneCount, zone.rule);
+            world.systems.place(world.state.parts, "RuleZone", world.zoneCount++, "objects.trigger", t, 0);
         } else if (e.is<RuleTimer>()) {
             const RuleTimer clock = scene::readObject<RuleTimer>(e);
-            const u32 row = world.ruleRows.find(clock.rule.id);
-            if (row == mealkit::kNoRow) {
-                MEALKIT_WARN("RuleTimer '%s': no row '%s' in tables/rules.table", e.name.c_str(), clock.rule.id.c_str());
-            } else {
-                World::RuleClock c;
-                c.timer.period = clock.period;
-                c.timer.onTicks = clock.onTime;
-                c.timer.startTick = clock.start;
-                c.rule = row;
-                world.ruleTimers.push_back(c);
-            }
+            objects::Timer timer;
+            timer.period = clock.period;
+            timer.onTicks = clock.onTime;
+            timer.startTick = clock.start;
+            if (!world.systems.listens(clock.rule))
+                MEALKIT_WARN("RuleTimer '%s': no row in tables/flow.table has from '%s'", e.name.c_str(), clock.rule.c_str());
+            world.systems.tag("RuleTimer", world.timerCount, clock.rule);
+            world.systems.place(world.state.parts, "RuleTimer", world.timerCount++, "objects.timer", timer, 0);
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -98,23 +91,28 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
 } // namespace
 
 void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit::sim::Table<ItemKind>& itemTable,
-                  const mealkit::sim::Table<Rule>& ruleTable, const scene::Scene& scene,
+                  const mealkit::systems::Composition& composition, const mealkit::sim::Table<FlowRow>& flowRows,
+                  const scene::Scene& scene,
                   mealkit::asset::ModelCache& models, u32 tickRateValue, u32 physicsThreads) {
     physics.init(4096, physicsThreads);
     tickRate = tickRateValue ? tickRateValue : 30u;
     tickDt = 1.0f / static_cast<f32>(tickRate);
     tuning = tuningValue;
     items = itemTable;
-    ruleRows = ruleTable;
     rules = matchRules(tuning);
     physics.setGravity(tuning.gravity);
     physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
     spawns.clear();
     hideSpots.clear();
-    zoneRules.clear();
-    ruleTimers.clear();
+    zoneCount = 0;
+    timerCount = 0;
     state = WorldState{};
     events.clear();
+
+    // Module composition and flow rows (before loadScene, which fills the zone and timer components)
+    std::vector<std::string> errors;
+    if (systems.setup(composition, {"Player", "RuleZone", "RuleTimer"}, state.parts, errors)) systems.setFlow(flowRows, errors);
+    for (const std::string& error : errors) MEALKIT_ERROR("%s", error.c_str());
 
     // Fixed body creation order: scene → characters (slot order)
     loadScene(*this, scene, models);
@@ -127,6 +125,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit
     for (u32 i = 0; i < state.playerCount; ++i) {
         state.slots[i].connected = true;
         state.slots[i].bot = i >= state.humanCount;
+        systems.place(state.parts, "Player", i, 0);
     }
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.pawns.init(mealkit::session::kMaxPlayers * 2); // a removed character and its replacement can coexist within one tick
@@ -136,6 +135,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit
     sensePawns(*this);
     startMatch(*this);
     events.clear(); // spawn events of the first characters aren't sent
+    systems.clearEvents();
 }
 
 void World::setTuning(const Tuning& value) {
