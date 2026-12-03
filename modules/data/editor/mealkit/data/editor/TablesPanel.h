@@ -1,6 +1,7 @@
-// Vendored copy of module-data 0.1.13; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-data 0.1.14; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
+#include "mealkit/editor/Panel.h"
 #include "mealkit/core/Reflect.h"
 #include "mealkit/data/Tables.h"
 #include "mealkit/editor/UndoStack.h"
@@ -15,38 +16,38 @@
 // Table value instances are of the game DLL's types, so they're kept as text before unloading the DLL and rebuilt with the new type (same as tuning).
 namespace mealkit::editor {
 
-class TablesPanel {
+class TablesPanel : public TablesApi {
 public:
     // Tables that were already opened (engine tables come before the project) are read again from the project's files.
-    void setProjectDirectory(const std::string& directory);
+    void setProjectDirectory(const std::string& directory) override;
     // Table list of the game DLL (nullptr before unloading the DLL). Read from files when first received.
-    void setTables(const reflect::TableList* tables);
+    void setTables(const reflect::TableList* tables) override;
     // Tables registered by the engine (sound events etc.). Shown together with game tables.
-    void setEngineTables(const reflect::TableList& tables);
+    void setEngineTables(const reflect::TableList& tables) override;
 
     // owner: window for file dialogs (Window::nativeHandle)
-    void drawContent(int which, void* owner, bool editing);
-    int docCount() const { return static_cast<int>(m_docs.size()); }
-    std::string docName(int which) const { return m_docs[static_cast<size_t>(which)].info.path; }
-    bool docDirty(int which) const { return m_docs[static_cast<size_t>(which)].dirty; }
-    const std::vector<std::string>& docIds(int which) const { return m_docs[static_cast<size_t>(which)].data.ids; }
-    void selectRow(int which, int row) { m_docs[static_cast<size_t>(which)].selected = row; m_scrollToRow = row; }
-    int current() const { return m_current; }
-    void setCurrent(int which) { m_current = which; }
-    bool canStep(int which, bool back) const { return which >= 0 && which < docCount() && m_docs[static_cast<size_t>(which)].undo.canStep(back); }
-    void step(int which, bool back);
-    void saveDoc(int which) { save(m_docs[static_cast<size_t>(which)]); }
-    void revertDoc(int which); // undoable
+    void drawContent(int which, void* owner, bool editing) override;
+    int docCount() const override { return static_cast<int>(m_docs.size()); }
+    std::string docName(int which) const override { return m_docs[static_cast<size_t>(which)].info.path; }
+    bool docDirty(int which) const override { return m_docs[static_cast<size_t>(which)].dirty; }
+    const std::vector<std::string>& docIds(int which) const override { return m_docs[static_cast<size_t>(which)].data.ids; }
+    void selectRow(int which, int row) override { m_docs[static_cast<size_t>(which)].selected = row; m_scrollToRow = row; }
+    int current() const override { return m_current; }
+    void setCurrent(int which) override { m_current = which; }
+    bool canStep(int which, bool back) const override { return which >= 0 && which < docCount() && m_docs[static_cast<size_t>(which)].undo.canStep(back); }
+    void step(int which, bool back) override;
+    void saveDoc(int which) override { save(m_docs[static_cast<size_t>(which)]); }
+    void revertDoc(int which) override; // undoable
     // Saves all edited tables (before play starts: the game reads the files). false on failure.
-    bool saveAll(std::string* status);
-    bool dirty() const;
+    bool saveAll(std::string* status) override;
+    bool dirty() const override;
     // true once if any view-only table (kTableView) was edited (saved so it's reread immediately during play)
-    bool takeViewTableChanged();
+    bool takeViewTableChanged() override;
 
     // For row reference dropdowns and checks: row ids of the currently open tables
-    const data::TableIndexList& index() const { return m_index; }
+    const data::TableIndexList& index() const override { return m_index; }
     // Missing row references inside the tables: document index and "<table> <row>: <path> -> <id> (table)" ([Problems] window)
-    void collectProblems(std::vector<std::pair<int, std::string>>& out);
+    void collectProblems(std::vector<std::pair<int, std::string>>& out) override;
 
 private:
     struct Doc {

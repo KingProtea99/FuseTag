@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/GameOptions.h"
 
 #include "mealkit/core/Modules.h"
@@ -46,9 +46,12 @@ void printGameUsage(const char* name, bool headless) {
                 headless ? " (required unless replaying or --dedicated)" : "");
     if (headless)
         std::printf("  --replay-inputs <file> replay a recorded match and compare every tick hash (no network)\n"
+                    "  --verify-job <file>    verify one uploaded recording from its inputs alone: prints one VERIFY line, exit 0 ok, 2 recorded hashes differ,\n"
+                    "                         3 rejected (file or content), 1 error; recorded hashes are never trusted (game/Headless.h)\n"
+                    "  --verify-max-ticks <n> with --verify-job: reject longer recordings (default 216000)\n"
                     "  --test <file>          run a scenario test (tests/*.scenario) and check state values\n"
                     "  --update-expected      with --test: rewrite the == values in the file with the current results\n"
-                    "  --write-kinds          write build/editor/kinds.txt (object kinds for MkRender) and exit\n"
+                    "  --write-kinds          write build/editor/kinds.txt and systems.txt (for MkRender) and exit\n"
                     "  --final-state          print the state numbers at the last tick (STATE path value)\n"
                     "  --gym                  learning-agent environment: JSON lines on stdin/stdout (reset/step/close, game/Gym.h)\n");
     std::printf("  --any-build            host: accept peers running a different build (compiler comparison tests)\n"
@@ -69,6 +72,7 @@ void printGameUsage(const char* name, bool headless) {
                 "  --bot                  drive the local player with scripted input\n"
                 "  --rewind-test          record inputs and snapshots, rewind and replay at the exit tick\n"
                 "  --capture <png> [tick] save a screenshot after the given tick (no tick: the last of --frames)\n"
+                "  --perf-title           show performance numbers in the window title (dev builds always do)\n"
                 "  --frames <n>           draw n frames and exit (screens outside a match, e.g. the title)\n"
                 "  --ui-press <f:node,..> press the UI widget named node at frame f (screen flow tests)\n"
                 "  --system-info          print CPU/GPU capabilities and exit (exit code 2 if below minimum spec)\n"
@@ -128,6 +132,8 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--hash-log" && next(v)) o.hashLogPath = v;
         else if (a == "--record-inputs" && next(v)) o.recordInputsPath = v;
         else if (a == "--replay-inputs" && headless && next(v)) o.replayInputsPath = v;
+        else if (a == "--verify-job" && headless && next(v)) o.verifyJobPath = v;
+        else if (a == "--verify-max-ticks" && headless && next(v)) o.verifyMaxTicks = u32Of(v);
         else if (a == "--replay" && !headless && next(v)) o.replayInputsPath = v;
         else if (a == "--test" && headless && next(v)) o.testPath = v;
         else if (a == "--update-expected" && headless) o.updateExpected = true;
@@ -149,6 +155,7 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
             w.height = u32Of(argv[++i]);
         } else if (a == "--debug") w.debugLayer = true;
         else if (a == "--bot") w.bot = true;
+        else if (a == "--perf-title") w.perfTitle = true;
         else if (a == "--rewind-test") w.rewindTest = true;
         else if (a == "--capture" && i + 1 < argc) { // <png> [tick]
             w.capturePath = argv[++i];

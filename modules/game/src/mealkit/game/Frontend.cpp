@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/Frontend.h"
 
 #if MEALKIT_HAS_AUDIO
@@ -54,6 +54,14 @@ void Frontend::update(f64 now, f64 dt, const Input& input, bool padAllowed, Game
     m_ui.update({&input, &m_actions, ctx.mouseAllowed, ctx.keyboardAllowed}, ctx.viewport, dt);
     if (m_ui.wantsMouse()) ctx.mouseAllowed = false;
     if (m_ui.wantsKeyboard()) ctx.keyboardAllowed = false;
+    // Typing in a text field: a window with no keyboard (Android) asks for the text itself (Window::setTextInput)
+    if (m_ui.wantsKeyboard() && !ctx.window.textInputActive()) {
+        std::string text;
+        u32 maxChars = 0;
+        if (m_ui.editingText(text, maxChars)) ctx.window.setTextInput(true, text, maxChars);
+    } else if (!m_ui.wantsKeyboard() && ctx.window.textInputActive()) {
+        ctx.window.setTextInput(false, {}, 0);
+    }
     m_settings.update(&input, dt); // settings screen actions (before game update)
     // Subtitles (accessibility): the standard subtitle screen while a sound with subtitles is playing
 #if MEALKIT_HAS_AUDIO

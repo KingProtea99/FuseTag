@@ -1,3 +1,4 @@
+// Vendored copy of module-sim 0.2.1; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Log.h"

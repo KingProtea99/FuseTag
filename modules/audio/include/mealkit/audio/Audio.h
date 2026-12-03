@@ -1,3 +1,4 @@
+// Vendored copy of module-audio 0.1.1; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Math.h"
@@ -13,12 +14,12 @@
 
 // Sound (docs/CODING_MODEL.md "How to play sounds"): a sound event name + one parameter.
 //   ctx.audio.play("hit", position, {{"speed", 6.0f}});   // view/ only. sim/ only leaves tick events (SimCheck blocks audio/ headers)
-// Events are in assets/sounds.events (edited by the authoring tool MealKit Audio, format in runtime mkaudio/Events.h): clips, containers (random / switch / blend),
+// Events are in assets/sounds.events (edited by the authoring tool MkAudio, format in runtime mkaudio/Events.h): clips, containers (random / switch / blend),
 // random volume/pitch, parameter curves, attenuation distance, buses, priority, concurrency limit and what to cut on overflow, cooldown, subtitles.
 // View-only (outside the content hash), so edits during play are heard immediately.
 // Voice management (cap on actually mixed voices, virtual voices, same-frame grouping) is the engine's job. The game doesn't choose.
 // Layers (docs/DECISIONS.md 2026-10-26 audio runtime): mixing, voices, buses, containers, and the event file format are done by the runtime mkaudio
-// (separate repo MealKit-Audio, third_party/mkaudio), and this folder is the glue layer: finding and reloading files, clip asset paths, logging,
+// (separate repo MkAudio, third_party/mkaudio), and this folder is the glue layer: finding and reloading files, clip asset paths, logging,
 // profile markers, live connection service audio/ (the authoring tool plays in a running game and sees state).
 // Spatial glue (docs/ROADMAP.md "Spatial audio and interactive music"): occlusion rays through the match's physics world (setOcclusionWorld) and
 // scene reverb zones (setReverbZones) become the runtime's per-voice occlusion and reverb values. Both only read; nothing here touches the simulation.
@@ -96,6 +97,22 @@ public:
     // Value used when an event looks up an unknown parameter (e.g. "music_intensity"); also music stem parameters (e.g. "tension")
     void setGlobalParam(std::string_view name, f32 value);
 
+    // PCM streams for sound the game makes itself (voice chat): mono floats played on a bus. See mkaudio::Mixer::openStream
+    // spatial: placed with setStreamPosition and heard through the listener (setListener), like a 3D sound
+    u32 openStream(std::string_view bus, u32 sampleRate = 48000, bool spatial = false);
+    void setStreamPosition(u32 stream, Vec3 position, f32 minDistance = 1.0f, f32 maxDistance = 25.0f);
+    u32 pushStream(u32 stream, const f32* mono, u32 frames);
+    u32 streamBuffered(u32 stream) const;
+    void closeStream(u32 stream);
+    // Microphone (mkaudio::Capture): mono 48 kHz floats. Opens only when asked, and closeCapture() stops the device
+    static std::vector<std::string> captureDevices();
+    // False if there is no microphone or the person has not allowed it yet: on Android the first call shows the permission prompt
+    // and microphonePending() stays true until they answer, so the caller tries again later (voice::Device does, once a second)
+    bool openCapture(const std::string& device = {});
+    bool microphonePending() const;
+    u32 readCapture(f32* out, u32 maxFrames);
+    void closeCapture();
+
     // Music (assets/sounds.events "music <name>"): switches at the track's transition point (next bar by default) with a short crossfade
     void playMusic(std::string_view track);
     void playMusic(std::string_view track, Quantize at);
@@ -133,6 +150,9 @@ public:
 
     // Editor [Sound] panel
     std::vector<std::string> eventNames() const;
+    // Editor [Assets] preview: plays one clip file (full path) 2D on the ui bus, replacing the previous one, and reads its waveform (see mkaudio::Mixer)
+    Handle playFile(const std::string& file, f32 volume = 1.0f);
+    bool peaks(const std::string& file, u32 bins, std::vector<f32>& out, f64& seconds) const;
     const EventDef* event(std::string_view name) const;
     void voices(std::vector<VoiceInfo>& out) const;
     const std::deque<CullInfo>& culls() const;
@@ -145,7 +165,7 @@ private:
     Impl* m = nullptr;
 };
 
-// Live connection service audio/ (used by MealKit Audio, dev build games and the editor):
+// Live connection service audio/ (used by MkAudio, dev build games and the editor):
 //   POST audio/play     body "event=<name>&p.<param>=<value>..." → play at the listener
 //   POST audio/reload   reload the event file now
 //   GET  audio/state    {"file","events","stats":{...},"voices":[...],"buses":[...],"music":{...},"snapshots":[...]}

@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
 // main of the shipping exe (mealkit/game/GameMain.h). The game's app/main.cpp calls it via MEALKIT_GAME_MAIN.
 //
 //   <game>.exe                         games with menus start at the title (GameInstance::menus), otherwise solo play
@@ -326,6 +326,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
         c.contentHash = data.contentHash;
         c.acceptOtherBuilds = opt.anyBuild;
         c.sameInputOnly = !project.settings.mixInputKinds;
+        c.encrypt = project.settings.netEncrypt;
         c.playerName = opt.playerName;
         c.gameName = project.settings.name.empty() ? module.name : project.settings.name;
         c.defaultPort = opt.port;
@@ -499,6 +500,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
     FrameStats perf; // performance numbers (window title/F1/perf log, mealkit/game/FrameStats.h)
     Benchmark bench({win.benchmarkSeconds}); // --benchmark (accumulates perf batches)
     u32 perfLogCounter = 0;
+    std::string lastTitle;
     int exitCode = 0;
     f64 exitDeadline = 0.0;  // exit time after reaching --exit-tick
     bool loadingShown = false; // the loading screen was drawn once after the session became Running (start on the next frame)
@@ -557,6 +559,8 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
             MEALKIT_WARN("--crash-at: crashing on purpose at frame %u", frameCount);
             *static_cast<volatile int*>(nullptr) = 0;
         }
+        if (window.consumeWindowChange() && !renderer.setWindow(window.nativeHandle(), window.width(), window.height()))
+            MEALKIT_FATAL("Cannot draw to the new window (see log)");
         if (window.consumeResize()) renderer.resize(window.width(), window.height());
         if (matches.usesOnline() && input.keyPressed('I') && !front.ui().editingText()) matches.inviteFriends();
 
@@ -717,9 +721,18 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
             std::string status = lobbyStatus(matches, front.strings());
             const bool running = status.empty();
             if (running) status = perf.line();
-            const std::string version = spec.build.gameVersion[0] ? std::string(" v") + spec.build.gameVersion : std::string();
-            const std::string title = run.title.empty() ? front.strings().get("game.title") + version : run.title;
-            window.setTitle((title + " | " + status).c_str());
+            // Players see the game name (and lobby state) only; "title | perf" is for dev builds or --perf-title (QA, benchmarks)
+            const std::string title = run.title.empty() ? front.strings().get("game.title") : run.title;
+#if MEALKIT_DEBUG_UI
+            constexpr bool perfInTitle = true;
+#else
+            const bool perfInTitle = win.perfTitle;
+#endif
+            const std::string shown = perfInTitle ? title + " | " + status : (running ? title : title + " \xE2\x80\x94 " + status);
+            if (shown != lastTitle) { // Export: the title rarely changes, so no setTitle every 250ms
+                window.setTitle(shown.c_str());
+                lastTitle = shown;
+            }
 #if MEALKIT_DEBUG_UI
             perfText = running ? perf.lines() : status;
 #endif

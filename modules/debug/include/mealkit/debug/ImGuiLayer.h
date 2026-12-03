@@ -1,4 +1,4 @@
-// Vendored copy of module-debug 0.1.4; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-debug 0.1.6; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include <functional>

@@ -1,7 +1,8 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine sim 0.2.0 v0.2.0 3ba5d121c7f3a14ea6c2b999ec332f1b2e105816 https://github.com/MealKit-Engine/module-sim
+source engine sim 0.2.1 v0.2.1 cdd6a868e3ecb4af7ab0ca828fcb8f88278fa78d https://github.com/MealKit-Engine/module-sim
+34b33396101fa28b62d70a66721d472c2af61adcb23da20f4fe5957c08166a32  API.txt
 828632decf713ac0b1e06bcdfd3713fb46f9085cdb64adc49eb0d0e335e8319d  include/mealkit/sim/Commands.h
-9ad9318748556fc53d7fd97509cd71889384cac63072c0435d10140ccff81d3a  include/mealkit/sim/Movement.h
+e5af7c3d2b23a82f45e45a23ead9f99fd1c5c5697620692209bb82080bc9fb3f  include/mealkit/sim/Movement.h
 a494fd8c44fcc9b4472deb4d0a36351abf6a01a9d2cb2f4b2f7828fb405877a4  include/mealkit/sim/NavGrid.h
 2b5f1320b4dfd3561bb57ec58ed4b88cfd77ddd6203b38fe9a98ca172930a830  include/mealkit/sim/Pool.h
 d93ff99926c0797684d751a1def593fdf633ff9c3a359fafd1427cebbd31ba14  include/mealkit/sim/Ragdoll.h
@@ -9,4 +10,4 @@ d93ff99926c0797684d751a1def593fdf633ff9c3a359fafd1427cebbd31ba14  include/mealki
 029c0976a5a535bc91adbe501594c8166d30db913ab420404edd58bad3eeae5e  include/mealkit/sim/TickEvents.h
 3cf3ad35b87d03fc93afa02ab5dc3f9d29aa3cb4fe266d217836fbf420fc222a  include/mealkit/sim/TickTimer.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-042e85a5cdfef93be6b602fe05bc13e882912f7fe0d46ad45f628a72e4855f32  module.txt
+d1cb500e7d2aa4e3a873eaa8c5587d8ea3a461a0849561fd3e4a56a9bbc00810  module.txt

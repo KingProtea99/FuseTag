@@ -1,13 +1,14 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine ui 0.1.17 v0.1.17 fd30fadeb65e616d98ce1f42e8b3f539bbe9b2d1 https://github.com/MealKit-Engine/module-ui
-4f578fe8b3fcf1db2a71531e00bf91ef6f785a4c684d5f8ba1b25a4941cc09df  API.txt
-af6bd9742b5d361addb0b40ab97185aa969b37f0a128319f253a151a53893681  editor/mealkit/editor/UiCheck.cpp
-5ef492ea09dc7199b5745412703123f6c90719f71494e74ec1f4aba17cdb126d  editor/mealkit/editor/UiCheck.h
-3efb7076a106478d1339df374ecd6ea914398f2ec1f5bb5c773d048b3a1d9396  editor/mealkit/editor/UiPanel.cpp
-d70591ff01e52b901df256a8929f1c2173ac09440601d3ed9cec471b5933ac47  editor/mealkit/editor/UiPanel.h
+source engine ui 0.1.19 v0.1.19 fb4ea5f2377351ca50cd46459a3d3b57d5ba495d https://github.com/MealKit-Engine/module-ui
+fa482eaa40cc946f7ef0d25a9815fcc3690478bf832f90351567e4a059dd67db  API.txt
+c782205ca3a3fa1fbec31f2b09f3536cfb3465f9c8d1d11d0bf9dc94ef206692  editor/mealkit/ui/editor/Register.cpp
+e5526eddaeb3e5f91f0cc72d2883c17713ee46dc2177adf485033f31fd464a19  editor/mealkit/ui/editor/UiCheck.cpp
+5ef492ea09dc7199b5745412703123f6c90719f71494e74ec1f4aba17cdb126d  editor/mealkit/ui/editor/UiCheck.h
+38ac26f4c8ea922e6018c4beb5f12f6f53d8d7b5304ad0e06de98446097b7816  editor/mealkit/ui/editor/UiPanel.cpp
+be27071595848b5339e4bd2fcb05b4a93794c27c66e41941f38a4a43f4ee215e  editor/mealkit/ui/editor/UiPanel.h
 1f4484027f84fd481c7d8332925cef41013d579112d274a99321a944f38449cd  include/mealkit/ui/Document.h
-d5ca2e0806e9332a64414dbbbd7d39792a82a2a7c6d5d4a400812e8707cd3d2e  include/mealkit/ui/Ui.h
+4b66b72f1bb33a3f1162fe6ac008ca700b753c9d5d68e1904374aa314a26e4da  include/mealkit/ui/Ui.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-ff87a4f3b710899522e1f1e351124d4848681acbfa214f8c9024165d411fdb1b  module.txt
+56302ddbec4ddd40be3f8a0768786d1f62156af5b748963ba2756b7059567f63  module.txt
 5353a3f2e594754c48c01bd5184c767cf6b69e96c4fb50277ef2980f642eb9cb  src/mealkit/ui/StbImpl.cpp
-3962232d490d26bd7c8a96b74a817627cf20fe8edc7b8981131847439c3acedd  src/mealkit/ui/Ui.cpp
+41a540931d2747a99b2aa84d2a3af5be001cf583c0ffdbaf2f0aa4e18cb513fb  src/mealkit/ui/Ui.cpp

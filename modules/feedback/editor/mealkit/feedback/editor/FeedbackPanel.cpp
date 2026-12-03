@@ -1,5 +1,5 @@
-// Vendored copy of module-feedback 0.2.0; change it in that repo (tools\module.ps1 update), not here.
-#include "mealkit/editor/FeedbackPanel.h"
+// Vendored copy of module-feedback 0.2.2; change it in that repo (tools\module.ps1 update), not here.
+#include "mealkit/feedback/editor/FeedbackPanel.h"
 
 #include "mealkit/editor/FieldEditor.h"
 #include "mealkit/editor/Strings.h"

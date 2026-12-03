@@ -1,4 +1,4 @@
-// Vendored copy of module-ui 0.1.17; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-ui 0.1.19; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/ui/Ui.h"
 
 #include "mealkit/core/Log.h"
@@ -281,6 +281,7 @@ void System::update(const FrameInput& in, const render::Viewport& viewport, f64 
         f.mousePressed = input->mousePressed(MouseButton::Left);
         f.mouseMoved = input->mouseMoved();
         f.wheel = input->wheelDelta();
+        f.touch = input->touch();
     }
     if (input && in.keyboardAllowed) {
         f.typing = true;
@@ -305,6 +306,7 @@ void System::update(const FrameInput& in, const render::Viewport& viewport, f64 
 const std::vector<Action>& System::actions() const { return m->ui.actions(); }
 bool System::wantsMouse() const { return m->ui.wantsMouse(); }
 bool System::wantsKeyboard() const { return m->ui.wantsKeyboard(); }
+bool System::editingText(std::string& value, u32& maxLength) const { return m->ui.editingText(value, maxLength); }
 
 void System::setCamera(const Mat4& viewProj) { m->ui.setCamera(&viewProj.m[0][0]); }
 void System::drawAt(ScreenId templateScreen, Vec3 p, reflect::View viewModel, bool clampToEdges) {

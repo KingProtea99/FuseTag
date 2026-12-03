@@ -1,4 +1,4 @@
-// Vendored copy of module-net 0.1.4; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-net 0.1.8; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Types.h"
@@ -6,6 +6,7 @@
 #include "mealkit/net/Transport.h"
 #include "mealkit/session/Session.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -94,6 +95,26 @@ public:
     bool crossplay() const override;
     // Network condition simulation (delay/jitter/loss, mealkit/net/Conditions.h): before host/join. For tests
     void setConditions(const NetConditions& conditions);
+    // Direct UDP only (host/join; relays and other transports given to hostWith/joinWith are not wrapped), before host/join. On by default:
+    // X25519 handshake, then every packet is encrypted and authenticated (mealkit/net/Secure.h). A peer with it off can't talk to one with it on.
+    void setEncryption(bool enabled);
+    bool encryption() const;
+    // Invite code or password of the room, mixed into the encrypted handshake so only people who know it can join or pose as the host. Empty = open room
+    void setRoomSecret(const std::string& secret);
+    // Voice chat channel (the voice module; the session reads only two bytes of a packet: [slot u8][..][..][channel u8][...], at least 4 bytes). sendVoice queues one packet (the slot byte
+    // is filled in by the host); queued packets go out after the match's own packets each update(), at most 64 wait. The handler gets every
+    // packet that arrives, with packet[0] = the speaker's player index. Not sent offline, from a dedicated server, or outside lobby/match
+    void setVoiceHandler(std::function<void(const u8* packet, u32 size)> handler);
+    bool sendVoice(const u8* packet, u32 size);
+    // Host only: stop forwarding (and hearing) one player's voice; the player is told and sendVoice refuses on their side. Not a sim command.
+    // voiceMuted(): on the host, whether that player is muted; on a client, whether the host muted this client (the player argument is ignored)
+    // Host only: which group (team) each player is in. Channel byte 1 ("team chat") is forwarded only to players in the sender's group; channel 0 goes to
+    // everyone. The game decides the groups (from its own state) and calls this on the host; clients need not know them. All groups are 0 at the start
+    void setVoiceGroup(u32 player, u8 group);
+    void setVoiceMuted(u32 player, bool muted);
+    bool voiceMuted(u32 player) const;
+    u64 voiceBytesSent() const;     // wire bytes of voice packets sent and received so far (the voice bandwidth row)
+    u64 voiceBytesReceived() const;
     // Host: automatic input delay adjustment (host's inputDelay is the initial value). The value changed mid-match is inputDelay()
     void setAutoDelay(const AutoDelay& autoDelay);
     // Host, mid-match: sends an engine command changing input delay to this value (from the same tick for everyone). For tests/game settings

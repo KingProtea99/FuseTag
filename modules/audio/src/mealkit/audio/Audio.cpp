@@ -1,4 +1,7 @@
+// Vendored copy of module-audio 0.1.1; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/audio/Audio.h"
+
+#include <mkaudio/Capture.h>
 
 #include "mealkit/core/Log.h"
 #include "mealkit/core/Profile.h"
@@ -6,6 +9,7 @@
 #include "mealkit/physics/PhysicsWorld.h"
 #include "mealkit/platform/Pack.h"
 #include "mealkit/platform/Paths.h"
+#include "mealkit/platform/System.h"
 #include "mealkit/scene/Scene.h"
 
 #include <mkaudio/Events.h>
@@ -43,6 +47,8 @@ std::string tableToEvents(const std::string& table) {
 
 struct Engine::Impl {
     mkaudio::Mixer mixer;
+    mkaudio::Capture capture;
+    bool micPending = false;
     mkaudio::EventFile file; // definitions returned by event() (clip files are resolved paths)
     std::vector<std::string> missingClips; // clips already warned about (not repeated on reload)
     f64 time = 0.0;
@@ -120,7 +126,7 @@ struct Engine::Impl {
             std::string text;
             readTextFile(path, text);
             mkaudio::parseEvents(tableToEvents(text), file, &messages);
-            MEALKIT_WARN("Audio: %s is the old format - tools\\upgrade_project.ps1 converts it to assets/%s (MealKit Audio edits that)",
+            MEALKIT_WARN("Audio: %s is the old format - tools\\upgrade_project.ps1 converts it to assets/%s (MkAudio edits that)",
                          path.c_str(), kEventsFile);
         } else if (!path.empty()) {
             std::string text; // through readTextFile so it also comes from a pack (platform/Pack.h)
@@ -288,9 +294,38 @@ const std::string& Engine::eventsPath() const { return m->path; }
 
 std::vector<std::string> Engine::eventNames() const { return m->mixer.eventNames(); }
 
+Handle Engine::playFile(const std::string& file, f32 volume) { return m->mixer.playFile(file, volume); }
+
+bool Engine::peaks(const std::string& file, u32 bins, std::vector<f32>& out, f64& seconds) const { return m->mixer.peaks(file, bins, out, seconds); }
+
 const EventDef* Engine::event(std::string_view name) const { return m->mixer.event(name); }
 
 void Engine::voices(std::vector<VoiceInfo>& out) const { m->mixer.voices(out); }
+u32 Engine::openStream(std::string_view bus, u32 sampleRate, bool spatial) { return m->mixer.openStream(bus, sampleRate, spatial); }
+void Engine::setStreamPosition(u32 stream, Vec3 position, f32 minDistance, f32 maxDistance) {
+    m->mixer.setStreamPosition(stream, toMk(position), minDistance, maxDistance);
+}
+u32 Engine::pushStream(u32 stream, const f32* mono, u32 frames) { return m->mixer.pushStream(stream, mono, frames); }
+u32 Engine::streamBuffered(u32 stream) const { return m->mixer.streamBuffered(stream); }
+void Engine::closeStream(u32 stream) { m->mixer.closeStream(stream); }
+
+std::vector<std::string> Engine::captureDevices() { return mkaudio::Capture::devices(); }
+bool Engine::openCapture(const std::string& device) {
+    m->micPending = false;
+    const MicrophonePermission permission = microphonePermission(true);
+    if (permission != MicrophonePermission::Granted) {
+        m->micPending = permission == MicrophonePermission::Pending;
+        if (!m->micPending) MEALKIT_WARN("Microphone: not allowed");
+        return false;
+    }
+    mkaudio::CaptureDesc desc;
+    desc.device = device;
+    desc.log = [](mkaudio::LogLevel, const std::string& text) { MEALKIT_WARN("Microphone: %s", text.c_str()); };
+    return m->capture.open(desc);
+}
+bool Engine::microphonePending() const { return m->micPending; }
+u32 Engine::readCapture(f32* out, u32 maxFrames) { return m->capture.read(out, maxFrames); }
+void Engine::closeCapture() { m->capture.close(); }
 
 const std::deque<CullInfo>& Engine::culls() const { return m->mixer.culls(); }
 

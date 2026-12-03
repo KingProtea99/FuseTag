@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.13; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Types.h"
@@ -40,10 +40,12 @@ struct MatchOptions {
     std::string scenePath, tuningPath;
     std::string hashLogPath, recordInputsPath;
     std::string replayInputsPath; // headless --replay-inputs (hash comparison), windowed --replay (viewing)
+    std::string verifyJobPath;    // headless --verify-job: replay one upload from its inputs alone and print one VERIFY line (game/Headless.h)
+    u32 verifyMaxTicks = 216000;  // --verify-max-ticks: longer recordings are rejected, not cut (one hour at 60 Hz)
     std::string testPath;         // headless --test: scenario file (game/Scenario.h)
     bool gym = false;             // --gym: headless learning-agent environment on stdin/stdout (game/Gym.h)
     bool finalState = false;      // --final-state: print the numbers of the state at the last tick ("STATE path value")
-    bool writeKinds = false;      // --write-kinds: write build/editor/kinds.txt (object kinds for MkRender) and exit
+    bool writeKinds = false;      // --write-kinds: write build/editor/kinds.txt and systems.txt (for MkRender) and exit
     bool updateExpected = false;  // --update-expected: rewrite the scenario's == values with the results
 };
 using HeadlessOptions = MatchOptions; // old name (defaults of game headless classes)
@@ -61,6 +63,7 @@ struct WindowOptions {
     u32 captureTick = 0;      // if 0, the last frame of --frames (menu screen capture)
     u32 frames = 0;           // draw this many and finish (out-of-match screen tests, same as the editor's --frames)
     std::vector<std::pair<u32, std::string>> uiPresses; // --ui-press: press the widget with this name on this frame (screen flow tests)
+    bool perfTitle = false;    // --perf-title: window title shows performance numbers in builds without the debug UI (QA, benchmarks)
     bool systemInfo = false;   // print only CPU/GPU info and finish
     bool mute = false;         // mute sound (when opening multiple windows in automated tests)
     bool debugUi = false;      // start with the debug UI (F1) on (dev builds)
