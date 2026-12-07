@@ -98,12 +98,28 @@ Done 2026-12-08 (one commit). In a 12-minute graybox bot match (seed 7) 3 surviv
 
 ## M3. Map objects
 
-- [ ] `Window` scene object: vault as a scripted move across (fast while running and loud, slow walking; tagger time), one user at a time.
-- [ ] `Cabinet` scene object: enter/exit times, hidden flag; tagger opening it with a survivor inside → instant swap.
-- [ ] `Barrier` scene object: raise (stuns a tagger in the area), survivors pass through, taggers break it, single use.
-- [ ] Events for each (`Vault`, `CabinetEnter`/`Exit`/`Open`, `BarrierRaise`/`Stun`/`Break`).
-- [ ] Bots use windows and barriers when chased; tagger bots open cabinets they pass.
-- [ ] Scenarios: `window_rules`, `cabinet_rules` (catch swaps regardless of state), `barrier_rules`.
+Done 2026-12-08 (one commit). In a 12-minute graybox bot match (seed 7): 111 vaults, 17 cabinet catches, all three barriers raised and
+broken, 1 escape, 66 swaps (51 downs). Hiding is a big gamble as designed, maybe too big with bots: check catches in M5's balance pass.
+- Scene objects `VaultWindow` (not `Window`: that name clashes with `mealkit::Window` in view code), `Cabinet` (door facing) and `Barrier`,
+  all axis-aligned areas; the game creates the sill and cabinet bodies, and a raised barrier's body at runtime.
+- Vaults and barrier passes are scripted moves without a body (like the downed ghost); once started they finish (a hit or a down lands
+  them at once). Hidden survivors are ghosts inside the cabinet: not drawn for anyone, not targetable by attacks, heals, grabs or bots.
+- Raising a barrier pushes everyone standing in it out to their side; taggers are also stunned (`PlayerSlot::stunned`, which blocks
+  moving, attacking and interacting like the post-swap hold).
+- Bots: taggers break a raised barrier between them and their goal, vault windows toward prey, open cabinets they pass (not within
+  `botCabinetRecheck`); fleeing survivors hide (`botHideChance`), raise barriers with the tagger across, pass raised ones on its side,
+  vault windows with the tagger on their side; any survivor passes a raised barrier on its way. Started cabinet, raise and break holds
+  are kept to the end, and crossing makes a bot decide again.
+- `scenes/tests/one_cauldron.scene` stays the M2 graybox so the M2 scenarios don't move with the graybox (they now use seed 8).
+- Not covered by a scenario: a barrier stunning a tagger (no bot match got one yet).
+
+- [x] `VaultWindow` scene object: vault as a scripted move across (fast while running and loud, slow walking; tagger time), one user at a time.
+- [x] `Cabinet` scene object: enter/exit times, hidden flag; tagger opening it with a survivor inside → instant swap.
+- [x] `Barrier` scene object: raise (stuns a tagger in the area), survivors pass through, taggers break it, single use.
+- [x] Events for each (`Vault`/`VaultEnd`, `CabinetEnter`/`Hide`/`Leave`/`OpenStart`/`Open`, `BarrierRaise`/`Stun`/`Pass`/`BreakStart`/`Break`, `StunEnd`).
+- [x] Bots use windows and barriers when chased; tagger bots open cabinets they pass; survivors hide sometimes.
+- [x] Scenarios: `window_rules`, `cabinet_rules` (catch swaps regardless of state), `barrier_rules`; M1/M2 scenarios re-baselined.
+- [x] Graybox: three hall walls with a window and a barrier gap each (one wall has only a window), six cabinets; drawn as boxes (open door, glowing wall, floor rune).
 
 ## M4. Information, perks and abilities
 

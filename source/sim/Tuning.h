@@ -64,6 +64,23 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::Ticks, kickTime, mealkit::Ticks::seconds(1.0f), "걷어차기: 누르고 있는 시간 (초)");
     MEALKIT_FIELD(mealkit::f32, kickPenalty, 0.15f, "걷어차인 사람 진행 감소 (stirTime 비율)");
     MEALKIT_FIELD(mealkit::Ticks, kickLockout, mealkit::Ticks::seconds(5.0f), "걷어찬 가마솥을 못 쓰는 시간 (초)");
+    // Windows (sim/Windows.cpp)
+    MEALKIT_FIELD(mealkit::Ticks, vaultRun, mealkit::Ticks::seconds(0.9f), "생존자가 달리며 넘기 (초, 소리 큼)");
+    MEALKIT_FIELD(mealkit::Ticks, vaultWalk, mealkit::Ticks::seconds(1.6f), "생존자가 걸으며·앉아서 넘기 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, vaultTagger, mealkit::Ticks::seconds(1.7f), "술래가 넘기 (초)");
+    MEALKIT_FIELD(mealkit::f32, vaultReach, 1.2f, "창틀 면에서 넘기 시작할 수 있는 거리 (m)");
+    MEALKIT_FIELD(mealkit::f32, vaultHeight, 0.6f, "넘을 때 떠오르는 높이 (m)");
+    // Cabinets (sim/Cabinets.cpp)
+    MEALKIT_FIELD(mealkit::Ticks, cabinetEnter, mealkit::Ticks::seconds(1.0f), "캐비닛 들어가기 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, cabinetExit, mealkit::Ticks::seconds(1.0f), "캐비닛 나오기 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, cabinetOpen, mealkit::Ticks::seconds(2.0f), "술래가 캐비닛 열기 (초)");
+    MEALKIT_FIELD(mealkit::f32, cabinetRange, 1.4f, "캐비닛 문 앞에서 쓸 수 있는 거리 (m)");
+    // Magic barriers (sim/Barriers.cpp)
+    MEALKIT_FIELD(mealkit::Ticks, barrierRaise, mealkit::Ticks::seconds(0.3f), "장벽 세우기 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, barrierStun, mealkit::Ticks::seconds(2.0f), "장벽 자리에 있던 술래 기절 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, barrierPass, mealkit::Ticks::seconds(1.2f), "생존자가 장벽 지나가기 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, barrierBreak, mealkit::Ticks::seconds(2.5f), "술래가 장벽 부수기 (초)");
+    MEALKIT_FIELD(mealkit::f32, barrierReach, 1.4f, "장벽 면에서 쓸 수 있는 거리 (m)");
     // Escape and statues
     MEALKIT_FIELD(mealkit::Ticks, statueChoiceTime, mealkit::Ticks::seconds(5.0f), "조형물 고르는 시간 (초, 지나면 첫 번째)");
     MEALKIT_FIELD(mealkit::f32, statueMass, 30.0f, "조형물 질량 (kg, 가벼워서 밀린다)");
@@ -98,6 +115,11 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::f32, botHealRadius, 15.0f, "봇이 치료하러 가는 다친 동료와의 거리 (m)");
     MEALKIT_FIELD(mealkit::Ticks, botReaction, mealkit::Ticks::seconds(0.1f), "봇이 성공 구역에 들어온 바늘에 반응하기까지 (초)");
     MEALKIT_FIELD(mealkit::u32, botSkillMiss, 15, "봇이 타이밍 입력을 틀리는 확률 (%)");
+    MEALKIT_FIELD(mealkit::f32, botWindowRadius, 4.0f, "도망치는 봇이 창틀·장벽을 쓰는 거리 (m)");
+    MEALKIT_FIELD(mealkit::u32, botHideChance, 25, "도망칠 때 근처 캐비닛에 숨는 확률 (%, 판단마다)");
+    MEALKIT_FIELD(mealkit::Ticks, botHideTime, mealkit::Ticks::seconds(8.0f), "봇이 캐비닛에 숨어 있는 시간 (초)");
+    MEALKIT_FIELD(mealkit::f32, botCabinetRadius, 5.0f, "봇 술래가 지나가며 여는 캐비닛 거리 (m)");
+    MEALKIT_FIELD(mealkit::Ticks, botCabinetRecheck, mealkit::Ticks::seconds(20.0f), "봇 술래가 같은 캐비닛을 다시 열기까지 (초)");
     MEALKIT_FIELD(mealkit::f32, botKickRadius, 10.0f, "봇 술래가 젓는 가마솥으로 가는 거리 (m)");
     MEALKIT_FIELD(mealkit::sim::NavBakeSettings, nav, {}, "길찾기 그리드");
     MEALKIT_FIELD(mealkit::u32, botPathsPerTick, 2, "틱당 길찾기 수 (슬롯 순서)");

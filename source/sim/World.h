@@ -54,6 +54,9 @@ inline constexpr u32 kMaxStock = 8;       // herbs a source can hold at once (re
 inline constexpr u32 kStatueChoices = 3;  // statue looks offered on escape
 inline constexpr u32 kMaxSources = 16;    // HerbSource objects a scene may have (more are skipped)
 inline constexpr u32 kMaxCauldrons = 8;   // Cauldron objects a scene may have
+inline constexpr u32 kMaxWindows = 24;    // Window objects a scene may have
+inline constexpr u32 kMaxCabinets = 16;   // Cabinet objects a scene may have
+inline constexpr u32 kMaxBarriers = 16;   // Barrier objects a scene may have
 
 // Player input sent over the network (8 bytes). The client turns the camera-relative stick into a quantized world direction,
 // and sends where the camera looks (flat) as the aim.
@@ -69,13 +72,47 @@ static_assert(sizeof(GameInput) == mealkit::session::kInputBytes);
 
 MEALKIT_ENUM(Role, u8, Survivor, Tagger, Escaped);
 MEALKIT_ENUM(Health, u8, Healthy, Vulnerable, Downed);
-// A hold interaction in progress (interact held). Healers, gatherers and stirrers stand still; a grabbing or kicking player may move
-// (leaving the range cancels)
-MEALKIT_ENUM(Action, u8, None, Heal, Grab, Gather, Stir, Kick);
+// A hold interaction in progress (interact held). Healers, gatherers, stirrers and cabinet/barrier users stand still; a grabbing or
+// kicking player may move (leaving the range cancels). Vault and Pass are scripted moves that finish once started (sim/Windows.cpp,
+// sim/Barriers.cpp); Enter/Leave/Open are cabinet holds (sim/Cabinets.cpp)
+MEALKIT_ENUM(Action, u8, None, Heal, Grab, Gather, Stir, Kick, Vault, Enter, Leave, Open, Raise, Pass, Break);
+MEALKIT_ENUM(BarrierState, u8, Down, Raised, Broken);
+
+// A window from the scene (VaultWindow object, axis-aligned): a sill that blocks, crossed only by vaulting along `axis`
+MEALKIT_STRUCT(WindowSpot) {
+    MEALKIT_FIELD(Vec3, center, {}, "가운데");
+    MEALKIT_FIELD(Vec3, axis, (Vec3{0.0f, 0.0f, 1.0f}), "넘는 방향 (수평, 길이 1)");
+    MEALKIT_FIELD(f32, halfWidth, 1.0f, "넘을 수 있는 폭의 반 (m)");
+    MEALKIT_FIELD(f32, halfDepth, 0.2f, "두께의 반 (m)");
+    MEALKIT_FIELD(f32, top, 1.0f, "창틀 윗면 높이 (m)");
+    MEALKIT_FIELD(u32, user, kNoSlot, "넘는 사람 (한 번에 한 명)");
+};
+
+// A cabinet from the scene (Cabinet object, axis-aligned box that blocks): one survivor hides inside; the door faces `front`
+MEALKIT_STRUCT(CabinetSpot) {
+    MEALKIT_FIELD(Vec3, center, {}, "가운데");
+    MEALKIT_FIELD(Vec3, front, (Vec3{0.0f, 0.0f, 1.0f}), "문 쪽 (수평, 길이 1)");
+    MEALKIT_FIELD(f32, halfDepth, 0.4f, "문 방향 두께의 반 (m)");
+    MEALKIT_FIELD(f32, floor, 0.0f, "바닥 높이 (m)");
+    MEALKIT_FIELD(u32, occupant, kNoSlot, "안에 숨은 사람");
+    MEALKIT_FIELD(u32, user, kNoSlot, "들어가는/나오는/여는 중인 사람");
+    MEALKIT_FIELD(u32, openedAt, 0, "마지막으로 열린 틱 + 1 (봇 기억)");
+};
+
+// A magic barrier from the scene (Barrier object, axis-aligned area across a passage). Raised: a static body only survivors cross
+// (by passing through); taggers break it once
+MEALKIT_STRUCT(BarrierSpot) {
+    MEALKIT_FIELD(Vec3, center, {}, "가운데");
+    MEALKIT_FIELD(Vec3, halfExtents, {}, "반 크기");
+    MEALKIT_FIELD(Vec3, axis, (Vec3{0.0f, 0.0f, 1.0f}), "지나가는 방향 (수평, 길이 1)");
+    MEALKIT_FIELD(BarrierState, state, BarrierState::Down, "상태");
+    MEALKIT_FIELD(mealkit::physics::BodyId, body, mealkit::physics::kInvalidBody, "세워졌을 때의 물리 바디");
+    MEALKIT_FIELD(u32, user, kNoSlot, "세우는/부수는 중인 사람");
+};
 
 // What a bot is doing (sim/Bots.cpp): botTarget is a player slot (Chase, Grab, Heal), a source (Gather), a cauldron (Stir)
-// (Stir, Kick) or a dropped herb's pool slot (Pickup)
-MEALKIT_ENUM(BotTask, u8, Wander, Flee, Chase, Grab, Heal, Gather, Stir, Pickup, Kick);
+// (Stir, Kick), a dropped herb's pool slot (Pickup), a window (Vault), a cabinet (Hide, Open) or a barrier (Raise, Pass, Break)
+MEALKIT_ENUM(BotTask, u8, Wander, Flee, Chase, Grab, Heal, Gather, Stir, Pickup, Kick, Vault, Hide, Open, Raise, Pass, Break);
 
 // A herb source from the scene (HerbSource object). Gather progress belongs to the source and stays when the gatherer stops
 MEALKIT_STRUCT(HerbSpot) {
@@ -131,7 +168,12 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_ROUND_FIELD(Vec3, aim, (Vec3{0.0f, 0.0f, 1.0f}), "바라보는 방향 (수평, 길이 1)");
     MEALKIT_ROUND_FIELD(bool, walking, false, "걷기 (발자국·소리 없음)");
     MEALKIT_ROUND_FIELD(bool, crouching, false, "앉기");
-    MEALKIT_ROUND_FIELD(TickTimer, hold, {}, "묶임 (새 술래, 시작 술래)");
+    MEALKIT_ROUND_FIELD(TickTimer, hold, {}, "묶임 (새 술래, 시작 술래, 조형물 고르기)");
+    MEALKIT_ROUND_FIELD(TickTimer, stunned, {}, "마법 장벽에 기절 (술래: 못 움직이고 공격·상호작용 못 함)");
+    MEALKIT_ROUND_FIELD(u32, cabinet, kNoSlot, "숨어 있는 캐비닛 (cabinets 칸)");
+    MEALKIT_ROUND_FIELD(Vec3, moveFrom, {}, "스크립트 이동 시작 (넘기, 장벽 통과)");
+    MEALKIT_ROUND_FIELD(Vec3, moveTo, {}, "스크립트 이동 끝");
+    MEALKIT_ROUND_FIELD(u32, moveTicks, 0, "스크립트 이동 시간 (틱)");
     MEALKIT_ROUND_FIELD(TickTimer, immune, {}, "되잡기 면역");
     MEALKIT_ROUND_FIELD(u32, immuneFrom, kNoSlot, "면역 대상 (교체한 새 술래)");
     MEALKIT_ROUND_FIELD(TickTimer, boost, {}, "교체 직후 빨라짐");
@@ -163,12 +205,14 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_FIELD(u32, downs, 0, "이번 매치 기절시킨 수");
     MEALKIT_FIELD(u32, swaps, 0, "이번 매치 교체한 수 (술래로서)");
     MEALKIT_FIELD(u32, gathered, 0, "이번 매치 채집한 약초");
+    MEALKIT_FIELD(u32, vaults, 0, "이번 매치 창틀 넘은 수");
     // Bot brain (bots and players with kButtonAuto)
     MEALKIT_ROUND_FIELD(u8, botButtons, 0, "봇이 누르는 버튼");
     MEALKIT_ROUND_FIELD(TickTimer, botThink, {}, "봇 다음 판단");
     MEALKIT_ROUND_FIELD(bool, botRepath, false, "봇 길찾기 대기");
     MEALKIT_FIELD(Vec3, botGoal, {}, "봇 목표 지점");
     MEALKIT_ROUND_FIELD(BotTask, botTask, BotTask::Wander, "봇이 하는 일");
+    MEALKIT_ROUND_FIELD(u32, botSince, 0, "봇이 캐비닛에 숨은 틱 + 1 (0이면 안 숨음)");
     MEALKIT_ROUND_FIELD(u32, botSkillFor, 0, "봇이 판단한 바늘 (skillStart; 같으면 이미 정함)");
     MEALKIT_ROUND_FIELD(bool, botSkillMiss, false, "봇이 이번 바늘을 틀림 (일찍 누름)");
     MEALKIT_ROUND_FIELD(u32, botTarget, kNoSlot, "봇의 대상 (일에 따라 슬롯, 수급처, 가마솥, 떨어진 약초)");
@@ -184,10 +228,13 @@ MEALKIT_STRUCT(PlayerSlot) {
 //   Swap: player = old tagger (now survivor), other = new tagger. NewTagger: a starting tagger.
 //   Herb events: value = herb row. CauldronFail: heard map-wide (position = the cauldron). Kicked: player = kicker, other = stirrer.
 //   SkillCheck: a needle starts (value = success zone start, seconds). Escaped: value = escape order. StatueChosen: value = statues row.
+//   Vault: value = 1 when loud (running survivor). CabinetOpen: value = 1 when someone was inside (swap). Barrier*: position = barrier.
 MEALKIT_ENUM(EventKind, u8, Spawn, Land, Fall, Countdown, MatchStart, MatchEnd, Impact, HoldEnd, NewTagger, Attack, Miss, Hit,
              Downed, Recovered, HealStart, HealEnd, GrabStart, GrabCancel, Swap, EndgameStart, GatherStart, GatherStop,
              HerbGathered, StockBack, HerbDropped, HerbPickup, HerbReturned, StirStart, StirStop, SkillCheck, SkillHit,
-             CauldronFail, KickStart, KickStop, Kicked, Escaped, StatueChosen);
+             CauldronFail, KickStart, KickStop, Kicked, Escaped, StatueChosen, Vault, VaultEnd, CabinetEnter, CabinetHide,
+             CabinetLeave, CabinetOpenStart, CabinetOpen, BarrierRaise, BarrierStun, BarrierPass, BarrierBreakStart, BarrierBreak,
+             StunEnd);
 inline constexpr u8 kNoPlayer = 0xFF;
 
 MEALKIT_STRUCT(GameEvent) {
@@ -234,6 +281,15 @@ MEALKIT_STRUCT(WorldState) {
     MEALKIT_ARRAY(CauldronSpot, kMaxCauldrons, cauldrons, "가마솥 (씬 순서)");
     MEALKIT_FIELD(u32, cauldronCount, 0, "가마솥 수");
     MEALKIT_FIELD(mealkit::sim::Pool<DroppedHerb>, dropped, {}, "떨어진 약초");
+    MEALKIT_ARRAY(WindowSpot, kMaxWindows, windows, "창틀 (씬 순서)");
+    MEALKIT_FIELD(u32, windowCount, 0, "창틀 수");
+    MEALKIT_ARRAY(CabinetSpot, kMaxCabinets, cabinets, "캐비닛 (씬 순서)");
+    MEALKIT_FIELD(u32, cabinetCount, 0, "캐비닛 수");
+    MEALKIT_ARRAY(BarrierSpot, kMaxBarriers, barriers, "마법 장벽 (씬 순서)");
+    MEALKIT_FIELD(u32, barrierCount, 0, "마법 장벽 수");
+    MEALKIT_FIELD(u32, vaults, 0, "이번 매치 창틀 넘은 수");
+    MEALKIT_FIELD(u32, catches, 0, "이번 매치 캐비닛 적발 수");
+    MEALKIT_FIELD(u32, stuns, 0, "이번 매치 장벽 기절 수");
     MEALKIT_FIELD(mealkit::Pcg32, rng, {}, "난수 (시작 술래, 봇)");
     MEALKIT_FIELD(mealkit::systems::ComponentStore, parts, {}, "조합한 부품 (game.compose)");
 };
@@ -297,5 +353,8 @@ f32 recoverFraction(const World& world, u32 slot);         // 0..1 of the curren
 f32 actionFraction(const World& world, u32 slot);          // 0..1 of a hold in progress (heal: the target's recovery, stir: my progress)
 u8 neededHerbs(const World& world, u32 slot);              // bits of the herbs the slot's survivor form needs
 bool hasAllHerbs(const World& world, u32 slot);
+bool frozen(const WorldState& state, u32 slot);           // held (new tagger, statue choice) or stunned by a barrier
+bool hidden(const PlayerSlot& slot);                       // inside a cabinet (nobody can see, hit, heal or grab them)
+bool scripted(const PlayerSlot& slot);                     // vaulting or passing a barrier: the body follows a script
 
 } // namespace fusetag

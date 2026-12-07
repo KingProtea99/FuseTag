@@ -18,7 +18,7 @@ bool wantsHerb(const World& world, u32 slot, u32 herb) {
 
 bool canGather(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
-    return isSurvivor(p) && p.health != Health::Downed && playerPawn(world.state, slot);
+    return isSurvivor(p) && p.health != Health::Downed && !hidden(p) && !scripted(p) && playerPawn(world.state, slot);
 }
 
 bool inGatherRange(const World& world, u32 slot, u32 spot) {

@@ -17,6 +17,19 @@ using mealkit::physics::BodyDesc;
 using mealkit::physics::Motion;
 namespace scene = mealkit::scene;
 
+} // namespace
+
+// A static box for a game object that blocks (window sill, cabinet, raised barrier)
+mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents) {
+    BodyDesc d;
+    d.motion = Motion::Static;
+    d.position = center;
+    d.friction = world.tuning.solidFriction;
+    return world.physics.createBox(halfExtents, d);
+}
+
+namespace {
+
 // The scene's collision objects (static: box, or the model's convex hull), terrain, spawn points, match area.
 // Game object kinds (sim/Objects.h) are read here with scene::readObject<T>(entity).
 void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCache& models) {
@@ -74,6 +87,40 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
                 continue;
             }
             world.state.cauldrons[world.state.cauldronCount++].position = e.position;
+        } else if (e.is<VaultWindow>()) {
+            if (world.state.windowCount >= kMaxWindows) continue;
+            const scene::Bounds b = scene::areaBounds(e);
+            const Vec3 half = (b.max - b.min) * 0.5f;
+            WindowSpot& w = world.state.windows[world.state.windowCount++];
+            w.center = (b.min + b.max) * 0.5f;
+            const bool alongX = half.x < half.z; // crossed over the thin side
+            w.axis = alongX ? Vec3{1.0f, 0.0f, 0.0f} : Vec3{0.0f, 0.0f, 1.0f};
+            w.halfDepth = alongX ? half.x : half.z;
+            w.halfWidth = alongX ? half.z : half.x;
+            w.top = b.max.y;
+            staticBox(world, w.center, half);
+        } else if (e.is<Cabinet>()) {
+            if (world.state.cabinetCount >= kMaxCabinets) continue;
+            const scene::Bounds b = scene::areaBounds(e);
+            const Vec3 half = (b.max - b.min) * 0.5f;
+            CabinetSpot& c = world.state.cabinets[world.state.cabinetCount++];
+            c.center = (b.min + b.max) * 0.5f;
+            c.floor = b.min.y;
+            switch (scene::readObject<Cabinet>(e).door) {
+            case Facing::North: c.front = {0.0f, 0.0f, 1.0f}; break;
+            case Facing::South: c.front = {0.0f, 0.0f, -1.0f}; break;
+            case Facing::East: c.front = {1.0f, 0.0f, 0.0f}; break;
+            case Facing::West: c.front = {-1.0f, 0.0f, 0.0f}; break;
+            }
+            c.halfDepth = c.front.x != 0.0f ? half.x : half.z;
+            staticBox(world, c.center, half);
+        } else if (e.is<Barrier>()) {
+            if (world.state.barrierCount >= kMaxBarriers) continue;
+            const scene::Bounds b = scene::areaBounds(e);
+            BarrierSpot& g = world.state.barriers[world.state.barrierCount++];
+            g.center = (b.min + b.max) * 0.5f;
+            g.halfExtents = (b.max - b.min) * 0.5f;
+            g.axis = g.halfExtents.x < g.halfExtents.z ? Vec3{1.0f, 0.0f, 0.0f} : Vec3{0.0f, 0.0f, 1.0f};
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -173,6 +220,9 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     updateHealing(*this);   // survivors heal each other
     updateGathering(*this); // herb sources: gather, refill; dropped herbs: pick up, return
     updateCauldrons(*this); // stir, timing checks, kicks, escapes
+    updateWindows(*this);   // vaults (and the scripted move of barrier passes)
+    updateCabinets(*this);  // hide, leave, open → catch
+    updateBarriers(*this);  // raise → stun, pass, break
     updateStatues(*this);   // escaped players pick their look
     updateHealth(*this);    // recovery timers
     checkMatchEnd(*this);
@@ -229,6 +279,21 @@ f32 actionFraction(const World& world, u32 slot) {
         const u32 total = world.tuning.kickTime.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
+    case Action::Vault:
+    case Action::Pass: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
+    case Action::Enter:
+    case Action::Leave:
+    case Action::Open:
+    case Action::Raise:
+    case Action::Break: {
+        const Tuning& t = world.tuning;
+        const u32 total = p.action == Action::Enter   ? t.cabinetEnter.value
+                          : p.action == Action::Leave ? t.cabinetExit.value
+                          : p.action == Action::Open  ? t.cabinetOpen.value
+                          : p.action == Action::Raise ? t.barrierRaise.value
+                                                      : t.barrierBreak.value;
+        return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
+    }
     case Action::None: break;
     }
     return 0.0f;
@@ -248,6 +313,13 @@ bool hasAllHerbs(const World& world, u32 slot) {
     const u8 need = neededHerbs(world, slot);
     return need != 0 && (world.state.slots[slot].herbs & need) == need;
 }
+
+bool frozen(const WorldState& state, u32 slot) {
+    const PlayerSlot& p = state.slots[slot];
+    return !p.hold.ready(state.tick) || !p.stunned.ready(state.tick);
+}
+bool hidden(const PlayerSlot& slot) { return slot.cabinet != kNoSlot; }
+bool scripted(const PlayerSlot& slot) { return slot.action == Action::Vault || slot.action == Action::Pass; }
 
 u8 heldButtons(const World& world, u32 slot) {
     return botDriven(world, slot) ? world.state.slots[slot].botButtons : world.inputs[slot].buttons;

@@ -1,0 +1,148 @@
+// Cabinets: a survivor holds interact for cabinetEnter in front of an empty cabinet's door to hide inside, and holds it for
+// cabinetExit to come back out in front of the door. Hidden survivors have no body (ghost inside the box) and can't be seen, hit,
+// healed or grabbed. A tagger holds interact for cabinetOpen at the door: with a survivor inside, the two swap roles on the spot
+// (whatever the survivor's state); empty, nothing happens. One user per cabinet at a time (entering, leaving or opening).
+// Hidden is a rendering rule only: every peer holds the full state (docs/ENGINE_NOTES.md).
+#include "sim/Systems.h"
+
+namespace fusetag {
+namespace {
+
+Vec3 doorSpot(const World& world, const CabinetSpot& c) {
+    const f32 out = c.halfDepth + world.tuning.pawnRadius + world.tuning.cabinetRange * 0.25f; // const-ok: a step from the door
+    Vec3 at = c.center + c.front * out;
+    at.y = c.floor + world.tuning.pawnHalfHeight;
+    return at;
+}
+
+bool atDoor(const World& world, u32 slot, u32 cabinet) {
+    const Pawn* pawn = playerPawn(world.state, slot);
+    if (!pawn || cabinet >= world.state.cabinetCount) return false;
+    const f32 r = world.tuning.cabinetRange;
+    return flatDistance2(pawn->position, doorSpot(world, world.state.cabinets[cabinet])) <= r * r;
+}
+
+// The nearest free cabinet whose door the slot stands at, kNoSlot if none
+u32 doorTarget(const World& world, u32 slot) {
+    const WorldState& s = world.state;
+    const Pawn* pawn = playerPawn(s, slot);
+    u32 best = kNoSlot;
+    f32 bestD2 = world.tuning.cabinetRange * world.tuning.cabinetRange;
+    for (u32 i = 0; i < s.cabinetCount; ++i) {
+        if (s.cabinets[i].user != kNoSlot) continue;
+        const f32 d2 = flatDistance2(pawn->position, doorSpot(world, s.cabinets[i]));
+        if (d2 <= bestD2 && (best == kNoSlot || d2 < bestD2)) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+void startAction(World& world, u32 slot, Action action, u32 cabinet) {
+    PlayerSlot& p = world.state.slots[slot];
+    p.action = action;
+    p.actionTarget = cabinet;
+    p.actionTicks = 0;
+    world.state.cabinets[cabinet].user = slot;
+}
+
+void endAction(World& world, u32 slot) {
+    PlayerSlot& p = world.state.slots[slot];
+    if (p.actionTarget < world.state.cabinetCount) world.state.cabinets[p.actionTarget].user = kNoSlot;
+    p.action = Action::None;
+    p.actionTarget = kNoSlot;
+    p.actionTicks = 0;
+}
+
+void hide(World& world, u32 slot, u32 cabinet) {
+    WorldState& s = world.state;
+    CabinetSpot& c = s.cabinets[cabinet];
+    PlayerSlot& p = s.slots[slot];
+    c.occupant = slot;
+    p.cabinet = cabinet;
+    setGhost(world, slot, true);
+    if (Pawn* pawn = s.pawns.get(p.pawn)) pawn->position = {c.center.x, c.floor + world.tuning.pawnHalfHeight, c.center.z};
+    world.events.push(makeEvent(EventKind::CabinetHide, static_cast<u8>(slot), c.center, 0.0f));
+}
+
+void open(World& world, u32 tagger, u32 cabinet) {
+    WorldState& s = world.state;
+    CabinetSpot& c = s.cabinets[cabinet];
+    c.openedAt = s.tick + 1;
+    const u32 inside = c.occupant;
+    world.events.push(makeEvent(EventKind::CabinetOpen, static_cast<u8>(tagger), c.center, inside != kNoSlot ? 1.0f : 0.0f,
+                                inside != kNoSlot ? static_cast<u8>(inside) : kNoPlayer));
+    if (inside == kNoSlot) return;
+    if (s.slots[inside].action == Action::Leave) endAction(world, inside);
+    leaveCabinet(world, inside);
+    ++s.catches;
+    swapRoles(world, tagger, inside); // caught: the survivor becomes a tagger, whatever their state
+}
+
+} // namespace
+
+void leaveCabinet(World& world, u32 slot) {
+    WorldState& s = world.state;
+    PlayerSlot& p = s.slots[slot];
+    if (p.cabinet >= s.cabinetCount) return;
+    CabinetSpot& c = s.cabinets[p.cabinet];
+    c.occupant = kNoSlot;
+    p.cabinet = kNoSlot;
+    if (Pawn* pawn = s.pawns.get(p.pawn)) pawn->position = doorSpot(world, c);
+    if (!(isSurvivor(p) && p.health == Health::Downed)) setGhost(world, slot, false);
+    world.events.push(makeEvent(EventKind::CabinetLeave, static_cast<u8>(slot), c.center, 0.0f));
+}
+
+void updateCabinets(World& world) {
+    WorldState& s = world.state;
+    const Tuning& t = world.tuning;
+    if (!matchPlaying(world)) return;
+    for (u32 slot = 0; slot < s.playerCount; ++slot) {
+        PlayerSlot& p = s.slots[slot];
+        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool survivor = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
+        const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
+        switch (p.action) {
+        case Action::Enter:
+            if (!held || !survivor || hidden(p) || !atDoor(world, slot, p.actionTarget) || s.cabinets[p.actionTarget].occupant != kNoSlot) {
+                cancelAction(world, slot);
+            } else if (++p.actionTicks >= t.cabinetEnter.value) {
+                const u32 c = p.actionTarget;
+                endAction(world, slot);
+                hide(world, slot, c);
+            }
+            continue;
+        case Action::Leave:
+            if (!held || !hidden(p)) cancelAction(world, slot);
+            else if (++p.actionTicks >= t.cabinetExit.value) {
+                endAction(world, slot);
+                leaveCabinet(world, slot);
+            }
+            continue;
+        case Action::Open:
+            if (!held || !tagger || !atDoor(world, slot, p.actionTarget)) cancelAction(world, slot);
+            else if (++p.actionTicks >= t.cabinetOpen.value) {
+                const u32 c = p.actionTarget;
+                endAction(world, slot);
+                open(world, slot, c);
+            }
+            continue;
+        default: break;
+        }
+        if (p.action != Action::None || !held) continue;
+        if (hidden(p)) { // inside: holding interact goes back out
+            if (survivor && s.cabinets[p.cabinet].user == kNoSlot) startAction(world, slot, Action::Leave, p.cabinet);
+            continue;
+        }
+        if (!survivor && !tagger) continue;
+        const u32 c = doorTarget(world, slot);
+        if (c == kNoSlot) continue;
+        if (tagger) {
+            startAction(world, slot, Action::Open, c);
+            world.events.push(makeEvent(EventKind::CabinetOpenStart, static_cast<u8>(slot), s.cabinets[c].center, 0.0f));
+        } else if (s.cabinets[c].occupant == kNoSlot) {
+            startAction(world, slot, Action::Enter, c);
+            world.events.push(makeEvent(EventKind::CabinetEnter, static_cast<u8>(slot), s.cabinets[c].center, 0.0f));
+        }
+    }
+}
+
+} // namespace fusetag

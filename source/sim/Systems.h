@@ -47,6 +47,21 @@ void escape(World& world, u32 slot);        // stirTime reached: role escaped, s
 void updateStatues(World& world);           // the choice times out → the first look
 void chooseStatue(World& world, u32 slot, u32 choice); // confirmed command from the escaped player (0..2)
 
+// Windows.cpp
+void updateWindows(World& world);          // start vaults, move vaulting bodies along the script
+void finishScriptedMove(World& world, u32 slot); // a vault or barrier pass ends at its destination (also when cut short)
+f32 windowSide(const WindowSpot& w, const Vec3& p); // which side of the window a point is on (sign)
+
+// Cabinets.cpp
+void updateCabinets(World& world);         // enter, leave, open (a survivor inside → swap)
+void leaveCabinet(World& world, u32 slot); // out in front of the door
+
+// Barriers.cpp
+void updateBarriers(World& world);         // raise (stuns taggers there), pass through, break
+f32 barrierSide(const BarrierSpot& b, const Vec3& p);
+
+mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents);
+
 // Tag.cpp
 void updateGrabs(World& world);           // taggers holding interact next to a downed survivor → swap
 void swapRoles(World& world, u32 tagger, u32 survivor); // the survivor becomes a tagger and the tagger a healthy survivor

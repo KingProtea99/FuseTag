@@ -1,16 +1,17 @@
 # Survivor states and healing on the graybox map (one bot-driven player + seven bots).
-# Slot 0 is hit at tick 337 (vulnerable, full 40 s timer: 1198 left after tick 339) and again at 578 (downed, 20 s timer: 599
-# one tick later). Slot 4 heals slot 2 from tick 1989 to 2024 without a break: slot 2's timer runs healMultiplier (3) times as
-# fast, 90 ticks in 30. Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+# Slot 0 is hit at tick 342 (vulnerable, full 40 s timer). Slot 6 is vulnerable by 669 and downed by 759 (20 s timer).
+# Slot 0 heals slot 4 from about tick 1458 to 1572 without a break: slot 4's timer runs healMultiplier (3) times as fast, 90 ticks
+# in 30. Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 7
-tick 336 slots[0].health == Healthy
-tick 339 slots[0].health == Vulnerable
-tick 339 slots[0].recover == 1198
-tick 579 slots[0].health == Downed
-tick 579 slots[0].recover == 599
-tick 1992 slots[4].action == Heal
-tick 1992 slots[4].actionTarget == 2
-tick 1992 slots[2].recover == 635
-tick 2022 slots[4].action == Heal
-tick 2022 slots[2].recover == 545
-tick 3600 heals == 34
+tick 341 slots[0].health == Healthy
+tick 342 slots[0].health == Vulnerable
+tick 342 slots[0].recover == 1199
+tick 669 slots[6].health == Vulnerable
+tick 759 slots[6].health == Downed
+tick 759 slots[6].recover == 598
+tick 1500 slots[0].action == Heal
+tick 1500 slots[0].actionTarget == 4
+tick 1500 slots[4].recover == 383
+tick 1530 slots[0].action == Heal
+tick 1530 slots[4].recover == 293
+tick 3600 heals == 11

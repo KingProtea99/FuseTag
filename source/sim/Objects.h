@@ -29,6 +29,28 @@ MEALKIT_OBJECT(Cauldron) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
 };
 
+// Vault window (area, axis-aligned): the box is the sill, a solid the game creates. Crossed only by vaulting (hold interact) across its
+// thin side (sim/Windows.cpp)
+MEALKIT_OBJECT(VaultWindow) {
+    static constexpr const char* kObjectLabel = "Window";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
+};
+
+// Cabinet (area, axis-aligned): the box is the cabinet, a solid the game creates. One survivor hides inside (sim/Cabinets.cpp)
+MEALKIT_ENUM(Facing, mealkit::u8, North, South, East, West);
+MEALKIT_OBJECT(Cabinet) {
+    static constexpr const char* kObjectLabel = "Cabinet";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
+    MEALKIT_FIELD(Facing, door, Facing::North, "Door faces (North = +Z, East = +X)");
+};
+
+// Magic barrier (area, axis-aligned across a passage): a survivor raises it into a wall there; survivors pass through it, taggers
+// break it once (sim/Barriers.cpp)
+MEALKIT_OBJECT(Barrier) {
+    static constexpr const char* kObjectLabel = "Magic barrier";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
+};
+
 // Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)
 MEALKIT_OBJECT(RuleZone) {
     static constexpr const char* kObjectLabel = "Rule zone";

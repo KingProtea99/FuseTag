@@ -389,7 +389,7 @@ entity
 id 106
 name Wispbloom source
 kind HerbSource
-position 4 0 -18
+position 2 0 -18
 rotation 0 0 0 1
 scale 1 1 1
 color FF7AD07A
@@ -463,4 +463,241 @@ rotation 0 0 0 1
 scale 1 1 1
 color FFB070FF
 flags 0
+end
+
+entity
+id 201
+name Hall wall N1
+kind solid
+position -19.5 1.1 11
+rotation 0 0 0 1
+scale 5 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 202
+name Barrier N
+kind Barrier
+position -16 1.1 11
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FFC070FF
+flags 0
+end
+
+entity
+id 203
+name Hall wall N2
+kind solid
+position -12 1.1 11
+rotation 0 0 0 1
+scale 6 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 204
+name Window N
+kind VaultWindow
+position -8 0.5 11
+rotation 0 0 0 1
+scale 2 1 0.4
+color FF8C6A48
+flags 0
+end
+
+entity
+id 205
+name Hall wall N3
+kind solid
+position -5 1.1 11
+rotation 0 0 0 1
+scale 4 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 206
+name Hall wall E1
+kind solid
+position 4.5 1.1 -19.5
+rotation 0 0 0 1
+scale 0.4 2.2 5
+color FF8A9099
+flags 0
+end
+
+entity
+id 207
+name Barrier E
+kind Barrier
+position 4.5 1.1 -16
+rotation 0 0 0 1
+scale 0.4 2.2 2
+color FFC070FF
+flags 0
+end
+
+entity
+id 208
+name Hall wall E2
+kind solid
+position 4.5 1.1 -12
+rotation 0 0 0 1
+scale 0.4 2.2 6
+color FF8A9099
+flags 0
+end
+
+entity
+id 209
+name Window E
+kind VaultWindow
+position 4.5 0.5 -8
+rotation 0 0 0 1
+scale 0.4 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 210
+name Hall wall E3
+kind solid
+position 4.5 1.1 -5
+rotation 0 0 0 1
+scale 0.4 2.2 4
+color FF8A9099
+flags 0
+end
+
+entity
+id 211
+name Hall wall C1
+kind solid
+position -6.5 1.1 -4.5
+rotation 0 0 0 1
+scale 3 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 212
+name Barrier C
+kind Barrier
+position -4 1.1 -4.5
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FFC070FF
+flags 0
+end
+
+entity
+id 213
+name Hall wall C2
+kind solid
+position -2 1.1 -4.5
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 214
+name Window C
+kind VaultWindow
+position 0 0.5 -4.5
+rotation 0 0 0 1
+scale 2 1 0.4
+color FF8C6A48
+flags 0
+end
+
+entity
+id 215
+name Hall wall C3
+kind solid
+position 1.5 1.1 -4.5
+rotation 0 0 0 1
+scale 1 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 216
+name Cabinet 1
+kind Cabinet
+position -21.6 1 -8
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door East
+end
+
+entity
+id 217
+name Cabinet 2
+kind Cabinet
+position 21.6 1 8
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door West
+end
+
+entity
+id 218
+name Cabinet 3
+kind Cabinet
+position -8 1 21.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door South
+end
+
+entity
+id 219
+name Cabinet 4
+kind Cabinet
+position -6 1 -21.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door North
+end
+
+entity
+id 220
+name Cabinet 5
+kind Cabinet
+position -12 1 11.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door North
+end
+
+entity
+id 221
+name Cabinet 6
+kind Cabinet
+position 5.1 1 -12
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door East
 end

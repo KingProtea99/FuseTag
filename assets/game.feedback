@@ -143,6 +143,55 @@ reaction Escaped.local
 reaction StatueChosen
   effect dust
 
+reaction Vault
+  sound jump
+  effect dust
+  strengthFrom value
+  strengthFull 1
+
+reaction VaultEnd
+  sound land
+
+reaction CabinetHide
+  sound rustle
+
+reaction CabinetLeave
+  sound rustle
+
+reaction CabinetOpen
+  sound found
+  shake 0.08
+  shakeRange 10
+
+reaction CabinetOpen.caught
+  sound tag
+  effect star
+
+reaction BarrierRaise
+  sound itemUse
+  effect spark
+  shake 0.06
+  shakeRange 12
+
+reaction BarrierStun
+  sound snareSnap
+  effect star
+  shake 0.15
+  shakeRange 12
+
+reaction BarrierStun.local
+  players local
+  flash 0.25
+  flashSeconds 0.3
+  flashColor #C070FF
+  hitStop 0.06
+
+reaction BarrierBreak
+  sound blast
+  effect smoke
+  shake 0.12
+  shakeRange 15
+
 reaction Land
   sound land
   soundParam speed

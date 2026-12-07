@@ -1,0 +1,20 @@
+# Windows on the graybox (one bot-driven player + seven bots). The east window (windows[1], crossed along x) is vaulted by tagger
+# slot 2 at tick 654: vaultTagger (1.7 s, 51 ticks), its body leaves physics (ghost) and the window is taken until it lands at 705.
+# Running survivor slot 6 vaults the centre window at tick 661 in vaultRun (0.9 s, 27 ticks).
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+tick 0 windowCount == 3
+tick 0 windows[1].axis == 1 0 0
+tick 653 vaults == 0
+tick 654 vaults == 1
+tick 654 slots[2].action == Vault
+tick 654 slots[2].moveTicks == 51
+tick 654 windows[1].user == 2
+tick 654 pawns[2].ghost == true
+tick 661 slots[6].action == Vault
+tick 661 slots[6].moveTicks == 27
+tick 661 slots[6].walking == false
+tick 704 slots[2].action == Vault
+tick 705 slots[2].action == None
+tick 705 windows[1].user == 4294967295
+tick 705 pawns[2].ghost == false

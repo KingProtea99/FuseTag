@@ -1,5 +1,6 @@
 # MealKit scene
-# Test map for tests/cauldron_rules.scenario: the graybox with one cauldron, so survivors with all their herbs compete for it (kicks)
+# Test map for the M2 scenarios (herb, cauldron and escape rules): the graybox as it was in M2 with one cauldron, so survivors with
+# all their herbs compete for it (kicks). Kept as is so those scenarios do not move when the graybox changes
 @format scene 4
 
 sun 0.4 0.8 0.3

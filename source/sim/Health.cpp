@@ -16,7 +16,7 @@ u32 healTarget(const World& world, u32 healer) {
     f32 bestD2 = world.tuning.healRange * world.tuning.healRange;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         const PlayerSlot& p = s.slots[slot];
-        if (slot == healer || !isSurvivor(p) || p.health == Health::Healthy) continue;
+        if (slot == healer || !isSurvivor(p) || p.health == Health::Healthy || hidden(p)) continue;
         const Pawn* other = playerPawn(s, slot);
         if (!other) continue;
         const f32 d2 = flatDistance2(other->position, me->position);
@@ -32,7 +32,7 @@ bool canHeal(const World& world, u32 healer, u32 target) {
     const Pawn* a = playerPawn(s, healer);
     const Pawn* b = playerPawn(s, target);
     const f32 r = world.tuning.healRange;
-    return isSurvivor(p) && p.health != Health::Healthy && a && b && flatDistance2(a->position, b->position) <= r * r;
+    return isSurvivor(p) && p.health != Health::Healthy && !hidden(p) && a && b && flatDistance2(a->position, b->position) <= r * r;
 }
 
 } // namespace
@@ -41,6 +41,11 @@ void cancelAction(World& world, u32 slot) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[slot];
     if (p.action == Action::None) return;
+    if (scripted(p)) { // a vault or a barrier pass can't stop half way: it lands now
+        finishScriptedMove(world, slot);
+        return;
+    }
+    bool event = true;
     EventKind kind = EventKind::GrabCancel;
     switch (p.action) {
     case Action::Heal: kind = EventKind::HealEnd; break;
@@ -50,12 +55,26 @@ void cancelAction(World& world, u32 slot) {
         stopStirring(world, slot);
         break;
     case Action::Kick: kind = EventKind::KickStop; break;
+    case Action::Enter:
+    case Action::Leave:
+    case Action::Open:
+        if (p.actionTarget < s.cabinetCount && s.cabinets[p.actionTarget].user == slot) s.cabinets[p.actionTarget].user = kNoSlot;
+        event = false;
+        break;
+    case Action::Raise:
+    case Action::Break:
+        if (p.actionTarget < s.barrierCount && s.barriers[p.actionTarget].user == slot) s.barriers[p.actionTarget].user = kNoSlot;
+        event = false;
+        break;
     case Action::Grab:
+    case Action::Vault:
+    case Action::Pass:
     case Action::None: break;
     }
     const u32 target = p.actionTarget;
-    world.events.push(makeEvent(kind, static_cast<u8>(slot), pawnAt(s, slot), 0.0f,
-                                target < s.playerCount ? static_cast<u8>(target) : kNoPlayer));
+    if (event)
+        world.events.push(makeEvent(kind, static_cast<u8>(slot), pawnAt(s, slot), 0.0f,
+                                    target < s.playerCount ? static_cast<u8>(target) : kNoPlayer));
     p.action = Action::None;
     p.actionTarget = kNoSlot;
     p.actionTicks = 0;
@@ -76,7 +95,7 @@ void updateHealing(World& world) {
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        const bool able = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
+        const bool able = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && !scripted(p) && playerPawn(s, slot);
         const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
         if (p.action == Action::Heal) {
             if (!able || !held || !canHeal(world, slot, p.actionTarget)) cancelAction(world, slot);

@@ -18,7 +18,7 @@ u32 attackTarget(const World& world, u32 tagger) {
     f32 bestD2 = t.attackRange * t.attackRange;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         const PlayerSlot& p = s.slots[slot];
-        if (!isSurvivor(p) || p.health == Health::Downed) continue;
+        if (!isSurvivor(p) || p.health == Health::Downed || hidden(p)) continue;
         if (p.immuneFrom == tagger && !p.immune.ready(s.tick)) continue;
         const Pawn* runner = playerPawn(s, slot);
         if (!runner) continue;
@@ -76,7 +76,7 @@ void updateAttacks(World& world) {
         }
         const bool held = (heldButtons(world, slot) & kButtonAttack) != 0;
         if (p.lunge == 0) {
-            if (!held || !p.hold.ready(s.tick) || !p.attackCooldown.ready(s.tick) || p.action != Action::None) continue;
+            if (!held || frozen(s, slot) || !p.attackCooldown.ready(s.tick) || p.action != Action::None) continue;
             world.events.push(makeEvent(EventKind::Attack, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
         }
         ++p.lunge;

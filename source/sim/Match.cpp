@@ -103,6 +103,19 @@ void resetRound(World& world) {
     }
     for (u32 slot = 0; slot < s.playerCount; ++slot)
         for (u32& c : s.slots[slot].statueChoices) c = kNoSlot;
+    for (u32 i = 0; i < s.windowCount; ++i) s.windows[i].user = kNoSlot;
+    for (u32 i = 0; i < s.cabinetCount; ++i) {
+        s.cabinets[i].occupant = kNoSlot;
+        s.cabinets[i].user = kNoSlot;
+        s.cabinets[i].openedAt = 0;
+    }
+    for (u32 i = 0; i < s.barrierCount; ++i) {
+        BarrierSpot& b = s.barriers[i];
+        if (b.body != mealkit::physics::kInvalidBody) world.physics.destroy(b.body);
+        b.body = mealkit::physics::kInvalidBody;
+        b.state = BarrierState::Down;
+        b.user = kNoSlot;
+    }
     resetRules(world);
 }
 

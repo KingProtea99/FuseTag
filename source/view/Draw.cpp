@@ -92,6 +92,38 @@ void pawnPositions(const WorldState& previous, const WorldState& current, f32 al
     }
 }
 
+void drawMapObjects(const WorldState& current, const ViewTuning& look, f64 viewTime, asset::ModelCache& models, render::DrawList& out) {
+    const render::MeshId box = models.boxMesh();
+    const JuiceTuning& j = look.juice;
+    for (u32 i = 0; i < current.windowCount; ++i) {
+        const WindowSpot& w = current.windows[i];
+        const f32 height = (w.top - w.center.y) * 2.0f;
+        const Vec3 size = w.axis.x != 0.0f ? Vec3{w.halfDepth * 2.0f, height, w.halfWidth * 2.0f} : Vec3{w.halfWidth * 2.0f, height, w.halfDepth * 2.0f};
+        out.add(box, {w.center, j.windowColor.value, Quat{}, size, 0});
+    }
+    for (u32 i = 0; i < current.cabinetCount; ++i) {
+        const CabinetSpot& c = current.cabinets[i];
+        const f32 width = 1.0f, height = 2.0f; // const-ok: the graybox cabinet size (Cabinet objects in the scene are 1 x 2 x 0.8)
+        const Vec3 body = c.front.x != 0.0f ? Vec3{c.halfDepth * 2.0f, height, width} : Vec3{width, height, c.halfDepth * 2.0f};
+        out.add(box, {Vec3{c.center.x, c.floor + height * 0.5f, c.center.z}, j.cabinetColor.value, Quat{}, body, 0});
+        // The door: a thin panel on the front, pushed out a little while someone uses it
+        const f32 ajar = c.user != kNoSlot ? 0.15f : 0.0f; // const-ok: door gap (m)
+        const Vec3 doorAt = Vec3{c.center.x, c.floor + height * 0.5f, c.center.z} + c.front * (c.halfDepth + 0.03f + ajar); // const-ok: on the face
+        const Vec3 door = c.front.x != 0.0f ? Vec3{0.05f, height * 0.95f, width * 0.9f} : Vec3{width * 0.9f, height * 0.95f, 0.05f}; // const-ok: panel
+        out.add(box, {doorAt, 0xFF2A3440u, Quat{}, door, 0});
+    }
+    const f32 pulse = 0.5f + 0.5f * std::sin(static_cast<f32>(viewTime) * 3.0f); // const-ok: glow pulse rate
+    for (u32 i = 0; i < current.barrierCount; ++i) {
+        const BarrierSpot& b = current.barriers[i];
+        if (b.state == BarrierState::Raised) {
+            out.add(box, {b.center, j.barrierColor.value, Quat{}, b.halfExtents * 2.0f, render::instanceFlash(0, j.barrierGlow * (0.6f + 0.4f * pulse))}); // const-ok: pulse range
+        } else if (b.state == BarrierState::Down) {
+            const Vec3 rune{b.halfExtents.x * 2.0f, 0.04f, b.halfExtents.z * 2.0f}; // const-ok: flat on the floor
+            out.add(box, {Vec3{b.center.x, b.center.y - b.halfExtents.y + 0.02f, b.center.z}, j.barrierRuneColor.value, Quat{}, rune, 0}); // const-ok: just above it
+        }
+    }
+}
+
 void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
                  render::DrawList& out) {
     const render::MeshId box = models.boxMesh();
@@ -140,6 +172,7 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
     for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) {
         if (!has[slot]) continue;
         const PlayerSlot& p = current.slots[slot];
+        if (hidden(p)) continue; // inside a cabinet: nobody sees them (lockstep: a rendering rule only)
         Color color = look.playerColors[slot % look.playerColors.size()];
         PawnLook l = juice.look(slot);
         if (p.role == Role::Escaped) { // a statue: no player color, the chosen look (while choosing: me, glowing)

@@ -44,6 +44,9 @@ struct CharacterView {
 // Interpolated character centers by player slot (has = the slot has a character)
 void pawnPositions(const WorldState& previous, const WorldState& current, f32 alpha, std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                    std::array<bool, mealkit::session::kMaxPlayers>& has);
+// Windows (sills), cabinets (the door opens while used) and magic barriers (a glowing wall when raised, a floor rune before)
+void drawMapObjects(const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime, mealkit::asset::ModelCache& models,
+                    mealkit::render::DrawList& out);
 // Herb sources (stock as little cubes), cauldrons (a light pillar while stirred, a red lid while locked), dropped herbs (bobbing)
 void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime,
                  mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);

@@ -171,8 +171,10 @@ void movePawns(World& world) {
         const u8 buttons = heldButtons(world, slot);
         p.walking = (buttons & kButtonWalk) != 0;
         p.crouching = (buttons & kButtonCrouch) != 0 && p.role == Role::Survivor;
-        // Standing still: held new taggers, and healers. A grabbing tagger may move (keeping up with a crawler; leaving range cancels)
-        if (!p.hold.ready(s.tick) || p.action == Action::Heal) intent.wish = {};
+        if (scripted(p) || hidden(p)) continue; // the body follows a script (sim/Windows.cpp) or sits in a cabinet
+        // Standing still: held or stunned players, and hold interactions except grabbing and kicking (those may move: keeping up
+        // with a crawler; leaving the range cancels)
+        if (frozen(s, slot) || (p.action != Action::None && p.action != Action::Grab && p.action != Action::Kick)) intent.wish = {};
 
         f32 speed = t.survivorRun;
         if (p.role == Role::Tagger) {

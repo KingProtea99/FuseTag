@@ -34,10 +34,13 @@ u32 nearestCauldron(const World& world, u32 slot) {
 
 bool canStir(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
-    return isSurvivor(p) && p.health != Health::Downed && hasAllHerbs(world, slot);
+    return isSurvivor(p) && p.health != Health::Downed && !hidden(p) && hasAllHerbs(world, slot);
 }
 
-bool canKick(const PlayerSlot& p) { return isTagger(p) || (isSurvivor(p) && p.health != Health::Downed); }
+bool canKick(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    return (isTagger(p) && !frozen(world.state, slot) && p.lunge == 0) || (isSurvivor(p) && p.health != Health::Downed && !hidden(p));
+}
 
 u32 nextCheckDelay(World& world) {
     const Tuning& t = world.tuning;
@@ -125,12 +128,12 @@ void updateCauldrons(World& world) {
         }
         if (p.action == Action::Kick) {
             const u32 c = p.actionTarget;
-            if (!held || !canKick(p) || !inCauldronRange(world, slot, c) || s.cauldrons[c].user == kNoSlot || s.cauldrons[c].user == slot)
+            if (!held || !canKick(world, slot) || !inCauldronRange(world, slot, c) || s.cauldrons[c].user == kNoSlot || s.cauldrons[c].user == slot)
                 cancelAction(world, slot);
             else kick(world, slot);
             continue;
         }
-        if (p.action != Action::None || !held || !canKick(p)) continue;
+        if (p.action != Action::None || !held || !canKick(world, slot)) continue;
         const u32 c = nearestCauldron(world, slot);
         if (c == kNoSlot) continue;
         CauldronSpot& cauldron = s.cauldrons[c];

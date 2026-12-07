@@ -72,13 +72,15 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         return;
     }
     if (me->role == Role::Tagger) {
-        if (!me->hold.ready(state.tick)) vm.myState = strings.get("hud.state.held");
+        if (!me->stunned.ready(state.tick)) vm.myState = strings.get("hud.state.stunned");
+        else if (!me->hold.ready(state.tick)) vm.myState = strings.get("hud.state.held");
         else if (!me->attackCooldown.ready(state.tick)) vm.myState = strings.get("hud.state.cooldown");
         const u32 cd = me->attackCooldown.remaining(state.tick);
         const u32 total = std::max(world.tuning.hitCooldown.value, 1u);
         vm.attackReady = 1.0f - std::min(1.0f, static_cast<f32>(cd) / static_cast<f32>(total));
     } else {
-        vm.myState = strings.get(me->health == Health::Downed       ? "hud.state.downed"
+        vm.myState = strings.get(hidden(*me)                      ? "hud.state.hidden"
+                                 : me->health == Health::Downed     ? "hud.state.downed"
                                  : me->health == Health::Vulnerable ? "hud.state.vulnerable"
                                                                     : "hud.state.healthy");
         // My three herbs, in the set's order
@@ -105,10 +107,23 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         }
     }
     if (me->action != Action::None) {
-        static const char* kLabels[] = {"", "hud.action.heal", "hud.action.grab", "hud.action.gather", "hud.action.stir", "hud.action.kick"};
+        static const char* kLabels[] = {"",
+                                        "hud.action.heal",
+                                        "hud.action.grab",
+                                        "hud.action.gather",
+                                        "hud.action.stir",
+                                        "hud.action.kick",
+                                        "hud.action.vault",
+                                        "hud.action.enter",
+                                        "hud.action.leave",
+                                        "hud.action.open",
+                                        "hud.action.raise",
+                                        "hud.action.pass",
+                                        "hud.action.break"};
+        constexpr u32 kCount = sizeof(kLabels) / sizeof(kLabels[0]);
         vm.showProgress = true;
         vm.progress = actionFraction(world, local);
-        vm.progressLabel = strings.get(kLabels[static_cast<u32>(me->action) % 6]); // const-ok: Action kinds
+        vm.progressLabel = strings.get(kLabels[static_cast<u32>(me->action) % kCount]);
     } else if (me->role == Role::Survivor && me->health == Health::Downed) {
         vm.showProgress = true;
         vm.progress = recoverFraction(world, local);

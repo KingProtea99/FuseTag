@@ -130,6 +130,10 @@ On the swap tick:
 | **Cabinet** | Enter 1 s → hidden. Exit 1 s | Open 2 s. A survivor inside → **instant role swap** (any state). Hiding is a big gamble |
 | **Magic barrier** | Raise in 0.3 s → translucent wall across the passage; a tagger standing there is stunned 2 s. Survivors then pass through in 1.2 s | Can't pass. Breaks it in 2.5 s; a broken barrier is gone (single use) |
 
+- Window: hold E within `vaultReach` of either face to vault; once started it finishes on its own. One user per window; the body leaves physics during the vault, so it can't be pushed off it (a hit or a down lands it at once). A running survivor's vault is loud (`Vault` event value 1).
+- Cabinet: the door side is a field of the object; hold E in front of the door. Entering, leaving and opening each take the cabinet for that time (one user). A hidden survivor can't be seen, hit, healed or grabbed.
+- Barrier: raising it pushes anyone standing in it out to their side; taggers there are stunned (no moving, attacking or interacting). Several survivors may pass at once.
+
 **Known limit**: lockstep gives every peer the full state, so being hidden in a cabinet is only a rendering rule. A modified client could see who is inside, and with instant swaps that matters more than before. Accepted; noted in `docs/ENGINE_NOTES.md`.
 
 ## Perks

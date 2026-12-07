@@ -230,6 +230,7 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
     drawScene(m_scene, ctx.models, frame.cameraPos, m_viewTime, out);
     if (sim().started()) {
         const WorldState& shown = m_frozen ? m_frozenCurrent : sim().world().state;
+        drawMapObjects(shown, look, m_viewTime, ctx.models, out);
         drawPickups(sim().world(), shown, look, m_viewTime, ctx.models, out);
         drawWorld(sim().world(), shown, m_pawnAt, m_pawnHas, ctx.session.localPlayer(), look, m_juice, m_chars, m_viewTime, ctx.models, out);
         for (const auto& [row, at] : m_chars.events) ctx.feedback.play(row, at); // footsteps from the animation table

@@ -114,6 +114,12 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(Vec3, pillarSize, (Vec3{0.5f, 8.0f, 0.5f}), "빛기둥 크기 (m)");
     MEALKIT_FIELD(Color, lockedColor, (Color::rgb(200, 60, 40)), "걷어차인 가마솥 뚜껑 색");
     MEALKIT_FIELD(f32, statueChoosingFlash, 0.6f, "조형물 고르는 동안 번쩍임");
+    // Map objects (graybox look until M8)
+    MEALKIT_FIELD(Color, windowColor, (Color::rgb(140, 106, 72)), "창틀 색");
+    MEALKIT_FIELD(Color, cabinetColor, (Color::rgb(110, 90, 70)), "캐비닛 색");
+    MEALKIT_FIELD(Color, barrierColor, (Color::rgb(190, 110, 255)), "세운 마법 장벽 색");
+    MEALKIT_FIELD(Color, barrierRuneColor, (Color::rgb(120, 70, 170)), "세우기 전 장벽 바닥 무늬 색");
+    MEALKIT_FIELD(f32, barrierGlow, 0.45f, "세운 장벽 빛 (0~1)");
 };
 
 using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;

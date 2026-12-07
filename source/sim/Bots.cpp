@@ -7,6 +7,12 @@
 //             Stir at the nearest free cauldron (hitting the timing check botReaction into the zone, missing botSkillMiss %), or Kick the nearest one in
 //             use within botKickRadius when none is free; else Pickup a dropped herb
 //             it needs, or Gather at the nearest source of a missing herb with stock; else Wander
+//   map objects: a tagger whose prey is across a window or a raised barrier nearby Vaults it or Breaks it, and Opens cabinets it
+//             passes (not opened within botCabinetRecheck) when no prey is close; a fleeing survivor near an empty cabinet Hides in it
+//             (botHideChance per decision, comes out after botHideTime), near a barrier with the tagger across it Raises it
+//             (a raised one on the tagger's side it Passes), near a window with the tagger on its side Vaults it. Any survivor whose
+//             way to its goal crosses a raised barrier nearby Passes it. A started cabinet, raise or break hold is kept to the end,
+//             and crossing a window or barrier makes the bot decide again at once
 //   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): stand still (M5 makes them block taggers)
 // Bots see everyone (no hidden information yet). Paths are searched in slot order, at most botPathsPerTick per tick.
 // The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
@@ -130,6 +136,56 @@ u32 nearestDropped(const World& world, u32 self, const Pawn& pawn, Vec3& at) {
 
 Vec3 groundAt(const Vec3& p, const Pawn& pawn) { return {p.x, pawn.position.y - pawn.mover.halfHeight, p.z}; }
 
+// Where to stand to use a map object (on `side` of a window or barrier, in front of a cabinet door)
+Vec3 windowFace(const World& world, const WindowSpot& w, f32 side) { return w.center + w.axis * (side * (w.halfDepth + world.tuning.vaultReach * 0.5f)); } // const-ok: half way into reach
+Vec3 barrierFace(const World& world, const BarrierSpot& b, f32 side) {
+    const f32 half = b.axis.x != 0.0f ? b.halfExtents.x : b.halfExtents.z;
+    return b.center + b.axis * (side * (half + world.tuning.barrierReach * 0.5f)); // const-ok: half way into reach
+}
+Vec3 doorFace(const World& world, const CabinetSpot& c) {
+    return c.center + c.front * (c.halfDepth + world.tuning.pawnRadius + world.tuning.cabinetRange * 0.25f); // const-ok: as sim/Cabinets.cpp
+}
+
+// The nearest window within botWindowRadius where `want(window, mySide)` holds
+template <class Want>
+u32 nearWindow(const World& world, const Pawn& pawn, Want want) {
+    const WorldState& s = world.state;
+    u32 best = kNoSlot;
+    f32 bestD2 = world.tuning.botWindowRadius * world.tuning.botWindowRadius;
+    for (u32 i = 0; i < s.windowCount; ++i) {
+        const WindowSpot& w = s.windows[i];
+        const f32 d2 = flatDistance2(w.center, pawn.position);
+        if (d2 < bestD2 && w.user == kNoSlot && want(w, windowSide(w, pawn.position))) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+template <class Want>
+u32 nearBarrier(const World& world, const Pawn& pawn, Want want) {
+    const WorldState& s = world.state;
+    u32 best = kNoSlot;
+    f32 bestD2 = world.tuning.botWindowRadius * world.tuning.botWindowRadius;
+    for (u32 i = 0; i < s.barrierCount; ++i) {
+        const BarrierSpot& b = s.barriers[i];
+        const f32 d2 = flatDistance2(b.center, pawn.position);
+        if (d2 < bestD2 && b.user == kNoSlot && want(b, barrierSide(b, pawn.position))) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+template <class Want>
+u32 nearCabinet(const World& world, const Pawn& pawn, f32 radius, Want want) {
+    const WorldState& s = world.state;
+    u32 best = kNoSlot;
+    f32 bestD2 = radius * radius;
+    for (u32 i = 0; i < s.cabinetCount; ++i) {
+        const CabinetSpot& c = s.cabinets[i];
+        const f32 d2 = flatDistance2(doorFace(world, c), pawn.position);
+        if (d2 < bestD2 && c.user == kNoSlot && want(c)) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
 void think(World& world, u32 self, const Pawn& pawn) {
     const Tuning& t = world.tuning;
     WorldState& s = world.state;
@@ -139,11 +195,16 @@ void think(World& world, u32 self, const Pawn& pawn) {
     p.botTask = BotTask::Wander;
     if (p.role == Role::Escaped) {
         p.botGoal = feetOf(pawn);
+    } else if (hidden(p)) { // in a cabinet: stay for botHideTime, then come out (sim: hold interact)
+        p.botTask = BotTask::Hide;
+        p.botTarget = p.cabinet;
+        p.botGoal = feetOf(pawn);
+        if (p.botSince == 0) p.botSince = s.tick + 1;
     } else if (isTagger(p)) {
         f32 downD2 = 0.0f, upD2 = 0.0f;
         const u32 downed = nearest(world, self, pawn, downD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health == Health::Downed; });
         const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32) {
-            return isSurvivor(o) && o.health != Health::Downed && !(o.immuneFrom == self && !o.immune.ready(s.tick));
+            return isSurvivor(o) && o.health != Health::Downed && !hidden(o) && !(o.immuneFrom == self && !o.immune.ready(s.tick));
         });
         // Grab the downed when it's at least as close as anyone standing (or nobody is)
         const bool grab = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2);
@@ -157,6 +218,34 @@ void think(World& world, u32 self, const Pawn& pawn) {
             p.botTask = BotTask::Kick;
             p.botTarget = kick;
             p.botGoal = groundAt(s.cauldrons[kick].position, pawn);
+        } else if (p.botTask == BotTask::Chase || p.botTask == BotTask::Grab || p.botTask == BotTask::Wander) {
+            // The goal across a raised barrier close by: break it (the nav grid doesn't know barriers). Prey across a window: vault
+            const Vec3 at = p.botGoal;
+            const u32 w = nearWindow(world, pawn, [&](const WindowSpot& win, f32 side) { return windowSide(win, at) != side; });
+            const u32 b = nearBarrier(world, pawn, [&](const BarrierSpot& bar, f32 side) {
+                return bar.state == BarrierState::Raised && barrierSide(bar, at) != side;
+            });
+            if (b != kNoSlot) {
+                p.botTask = BotTask::Break;
+                p.botTarget = b;
+                p.botGoal = groundAt(barrierFace(world, s.barriers[b], barrierSide(s.barriers[b], pawn.position)), pawn);
+            } else if (w != kNoSlot && prey && p.botTask == BotTask::Chase) {
+                p.botTask = BotTask::Vault;
+                p.botTarget = w;
+                p.botGoal = groundAt(windowFace(world, s.windows[w], windowSide(s.windows[w], pawn.position)), pawn);
+            }
+        }
+        // Nobody close to chase: check cabinets on the way
+        const f32 close = t.botFleeRadius;
+        if ((p.botTask == BotTask::Wander || (p.botTask == BotTask::Chase && upD2 > close * close))) {
+            const u32 c = nearCabinet(world, pawn, t.botCabinetRadius, [&](const CabinetSpot& cab) {
+                return cab.openedAt == 0 || s.tick + 1 > cab.openedAt + t.botCabinetRecheck.value;
+            });
+            if (c != kNoSlot) {
+                p.botTask = BotTask::Open;
+                p.botTarget = c;
+                p.botGoal = groundAt(doorFace(world, s.cabinets[c]), pawn);
+            }
         }
     } else if (p.health == Health::Downed) {
         f32 d2 = 0.0f;
@@ -166,11 +255,30 @@ void think(World& world, u32 self, const Pawn& pawn) {
     } else {
         f32 d2 = 0.0f, hurtD2 = 0.0f;
         const u32 hunter = nearestTagger(world, self, pawn, d2);
-        const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy; });
+        const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy && !hidden(o); });
         Vec3 dropAt;
         if (hunter != kNoSlot && d2 < t.botFleeRadius * t.botFleeRadius) {
             p.botTask = BotTask::Flee;
-            p.botGoal = fleeSpot(world, pawn, pawnAt(s, hunter));
+            const Vec3 h = pawnAt(s, hunter);
+            p.botGoal = fleeSpot(world, pawn, h);
+            const u32 cab = nearCabinet(world, pawn, t.botWindowRadius, [](const CabinetSpot& c) { return c.occupant == kNoSlot; });
+            const u32 bar = nearBarrier(world, pawn, [&](const BarrierSpot& b, f32 side) {
+                return (b.state == BarrierState::Down && barrierSide(b, h) != side) || (b.state == BarrierState::Raised && barrierSide(b, h) == side);
+            });
+            const u32 win = nearWindow(world, pawn, [&](const WindowSpot& w, f32 side) { return windowSide(w, h) == side; });
+            if (cab != kNoSlot && s.rng.below(100) < t.botHideChance) { // const-ok: percent
+                p.botTask = BotTask::Hide;
+                p.botTarget = cab;
+                p.botGoal = groundAt(doorFace(world, s.cabinets[cab]), pawn);
+            } else if (bar != kNoSlot) {
+                p.botTask = s.barriers[bar].state == BarrierState::Down ? BotTask::Raise : BotTask::Pass;
+                p.botTarget = bar;
+                p.botGoal = groundAt(barrierFace(world, s.barriers[bar], barrierSide(s.barriers[bar], pawn.position)), pawn);
+            } else if (win != kNoSlot) {
+                p.botTask = BotTask::Vault;
+                p.botTarget = win;
+                p.botGoal = groundAt(windowFace(world, s.windows[win], windowSide(s.windows[win], pawn.position)), pawn);
+            }
         } else if (hurt != kNoSlot && hurtD2 < t.botHealRadius * t.botHealRadius) {
             p.botTask = BotTask::Heal;
             p.botTarget = hurt;
@@ -191,6 +299,17 @@ void think(World& world, u32 self, const Pawn& pawn) {
         } else {
             p.botGoal = wanderSpot(world, pawn);
         }
+        if (p.botTask != BotTask::Hide && p.botTask != BotTask::Raise && p.botTask != BotTask::Pass && p.botTask != BotTask::Vault) {
+            const Vec3 goal = p.botGoal;
+            const u32 bar = nearBarrier(world, pawn, [&](const BarrierSpot& b, f32 side) {
+                return b.state == BarrierState::Raised && barrierSide(b, goal) != side;
+            });
+            if (bar != kNoSlot) { // the way to the goal crosses a raised barrier: pass through it first
+                p.botTask = BotTask::Pass;
+                p.botTarget = bar;
+                p.botGoal = groundAt(barrierFace(world, s.barriers[bar], barrierSide(s.barriers[bar], pawn.position)), pawn);
+            }
+        }
     }
     p.botRepath = true;
 }
@@ -202,9 +321,27 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     const Vec3 feet = feetOf(pawn);
-    if (p.botThink.ready(s.tick)) think(world, self, pawn);
+    // A cabinet, raise or break hold in progress: keep holding until it's done (or the sim cancels it)
+    if (p.action == Action::Enter || p.action == Action::Open || p.action == Action::Raise || p.action == Action::Break) {
+        p.botButtons = kButtonInteract;
+        return {};
+    }
+    // Crossed the window or barrier of the task (or the barrier isn't down any more): decide again now
+    bool rethink = p.botThink.ready(s.tick);
+    if (p.botTask == BotTask::Vault && p.botTarget < s.windowCount)
+        rethink |= windowSide(s.windows[p.botTarget], pawn.position) != windowSide(s.windows[p.botTarget], p.botGoal);
+    if ((p.botTask == BotTask::Pass || p.botTask == BotTask::Break) && p.botTarget < s.barrierCount)
+        rethink |= barrierSide(s.barriers[p.botTarget], pawn.position) != barrierSide(s.barriers[p.botTarget], p.botGoal) ||
+                   s.barriers[p.botTarget].state != BarrierState::Raised;
+    if (p.botTask == BotTask::Raise && p.botTarget < s.barrierCount) rethink |= s.barriers[p.botTarget].state != BarrierState::Down;
+    if (rethink && !scripted(p)) think(world, self, pawn);
     p.botButtons = 0;
     if (p.role == Role::Escaped) return {};
+    if (!hidden(p)) p.botSince = 0;
+    if (hidden(p)) {
+        if (p.botSince != 0 && s.tick + 1 >= p.botSince + t.botHideTime.value) p.botButtons |= kButtonInteract;
+        return {};
+    }
 
     // Where the task is (a player, a source, a cauldron), and acting on it once in reach
     const Pawn* target = nullptr;
@@ -224,6 +361,12 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     case BotTask::Kick:
         if (p.botTarget < s.cauldronCount) targetAt = s.cauldrons[p.botTarget].position;
         break;
+    case BotTask::Vault:
+    case BotTask::Hide:
+    case BotTask::Open:
+    case BotTask::Raise:
+    case BotTask::Pass:
+    case BotTask::Break: targetAt = p.botGoal; break;
     default: break;
     }
     const Vec3 to{targetAt.x - pawn.position.x, 0.0f, targetAt.z - pawn.position.z};
@@ -252,6 +395,17 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         break;
     case BotTask::Gather:
         if (d2 < t.gatherRange * t.gatherRange * kWell) {
+            p.botButtons |= kButtonInteract;
+            return {};
+        }
+        break;
+    case BotTask::Vault:
+    case BotTask::Hide:
+    case BotTask::Open:
+    case BotTask::Raise:
+    case BotTask::Pass:
+    case BotTask::Break:
+        if (d2 < t.pawnRadius * t.pawnRadius * 4.0f) { // const-ok: at the spot (two radii)
             p.botButtons |= kButtonInteract;
             return {};
         }
