@@ -70,43 +70,21 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(f32, holdShakeRate, 9.0f, "씩씩대는 빠르기 (회/초)");
     MEALKIT_FIELD(f32, holdEndKick, 6.0f, "묶임이 풀릴 때 튀어 오름 (충격)");
     MEALKIT_FIELD(f32, flashSeconds, 0.12f, "잡힐 때 하얗게 번쩍이는 시간 (초)");
-    // The bomb
-    MEALKIT_FIELD(Color, bombColor, (Color::rgb(30, 30, 34)), "폭탄 색");
-    MEALKIT_FIELD(f32, bombSize, 0.5f, "폭탄 크기 (m)");
-    MEALKIT_FIELD(f32, bombHeight, 0.45f, "머리 위 폭탄 높이 (m)");
-    MEALKIT_FIELD(f32, bombPulseSlow, 1.0f, "퓨즈가 가득일 때 폭탄 맥박 (회/초)");
-    MEALKIT_FIELD(f32, bombPulseFast, 6.0f, "퓨즈가 거의 없을 때 폭탄 맥박 (회/초)");
-    MEALKIT_FIELD(f32, bombPulseSize, 0.12f, "폭탄 맥박 크기 (비율)");
-    MEALKIT_FIELD(f32, bombFlashBelow, 0.3f, "이 비율 아래로 퓨즈가 남으면 폭탄이 번쩍인다");
-    MEALKIT_FIELD(f32, bombFlightSeconds, 0.2f, "잡을 때 폭탄이 날아가는 시간 (초)");
-    MEALKIT_FIELD(f32, bombArc, 1.4f, "폭탄이 날아가는 포물선 높이 (m)");
-    MEALKIT_FIELD(f32, sparkRateSlow, 6.0f, "불꽃 수 (초당, 퓨즈 가득)");
-    MEALKIT_FIELD(f32, sparkRateFast, 30.0f, "불꽃 수 (초당, 퓨즈 거의 없음)");
-    MEALKIT_FIELD(f32, bombLightRange, 3.0f, "퓨즈 불빛 범위 (m)");
-    MEALKIT_FIELD(Vec3, bombLight, (Vec3{3.0f, 1.6f, 0.4f}), "퓨즈 불빛 (선형 색 × 세기)");
     // Short lights and screen kicks
     MEALKIT_FIELD(f32, tagLightRange, 5.0f, "잡기 불빛 범위 (m)");
     MEALKIT_FIELD(Vec3, tagLight, (Vec3{5.0f, 4.5f, 3.0f}), "잡기 불빛 (선형 색 × 세기)");
     MEALKIT_FIELD(f32, tagLightSeconds, 0.15f, "잡기 불빛 시간 (초)");
-    MEALKIT_FIELD(f32, blastLightRange, 12.0f, "폭발 불빛 범위 (m)");
-    MEALKIT_FIELD(Vec3, blastLight, (Vec3{14.0f, 7.0f, 2.0f}), "폭발 불빛 (선형 색 × 세기)");
-    MEALKIT_FIELD(f32, blastLightSeconds, 0.35f, "폭발 불빛 시간 (초)");
-    MEALKIT_FIELD(f32, blastBloom, 1.2f, "폭발 때 블룸 추가");
-    MEALKIT_FIELD(f32, blastBloomSeconds, 0.3f, "폭발 블룸 시간 (초)");
     MEALKIT_FIELD(f32, fovSpeed, 6.0f, "최고 속도에서 넓어지는 시야각 (도)");
     MEALKIT_FIELD(f32, fovTagKick, 60.0f, "잡기에 끼었을 때 시야각 충격 (도/초)");
     MEALKIT_FIELD(f32, fovFrequency, 4.0f, "시야각 스프링 진동수 (Hz)");
     MEALKIT_FIELD(f32, fovDamping, 0.5f, "시야각 스프링 감쇠");
-    // "It!" marker over a new it, afterimages of the one who passed the bomb on
+    // Marker over a new tagger, afterimages of the one who just became a survivor
     MEALKIT_FIELD(Color, markerColor, (Color::rgb(255, 70, 50)), "새 술래 표시 색");
     MEALKIT_FIELD(f32, markerSize, 0.35f, "새 술래 표시 크기 (m)");
-    MEALKIT_FIELD(f32, markerHeight, 0.75f, "폭탄 위 표시 높이 (m)");
+    MEALKIT_FIELD(f32, markerHeight, 0.75f, "머리 위 표시 높이 (m)");
     MEALKIT_FIELD(f32, markerSeconds, 0.9f, "새 술래 표시 시간 (초)");
     MEALKIT_FIELD(f32, ghostInterval, 0.05f, "잔상 간격 (초)");
     MEALKIT_FIELD(mealkit::u32, ghostCount, 5, "잔상 수");
-    // Blown up: tumble, then shrink away before the body is removed
-    MEALKIT_FIELD(f32, tumbleSpeed, 9.0f, "탈락한 몸이 도는 빠르기 (rad/s)");
-    MEALKIT_FIELD(f32, shrinkSeconds, 0.35f, "사라지기 전 줄어드는 시간 (초)");
     // Hunter direction (an arrow on the ground around me) and camera
     MEALKIT_FIELD(f32, arrowRange, 12.0f, "술래 방향 화살표가 보이는 거리 (m)");
     MEALKIT_FIELD(f32, arrowDistance, 1.2f, "화살표가 놓이는 거리 (m, 내 중심에서)");
@@ -114,30 +92,19 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(f32, landDip, -0.12f, "착지 낙하 속도당 카메라 내려감 (m/s당 충격)");
     MEALKIT_FIELD(f32, dipFrequency, 3.0f, "카메라 내려감 스프링 진동수 (Hz)");
     MEALKIT_FIELD(f32, dipDamping, 0.55f, "카메라 내려감 스프링 감쇠");
-    // Hide spots and shoves
-    MEALKIT_FIELD(Color, bushColor, (Color::rgb(70, 140, 70)), "덤불 색");
-    MEALKIT_FIELD(Color, lockerColor, (Color::rgb(110, 125, 150)), "사물함 색");
-    MEALKIT_FIELD(Color, pileColor, (Color::rgb(230, 235, 245)), "더미 색");
-    MEALKIT_FIELD(f32, spotKick, 3.0f, "숨는 곳이 흔들리는 충격");
-    MEALKIT_FIELD(f32, spotFoundKick, 7.0f, "찾아냈을 때 숨는 곳이 터지는 충격");
-    MEALKIT_FIELD(f32, hiddenSelfScale, 0.85f, "숨었을 때 내 캐릭터 크기 (나만 보인다)");
-    MEALKIT_FIELD(f32, hiddenSelfFlash, 0.55f, "숨었을 때 내 캐릭터를 하얗게 (나만 보인다)");
-    MEALKIT_FIELD(f32, shoveKick, 5.0f, "밀칠 때 늘어남 (충격)");
-    MEALKIT_FIELD(f32, shoveHitKick, -5.0f, "밀린 쪽 찌그러짐 (충격)");
-    MEALKIT_FIELD(f32, shoveHitSpin, 14.0f, "밀린 쪽 회전 (rad/s)");
     // Items
-    MEALKIT_FIELD(Color, crateColor, (Color::rgb(255, 200, 60)), "아이템 상자 색");
-    MEALKIT_FIELD(f32, crateSize, 0.6f, "아이템 상자 크기 (m)");
-    MEALKIT_FIELD(f32, crateBob, 0.15f, "아이템 상자 오르내림 (m)");
-    MEALKIT_FIELD(f32, crateSpin, 1.5f, "아이템 상자 회전 (rad/s)");
-    MEALKIT_FIELD(Color, trapColor, (Color::rgb(60, 50, 40)), "덫 색");
-    MEALKIT_FIELD(Vec3, trapSize, (Vec3{0.8f, 0.08f, 0.8f}), "덫 크기 (m)");
-    MEALKIT_FIELD(f32, scopeFlash, 0.7f, "투시로 보이는 사람 번쩍임");
-    MEALKIT_FIELD(f32, snaredShake, 0.08f, "덫에 걸린 사람이 버둥대는 크기");
-    // Danger when I'm it
-    MEALKIT_FIELD(f32, dangerVignette, 0.35f, "내가 술래일 때 비네트");
-    MEALKIT_FIELD(f32, dangerPulse, 0.25f, "폭탄 맥박에 맞춘 비네트 추가 (퓨즈가 적을수록)");
-    MEALKIT_FIELD(f32, dangerAberration, 0.006f, "퓨즈 위험 때 맥박마다 색수차");
+    // Rules v2: attacks, hits, downed survivors, taggers
+    MEALKIT_FIELD(f32, attackKick, 5.0f, "공격할 때 늘어남 (충격)");
+    MEALKIT_FIELD(f32, hitKick, -6.0f, "맞은 쪽 찌그러짐 (충격)");
+    MEALKIT_FIELD(f32, hitSpin, 14.0f, "맞은 쪽 회전 (rad/s)");
+    MEALKIT_FIELD(f32, downedHeight, 0.35f, "기절한 캐릭터 높이 배율 (엎드림)");
+    MEALKIT_FIELD(f32, taggerScale, 1.15f, "술래 크기 배율");
+    MEALKIT_FIELD(f32, taggerTint, 0.6f, "술래 색을 진홍으로 섞는 비율 (0~1)");
+    MEALKIT_FIELD(Color, taggerColor, (Color::rgb(200, 30, 45)), "술래 색 (진홍)");
+    MEALKIT_FIELD(f32, swapLightRange, 6.0f, "교체 불빛 범위 (m)");
+    MEALKIT_FIELD(Vec3, swapLight, (Vec3{8.0f, 1.5f, 1.8f}), "교체 불빛 (선형 색 × 세기)");
+    MEALKIT_FIELD(f32, swapLightSeconds, 0.35f, "교체 불빛 시간 (초)");
+    MEALKIT_FIELD(f32, dangerVignette, 0.35f, "기절했을 때 비네트");
 };
 
 using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;
@@ -149,18 +116,12 @@ MEALKIT_STRUCT(ViewTuning) {
     MEALKIT_FIELD(std::string, animSet, "runner", "애니메이션 표의 세트 (tables/animation.table)");
     MEALKIT_FIELD(f32, footOffset, 0.9f, "캐릭터 중심에서 발까지 (m)");
     MEALKIT_FIELD(f32, turnSpeed, 14.0f, "이동 방향으로 도는 빠르기 (1/s)");
-    MEALKIT_FIELD(std::string, bombModel, "models/bomb.glb", "폭탄 모델");
-    MEALKIT_FIELD(std::string, crateModel, "models/item_crate.glb", "아이템 상자 모델");
-    MEALKIT_FIELD(std::string, bushModel, "models/bush.glb", "덤불 모델 (숨는 곳 크기에 맞춰 늘린다)");
-    MEALKIT_FIELD(std::string, lockerModel, "models/locker.glb", "사물함 모델");
-    MEALKIT_FIELD(std::string, pileModel, "models/pile.glb", "눈더미 모델");
     MEALKIT_FIELD(PlayerColors, playerColors,
                   (PlayerColors{Color::rgb(66, 135, 245), Color::rgb(235, 64, 52), Color::rgb(52, 199, 89),
                                 Color::rgb(250, 204, 21), Color::rgb(168, 85, 247), Color::rgb(236, 72, 153),
                                 Color::rgb(20, 184, 166), Color::rgb(249, 115, 22)}),
                   "플레이어 색");
-    MEALKIT_FIELD(Color, outColor, (Color::rgb(40, 40, 44)), "탈락한 캐릭터 색");
-    MEALKIT_FIELD(JuiceTuning, juice, {}, "손맛 (스쿼시, 폭탄, 빛, 화면 효과)");
+    MEALKIT_FIELD(JuiceTuning, juice, {}, "손맛 (스쿼시, 빛, 화면 효과)");
     MEALKIT_FIELD(f32, resultsSeconds, 20.0f, "결과 화면 뒤 방장이 자동으로 로비로 돌아가기까지 (초)");
     MEALKIT_FIELD(f32, chatShowSeconds, 8.0f, "매치 중 새 채팅 줄을 보여 주는 시간 (초)");
 };

@@ -1,19 +1,20 @@
-# Graybox map with hide spots and props. Solo player (bot AI via --bot input) + 5 bot seats: countdown, play, swaps happen, players blow up, rounds advance.
+# Graybox match, rules v2. Solo player (bot AI via --bot input) + 7 bot seats: countdown, two starting taggers, hits, downs and
+# swaps happen, and with nobody escaping yet (herbs and cauldrons come in M2) the match ends when matchTime (12 min) runs out.
 # Update with FuseTag_headless --test <file> --update-expected after rule changes, and check the values still say this.
 seed 7
 tick 0 flow.phase == Countdown
-tick 0 playerCount == 6
+tick 0 playerCount == 8
 tick 0 humanCount == 1
-tick 0 slots[5].bot == true
+tick 0 slots[7].bot == true
 tick 3.1s flow.phase == Playing
-tick 3.1s flow.round == 1
-tick 3.1s itSlot == 3
+tick 3.1s matchEnd == 21690
+tick 3.1s slots[2].role == Tagger
+tick 3.1s slots[3].role == Tagger
+tick 60s hits == 9
 tick 60s swaps == 4
-tick 120s outCount == 3
-tick 200s flow.round == 2
-tick 300s flow.round == 3
-tick 300s hides == 23
-tick 300s founds == 0
-tick 300s pickups == 13
-tick 300s snares == 1
-tick 300s shoves == 22
+tick 723s flow.phase == RoundEnd
+tick 723s escapedCount == 0
+tick 723s hits == 151
+tick 723s downs == 66
+tick 723s swaps == 66
+tick 723s heals == 200

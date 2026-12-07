@@ -6,30 +6,39 @@ action move Axis2
   keys W S A D Up Down Left Right
   pad LeftStick
 
-action jump
-  label Jump
+action walk
+  label Walk (toggle)
+  keys Alt
+
+action crouch
+  label Crouch
+  keys Control
+  pad B
+
+action interact
+  label Interact (hold)
+  keys E
+  pad X
+
+action attack
+  label Attack
+  mouse Left
+  pad RightTrigger
+
+action ability
+  label Ability
+  mouse Right
+  pad LeftTrigger
+
+action skill
+  label Timing check
   keys Space
   pad A
 
-action sprint
-  label Sprint
-  keys Shift
-  pad LeftShoulder
-
-action shove
-  label Shove
-  keys E
-  mouse Left
-  pad X
-
-action item
-  label Use item
-  keys Q
+action ping
+  label Ping
+  mouse Middle
   pad Y
-
-action orbit
-  label Turn camera (hold)
-  mouse Right
 
 action look Delta2
   label Turn camera (mouse)

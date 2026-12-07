@@ -17,40 +17,33 @@ MEALKIT_STRUCT(ChatLineVm) {
     MEALKIT_FIELD(std::string, text, {}, "내용");
 };
 
-// One player's fuse bar
-MEALKIT_STRUCT(FuseRowVm) {
+// One player in the portrait bar (taggers first, then survivors, then the escaped)
+MEALKIT_STRUCT(PlayerRowVm) {
     MEALKIT_FIELD(std::string, name, {}, "이름");
     MEALKIT_FIELD(mealkit::Color, color, {}, "플레이어 색");
-    MEALKIT_FIELD(mealkit::f32, fuse, 1.0f, "남은 퓨즈 (0~1)");
-    MEALKIT_FIELD(bool, it, false, "술래");
-    MEALKIT_FIELD(bool, out, false, "탈락");
+    MEALKIT_FIELD(bool, tagger, false, "술래");
+    MEALKIT_FIELD(bool, vulnerable, false, "취약");
+    MEALKIT_FIELD(bool, downed, false, "기절");
+    MEALKIT_FIELD(bool, escaped, false, "탈출");
     MEALKIT_FIELD(bool, you, false, "나");
 };
 
 // assets/ui/hud.ui. The chat fields are filled by the screen flow (app/Flow.cpp)
 MEALKIT_VIEWMODEL(HudVm) {
-    MEALKIT_FIELD(mealkit::f32, time, 0.0f, "라운드 경과 시간 (초)");
+    MEALKIT_FIELD(mealkit::f32, timeLeft, 0.0f, "남은 시간 (초)");
+    MEALKIT_FIELD(bool, endgame, false, "막판 단축됨");
     MEALKIT_FIELD(mealkit::u32, countdown, 0, "시작 카운트다운 (초, 0이면 없음)");
-    MEALKIT_FIELD(mealkit::u32, round, 1, "라운드");
-    MEALKIT_FIELD(mealkit::u32, rounds, 1, "라운드 수");
-    MEALKIT_LIST(FuseRowVm, fuses, 8, "퓨즈 (참가자 순서)");
-    MEALKIT_FIELD(bool, meIt, false, "내가 술래");
-    MEALKIT_FIELD(bool, meOut, false, "나는 탈락");
-    MEALKIT_FIELD(bool, otherIt, false, "다른 사람이 술래");
-    MEALKIT_FIELD(std::string, itName, {}, "술래 이름");
-    MEALKIT_FIELD(mealkit::Color, itColor, {}, "술래 색");
-    MEALKIT_FIELD(mealkit::f32, myFuse, 1.0f, "내 퓨즈 (0~1)");
-    MEALKIT_FIELD(mealkit::f32, stamina, 1.0f, "내 스태미나 (0~1)");
-    MEALKIT_FIELD(bool, winded, false, "지침");
-    MEALKIT_FIELD(bool, hidden, false, "나는 숨음");
-    MEALKIT_FIELD(bool, inSpot, false, "숨는 곳 안 (가만히 있으면 숨는다)");
-    MEALKIT_FIELD(mealkit::f32, shoveReady, 1.0f, "밀치기 준비 (0~1)");
-    MEALKIT_FIELD(bool, hasItem, false, "아이템 있음");
-    MEALKIT_FIELD(std::string, itemName, {}, "아이템 이름");
-    MEALKIT_FIELD(std::string, effects, {}, "켜진 효과 (달리기, 투명, 투시)");
-    MEALKIT_FIELD(bool, snared, false, "묶임 (덫, 밀림)");
-    MEALKIT_FIELD(bool, roundOver, false, "라운드 결과 중");
-    MEALKIT_FIELD(std::string, winnerName, {}, "라운드 생존자 이름");
+    MEALKIT_LIST(PlayerRowVm, players, 8, "참가자 (술래, 생존자, 탈출 순)");
+    MEALKIT_FIELD(bool, playing, false, "판 진행 중");
+    MEALKIT_FIELD(bool, meTagger, false, "나는 술래");
+    MEALKIT_FIELD(bool, meSurvivor, false, "나는 생존자");
+    MEALKIT_FIELD(std::string, myState, {}, "내 상태 (건강/취약/기절, 묶임, 후딜)");
+    MEALKIT_FIELD(mealkit::f32, progress, 0.0f, "진행 링 (0~1: 교체, 치료, 내 회복)");
+    MEALKIT_FIELD(bool, showProgress, false, "진행 링 보임");
+    MEALKIT_FIELD(std::string, progressLabel, {}, "진행 링 이름");
+    MEALKIT_FIELD(mealkit::f32, attackReady, 1.0f, "술래 공격 준비 (0~1)");
+    MEALKIT_FIELD(std::string, setName, {}, "내 캐릭터 세트 폼 이름");
+    MEALKIT_FIELD(bool, matchOver, false, "판 결과 중");
     MEALKIT_LIST(ChatLineVm, chat, 5, "채팅 (최근, 잠시 보인다)");
     MEALKIT_FIELD(bool, chatOpen, false, "채팅을 치는 중");
     MEALKIT_FIELD(std::string, chatDraft, {}, "보낼 채팅 (글자 입력)");

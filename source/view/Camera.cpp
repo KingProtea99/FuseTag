@@ -11,8 +11,7 @@ void GameCamera::load(const scene::Scene& flat, const CameraTuning& t) {
 }
 
 void GameCamera::control(Window& window, const input::Actions& actions, const CameraTuning& t) {
-    if (actions.pressed("orbit")) orbiting = true;
-    if (!actions.down("orbit") || !window.focused()) orbiting = false;
+    orbiting = window.focused(); // third person: the mouse always turns the camera while playing (menus release it)
     window.setCursorCaptured(orbiting);
     Vec2 l = actions.axis2("turn"); // gamepad stick: immediately, without holding
     if (orbiting) l += actions.axis2("look"); // the mouse is in pixels, up is +

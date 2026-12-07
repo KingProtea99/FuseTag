@@ -51,9 +51,6 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             world.physics.createHeightField(heights.data(), map.size, e.scale * -0.5f, e.scale.x / cells, e.scale.z / cells, d);
         } else if (e.is(scene::kTypeSpawn)) {
             world.spawns.push_back(e.position);
-        } else if (e.is<HideSpot>()) {
-            const scene::Bounds b = scene::areaBounds(e);
-            world.hideSpots.push_back({b.min, b.max, scene::readObject<HideSpot>(e).kind});
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -72,20 +69,19 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
 
 } // namespace
 
-void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit::sim::Table<ItemKind>& itemTable,
-                  const mealkit::systems::Composition& composition, const mealkit::sim::Table<FlowRow>& flowRows,
-                  const scene::Scene& scene,
-                  mealkit::asset::ModelCache& models, u32 tickRateValue, u32 physicsThreads) {
+void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit::sim::Table<CharacterSet>& setTable,
+                  const std::vector<Loadout>& loadouts, const mealkit::systems::Composition& composition,
+                  const mealkit::sim::Table<FlowRow>& flowRows, const scene::Scene& scene, mealkit::asset::ModelCache& models,
+                  u32 tickRateValue, u32 physicsThreads) {
     physics.init(4096, physicsThreads);
     tickRate = tickRateValue ? tickRateValue : 30u;
     tickDt = 1.0f / static_cast<f32>(tickRate);
     tuning = tuningValue;
-    items = itemTable;
+    sets = setTable;
     rules = matchRules(tuning);
     physics.setGravity(tuning.gravity);
     physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
     spawns.clear();
-    hideSpots.clear();
     zoneCount = 0;
     state = WorldState{};
     events.clear();
@@ -98,17 +94,24 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit
     // Fixed body creation order: scene → characters (slot order)
     loadScene(*this, scene, models);
     nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, tuning.nav); // only static scene bodies exist now
-    createProps(*this, scene);
-    createCrates(*this, scene);
-    state.traps.init(mealkit::session::kMaxPlayers * 4); // a few snares per player at most (older ones are replaced)
+    state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.humanCount = std::min(humans, mealkit::session::kMaxPlayers);
     state.playerCount = std::max(state.humanCount, std::min(tuning.botFill, mealkit::session::kMaxPlayers));
+    const u32 setCount = std::max(sets.size(), 1u);
     for (u32 i = 0; i < state.playerCount; ++i) {
-        state.slots[i].connected = true;
-        state.slots[i].bot = i >= state.humanCount;
+        PlayerSlot& p = state.slots[i];
+        p.connected = true;
+        p.bot = i >= state.humanCount;
+        // Loadout copy: people send theirs; bots pick a set at random (perks come in M4)
+        Loadout l;
+        if (i < loadouts.size() && !p.bot) l = loadouts[i];
+        else l.set = state.rng.below(setCount);
+        p.setId = l.set < setCount ? l.set : 0u;
+        p.taggerPerk = l.taggerPerk;
+        p.mobilityPerk = l.mobilityPerk;
+        p.wildcardPerk = l.wildcardPerk;
         systems.place(state.parts, "Player", i, 0);
     }
-    state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.pawns.init(mealkit::session::kMaxPlayers * 2); // a removed character and its replacement can coexist within one tick
     resetRound(*this);
     respawnPawns(*this);
@@ -140,19 +143,14 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
         events.push(makeEvent(EventKind::Impact, kNoPlayer, c.point, c.speed));
     removeFallenPawns(*this);
     sensePawns(*this);
-    senseProps(*this);
-    shovePlayers(*this);
-    updateItems(*this);
     runRules(*this);
-    updateHiding(*this);
-    tagPlayers(*this);
-    burnFuse(*this);
-    checkRoundEnd(*this);
-    removeBlownPawns(*this);
+    updateAttacks(*this); // taggers swing: hits and downs
+    updateGrabs(*this);   // taggers grab the downed: role swaps
+    updateHealing(*this); // survivors heal each other
+    updateHealth(*this);  // recovery timers
+    checkMatchEnd(*this);
     // End of tick: delete bodies of characters removed this tick, and put ones created this tick into iteration from the next tick
     state.pawns.endTick([this](Pawn& pawn) { mealkit::sim::destroyMover(physics, pawn.mover); });
-    state.props.endTick([this](PropBox& prop) { physics.destroy(prop.body); });
-    state.traps.endTick();
     ++state.tick;
 }
 
@@ -163,27 +161,40 @@ u64 World::hash() const {
     return h.value;
 }
 
-bool aliveInRound(const PlayerSlot& slot) { return slot.connected && !slot.out; }
+bool aliveInRound(const PlayerSlot& slot) { return slot.connected && slot.role != Role::Escaped; }
+bool isTagger(const PlayerSlot& slot) { return slot.connected && slot.role == Role::Tagger; }
+bool isSurvivor(const PlayerSlot& slot) { return slot.connected && slot.role == Role::Survivor; }
 
-f32 fuseFraction(const World& world, u32 slot) {
-    const u32 length = world.tuning.fuseLength.value;
-    return length ? static_cast<f32>(world.state.slots[slot].fuse) / static_cast<f32>(length) : 0.0f;
+u32 survivorsLeft(const WorldState& state) {
+    u32 n = 0;
+    for (u32 slot = 0; slot < state.playerCount; ++slot) n += isSurvivor(state.slots[slot]) ? 1u : 0u;
+    return n;
 }
 
-u32 hideSpotAt(const World& world, const Vec3& feet) {
-    constexpr f32 kAbove = 0.3f; // const-ok: feet may sit a little above the area bottom (floor contact)
-    for (u32 i = 0; i < world.hideSpots.size(); ++i) {
-        const World::HideArea& a = world.hideSpots[i];
-        if (feet.x >= a.min.x && feet.x <= a.max.x && feet.z >= a.min.z && feet.z <= a.max.z && feet.y >= a.min.y - kAbove &&
-            feet.y <= a.max.y)
-            return i;
+f32 recoverFraction(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    const u32 total = p.health == Health::Downed       ? world.tuning.downedToVulnerable.value
+                      : p.health == Health::Vulnerable ? world.tuning.vulnerableToHealthy.value
+                                                       : 0u;
+    if (total == 0) return 0.0f;
+    return 1.0f - static_cast<f32>(std::min(p.recover, total)) / static_cast<f32>(total);
+}
+
+f32 actionFraction(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    switch (p.action) {
+    case Action::Grab: {
+        const u32 total = world.tuning.swapHoldTime.value;
+        return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
-    return kNoSlot;
+    case Action::Heal: return p.actionTarget < world.state.playerCount ? recoverFraction(world, p.actionTarget) : 0.0f;
+    case Action::None: break;
+    }
+    return 0.0f;
 }
 
-bool unseen(const WorldState& state, u32 slot) {
-    const PlayerSlot& p = state.slots[slot];
-    return p.hidden || !p.vanish.ready(state.tick);
+u8 heldButtons(const World& world, u32 slot) {
+    return botDriven(world, slot) ? world.state.slots[slot].botButtons : world.inputs[slot].buttons;
 }
 
 bool botDriven(const World& world, u32 slot) {

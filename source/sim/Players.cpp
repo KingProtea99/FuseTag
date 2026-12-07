@@ -1,7 +1,9 @@
-// Player characters: spawn, movement and sprint, respawn after falling, removal after a blast, players joining and leaving mid-match.
+// Player characters: spawn, movement by role (survivors run by default, walk toggle, crouch; taggers faster, lunge and post-attack
+// slowdown), the downed survivors' ghost crawl, respawn after falling, players joining and leaving mid-match. No jumping (rules v2).
 #include "sim/Systems.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace fusetag {
 namespace {
@@ -15,57 +17,79 @@ Vec3 spawnPosition(const World& world, u32 index) {
     return world.spawns[index % n] + Vec3{offset, 0.0f, 0.0f};
 }
 
-// A capsule moved by the engine's movement mode (mealkit/sim/Movement.h)
-Id<Pawn> spawnPawn(World& world, u32 player, const Vec3& position) {
-    Pawn p;
-    p.player = player;
-    p.position = position;
-    const Id<Pawn> id = world.state.pawns.create(p);
+mealkit::sim::Mover createBody(World& world, const Vec3& position, Id<Pawn> id) {
     mealkit::sim::MoverShape shape;
     shape.position = position;
     shape.halfHeight = world.tuning.pawnHalfHeight;
     shape.radius = world.tuning.pawnRadius;
     shape.mass = world.tuning.pawnMass;
     shape.group = id.slot + 1;
-    world.state.pawns.get(id)->mover =
-        mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Capsule, shape, world.tuning.move);
+    return mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Capsule, shape, world.tuning.move);
+}
+
+// A capsule moved by the engine's movement mode (mealkit/sim/Movement.h); a downed survivor comes back as a ghost
+Id<Pawn> spawnPawn(World& world, u32 player, const Vec3& position) {
+    Pawn p;
+    p.player = player;
+    p.position = position;
+    const Id<Pawn> id = world.state.pawns.create(p);
+    Pawn* pawn = world.state.pawns.get(id);
+    if (world.state.slots[player].health == Health::Downed) {
+        pawn->ghost = true;
+        pawn->mover.halfHeight = world.tuning.pawnHalfHeight;
+    } else {
+        pawn->mover = createBody(world, position, id);
+    }
     return id;
+}
+
+Vec3 flatUnit(f32 x, f32 z) {
+    const f32 len2 = x * x + z * z;
+    if (len2 < 0.0001f) return {}; // const-ok: zero length
+    const f32 inv = 1.0f / std::sqrt(len2);
+    return {x * inv, 0.0f, z * inv};
 }
 
 mealkit::sim::MoveIntent intentFromInput(const GameInput& in) {
     constexpr f32 kAxis = 127.0f; // const-ok: input quantization (i8 -127..127 → -1..1)
     mealkit::sim::MoveIntent i;
     i.wish = {static_cast<f32>(in.moveX) / kAxis, 0.0f, static_cast<f32>(in.moveZ) / kAxis};
-    i.jump = (in.buttons & kButtonJump) != 0;
     return i;
 }
 
-u32 staminaFull(const Tuning& t) { return t.staminaMax.value * t.staminaRecover.value; }
+bool isPawnBody(const World& world, mealkit::physics::BodyId body) {
+    for (auto [id, pawn] : world.state.pawns)
+        if (!pawn.ghost && pawn.mover.body == body) return true;
+    return false;
+}
 
-// Sprint wish → whether the player sprints this tick. Draining one tick of stamina costs staminaRecover units, a tick of rest gives
-// back staminaMax units, so empty → full takes staminaRecover. Running dry leaves the player winded until full.
-bool updateStamina(World& world, u32 slot, bool wish, bool moving) {
+// Downed: no physics body. The crawl moves the center along the wish, stopping at scene walls (rays; characters don't block),
+// and follows the floor below (falls with gravity off a ledge)
+void moveGhost(World& world, Pawn& pawn, Vec3 wish, f32 speed) {
     const Tuning& t = world.tuning;
-    PlayerSlot& p = world.state.slots[slot];
-    const u32 full = staminaFull(t);
-    const bool sprint = wish && moving && !p.winded && p.stamina > 0;
-    if (sprint) {
-        p.stamina = p.stamina > t.staminaRecover.value ? p.stamina - t.staminaRecover.value : 0u;
-        if (p.stamina == 0) {
-            p.winded = true;
-            const Pawn* pawn = playerPawn(world.state, slot);
-            world.events.push(makeEvent(EventKind::StaminaEmpty, static_cast<u8>(slot), pawn ? pawn->position : Vec3{}, 0.0f));
-        }
+    const f32 dt = world.tickDt;
+    Vec3 step = wish * (speed * dt);
+    const f32 len = mealkit::length(step);
+    if (len > 0.0f) {
+        mealkit::physics::RayHit hit;
+        const Vec3 dir = step / len;
+        const Vec3 from = pawn.position - Vec3{0.0f, pawn.mover.halfHeight * 0.5f, 0.0f}; // const-ok: low, where a crawler is
+        if (world.physics.castRay(from, dir * (len + t.pawnRadius), hit) && !isPawnBody(world, hit.body)) step = {};
+    }
+    Vec3 at = pawn.position + step;
+    f32 vy = pawn.velocity.y + t.gravity.y * dt;
+    const f32 reach = pawn.mover.halfHeight + std::max(-vy * dt, 0.0f) + t.move.groundProbe;
+    mealkit::physics::RayHit ground;
+    if (world.physics.castRay(at, {0.0f, -reach, 0.0f}, ground) && !isPawnBody(world, ground.body)) {
+        at.y = at.y - reach * ground.fraction + pawn.mover.halfHeight;
+        vy = 0.0f;
+        pawn.mover.grounded = 1;
     } else {
-        p.stamina = std::min(full, p.stamina + t.staminaMax.value);
-        if (p.stamina == full) p.winded = false;
+        at.y += vy * dt;
+        pawn.mover.grounded = 0;
     }
-    if (sprint && !p.sprinting) {
-        const Pawn* pawn = playerPawn(world.state, slot);
-        world.events.push(makeEvent(EventKind::SprintStart, static_cast<u8>(slot), pawn ? pawn->position : Vec3{}, 0.0f));
-    }
-    p.sprinting = sprint;
-    return sprint;
+    pawn.velocity = {step.x / dt, vy, step.z / dt};
+    pawn.position = at;
 }
 
 } // namespace
@@ -96,34 +120,77 @@ void respawnAll(World& world) {
     respawnPawns(world); // the old bodies are deleted at the end of the tick
 }
 
+void setGhost(World& world, u32 slot, bool ghost) {
+    WorldState& s = world.state;
+    Pawn* pawn = s.pawns.get(s.slots[slot].pawn);
+    if (!pawn || pawn->ghost == ghost) return;
+    pawn->ghost = ghost;
+    if (ghost) {
+        const f32 halfHeight = pawn->mover.halfHeight;
+        mealkit::sim::destroyMover(world.physics, pawn->mover);
+        pawn->mover = {};
+        pawn->mover.halfHeight = halfHeight;
+        pawn->mover.grounded = 1;
+        pawn->velocity = {};
+    } else {
+        pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn);
+    }
+}
+
 void movePawns(World& world) {
     const bool playing = matchPlaying(world); // during countdown and after the end, stand and wait
     const Tuning& t = world.tuning;
     WorldState& s = world.state;
     u32 pathBudget = t.botPathsPerTick;
     for (auto [id, pawn] : s.pawns) { // Pawn slot order
-        PlayerSlot& p = s.slots[pawn.player];
+        const u32 slot = pawn.player;
+        PlayerSlot& p = s.slots[slot];
         mealkit::sim::MoveIntent intent;
-        bool sprintWish = false;
-        f32 scale = 1.0f;
-        if (playing && !p.out && p.hold.ready(s.tick) && p.stunned.ready(s.tick)) {
-            if (botDriven(world, pawn.player)) {
-                intent = botIntent(world, pawn.player, pawn, pathBudget, sprintWish);
-                scale *= t.botSpeedScale;
+        const bool bot = botDriven(world, slot);
+        if (!bot) p.botButtons = 0;
+        if (playing && aliveInRound(p)) {
+            if (bot) {
+                intent = botIntent(world, slot, pawn, pathBudget); // also sets botButtons and aim
             } else {
-                intent = intentFromInput(world.inputs[pawn.player]);
-                sprintWish = (world.inputs[pawn.player].buttons & kButtonSprint) != 0;
+                const GameInput& in = world.inputs[slot];
+                intent = intentFromInput(in);
+                const Vec3 aim = flatUnit(static_cast<f32>(in.aimX), static_cast<f32>(in.aimZ));
+                if (mealkit::lengthSq(aim) > 0.0f) p.aim = aim;
             }
         }
-        const bool moving = mealkit::lengthSq(intent.wish) > 0.01f; // const-ok: stick dead zone squared
-        if (!p.out && updateStamina(world, pawn.player, sprintWish, moving)) scale *= t.sprintScale;
-        if (p.it) scale *= t.itSpeedScale;
-        if (!p.boost.ready(s.tick)) scale *= t.escapeBoost;
-        if (!p.speedy.ready(s.tick)) scale *= p.speedyScale;
-        scale *= ruleSpeed(s, pawn.player); // rule zones and timers (sim/Rules.cpp)
-        if (p.out) continue; // a blown-up body only flies (no movement, no jump)
-        if (mealkit::sim::move(world.physics, pawn.mover, intent, t.move, scale, t.gravity, world.tickDt))
-            world.events.push(makeEvent(EventKind::Jump, static_cast<u8>(pawn.player), pawn.position, 0.0f));
+        const u8 buttons = heldButtons(world, slot);
+        p.walking = (buttons & kButtonWalk) != 0;
+        p.crouching = (buttons & kButtonCrouch) != 0 && p.role == Role::Survivor;
+        // Standing still: held new taggers, and healers. A grabbing tagger may move (keeping up with a crawler; leaving range cancels)
+        if (!p.hold.ready(s.tick) || p.action == Action::Heal) intent.wish = {};
+
+        f32 speed = t.survivorRun;
+        if (p.role == Role::Tagger) {
+            speed = t.taggerSpeed;
+            if (p.lunge > 0) {
+                speed *= t.lungeSpeed;
+                intent.wish = p.aim; // a lunge goes straight where the tagger looks
+            } else if (!p.attackCooldown.ready(s.tick)) {
+                speed *= t.cooldownSpeed;
+            }
+        } else if (p.role == Role::Escaped) {
+            speed = t.statueSpeed;
+        } else if (p.health == Health::Downed) {
+            speed = t.crawl;
+        } else {
+            if (p.crouching) speed = t.crouch;
+            else if (p.walking) speed = t.walk;
+            if (!p.hitBoost.ready(s.tick)) speed *= t.hitBoostMul;
+            if (!p.boost.ready(s.tick)) speed *= t.escapeBoost;
+        }
+        if (bot) speed *= t.botSpeedScale;
+        speed *= ruleSpeed(s, slot); // rule zones and timers (sim/Rules.cpp)
+        if (pawn.ghost) {
+            moveGhost(world, pawn, intent.wish, speed);
+            continue;
+        }
+        intent.jump = false; // no jumping in rules v2
+        mealkit::sim::move(world.physics, pawn.mover, intent, t.move, speed / std::max(t.move.speed, 0.01f), t.gravity, world.tickDt); // const-ok: no divide by zero
     }
 }
 
@@ -132,6 +199,7 @@ void removeFallenPawns(World& world) {
     for (auto [id, pawn] : s.pawns) {
         if (pawn.position.y >= world.tuning.fallHeight) continue;
         PlayerSlot& slot = s.slots[pawn.player];
+        cancelAction(world, pawn.player);
         slot.pawn = {};
         slot.respawn.start(s.tick, world.tuning.respawn);
         world.events.push(makeEvent(EventKind::Fall, static_cast<u8>(pawn.player), pawn.position, 0.0f));
@@ -139,19 +207,10 @@ void removeFallenPawns(World& world) {
     }
 }
 
-void removeBlownPawns(World& world) {
-    WorldState& s = world.state;
-    for (u32 slot = 0; slot < s.playerCount; ++slot) {
-        PlayerSlot& p = s.slots[slot];
-        if (!p.out || !s.pawns.alive(p.pawn) || !p.remove.ready(s.tick)) continue;
-        s.pawns.destroy(p.pawn);
-        p.pawn = {};
-    }
-}
-
 void sensePawns(World& world) {
     const Tuning& t = world.tuning;
     for (auto [id, pawn] : world.state.pawns) {
+        if (pawn.ghost) continue; // moved directly by moveGhost
         const bool wasAir = pawn.mover.grounded == 0;
         mealkit::sim::senseMover(world.physics, pawn.mover, t.move, pawn.position, pawn.velocity);
         if (pawn.mover.grounded == 0) {
@@ -164,8 +223,8 @@ void sensePawns(World& world) {
     }
 }
 
-// Someone joined or left mid-match. A leaving person's seat is taken over by a bot (character, fuse and score stay);
-// a joining person takes their seat back, or a new seat that sits the round out until the next one starts
+// Someone joined or left mid-match. A leaving person's seat is taken over by a bot (character, role and state stay);
+// a joining person takes their seat back, or a new seat that starts as a healthy survivor
 void setPresence(World& world, const mealkit::sim::Presence& presence) {
     WorldState& s = world.state;
     if (presence.player >= mealkit::session::kMaxPlayers) return;
@@ -179,7 +238,8 @@ void setPresence(World& world, const mealkit::sim::Presence& presence) {
     if (presence.player >= s.playerCount) {
         s.playerCount = presence.player + 1u;
         slot.connected = true;
-        slot.out = true; // joins in the next round (resetRound)
+        Loadout l;
+        if (presence.readLoadout(l)) slot.setId = l.set < world.sets.size() ? l.set : 0u;
     }
 }
 

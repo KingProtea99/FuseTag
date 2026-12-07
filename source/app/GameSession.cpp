@@ -7,6 +7,7 @@
 #include "mealkit/audio/Audio.h"
 #include "mealkit/feedback/Feedback.h"
 #include "mealkit/game/GameData.h"
+#include "mealkit/game/Loadout.h"
 #include "mealkit/game/Save.h"
 #include "mealkit/platform/Window.h"
 #include "mealkit/settings/Settings.h"
@@ -22,6 +23,18 @@
 using namespace mealkit;
 
 namespace fusetag {
+namespace {
+
+// Lobby choice = character set, in tables/sets.table row order (strings "set.<id>"); the loadout screen replaces it in M6
+constexpr const char* kSetKeys[] = {"set.flame", "set.frost", "set.shadow", "set.vine"};
+
+u32 memberSet(const session::LobbyMember& member) {
+    Loadout l;
+    game::readLobbyLoadout(member, l);
+    return l.set;
+}
+
+} // namespace
 
 void GameSession::loadSave(const std::string& userFolder) {
     if (m_saveLoaded) return;
@@ -29,11 +42,13 @@ void GameSession::loadSave(const std::string& userFolder) {
     m_saveLoaded = true;
 }
 
-// Before the match: match start data (mealkit/game/Loadout.h) goes here, e.g. game::setLoadout(session, loadout) from a lobby choice
+// Before the match: the loadout (mealkit/game/Loadout.h). The lobby choice picks the character set until the loadout screen (M6)
 void GameSession::lobby(session::Session& session, const game::PlayOptions& options, const std::string& userFolder) {
-    (void)session;
-    (void)options;
     loadSave(userFolder);
+    if (options.bot) return; // the simulation picks a set for bot-driven players' seats like for bots
+    Loadout l;
+    l.set = m_save.lobbyChoice;
+    game::setLoadout(session, l);
 }
 
 void GameSession::start(game::GameContext& ctx, const scene::Scene& scene, const game::PlayOptions& options) {
@@ -81,6 +96,8 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
     flow.playerColors = look.playerColors;
     flow.resultsSeconds = look.resultsSeconds;
     flow.chatShowSeconds = look.chatShowSeconds;
+    flow.choices = kSetKeys;
+    flow.memberChoice = memberSet;
     if (sim().started()) {
         const WorldState& s = sim().world().state;
         flow.inMatch = true;
@@ -124,7 +141,9 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         const u8 local = static_cast<u8>(session.localPlayer());
         for (const GameEvent& e : world.events) {
             ctx.feedback.trigger(e, local);
-            if (e.kind == EventKind::Tag && e.other == local) ctx.feedback.play("TagVictim", e.position); // rows match only "player"
+            // rows match only "player": the other side of a swap or a hit gets its own reaction
+            if (e.kind == EventKind::Swap && e.other == local) ctx.feedback.play("SwapNewTagger", e.position);
+            if (e.kind == EventKind::Hit && e.other == local) ctx.feedback.play("HitVictim", e.position);
             m_juice.onEvent(e, world, local, m_viewTime);
         }
     };
@@ -159,27 +178,28 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
         pawnPositions(previous, current, m_frozen ? m_frozenAlpha : sim().alpha(), m_pawnAt, m_pawnHas);
         m_juice.update(sim().world(), m_pawnAt, m_pawnHas, static_cast<f32>(m_viewTime - m_juiceTime), m_viewTime, look.juice);
         m_juiceTime = m_viewTime;
-        for (const Vec3& p : m_juice.sparks) ctx.feedback.playEffect("spark", p);
-        for (const auto& [at, fuse] : m_juice.ticks) ctx.audio.play("bombTick", at, {{"fuse", fuse}});
-        if (m_juice.heartbeat) ctx.audio.play2D("heartbeat");
-        // Music tension: the stems come in as the it player's fuse burns down
+        // Music tension: the stems come in as the nearest tagger gets close to me (survivors), or to my prey (taggers)
         const WorldState& ws = sim().world().state;
-        const f32 tension = ws.flow.phase == MatchPhase::Playing && ws.itSlot != kNoSlot ? 1.0f - fuseFraction(sim().world(), ws.itSlot) : 0.0f;
+        f32 tension = 0.0f;
+        const u32 me = ctx.session.localPlayer();
+        if (ws.flow.phase == MatchPhase::Playing && me < ws.playerCount && m_pawnHas[me]) {
+            const bool hunter = isTagger(ws.slots[me]);
+            f32 best = look.juice.arrowRange * 2.0f; // const-ok: past this nothing is tense
+            for (u32 i = 0; i < ws.playerCount; ++i) {
+                if (i == me || !m_pawnHas[i] || (hunter ? !isSurvivor(ws.slots[i]) : !isTagger(ws.slots[i]))) continue;
+                const Vec3 d = m_pawnAt[i] - m_pawnAt[me];
+                best = std::min(best, std::sqrt(d.x * d.x + d.z * d.z));
+            }
+            tension = 1.0f - best / (look.juice.arrowRange * 2.0f); // const-ok: same range as above
+        }
         ctx.audio.setGlobalParam("tension", 0.2f + 0.8f * tension);
 
         // The camera follows my character. While waiting to respawn it stays at the last spot
         const u32 local = ctx.session.localPlayer();
         const Pawn* mine = playerPawn(current, local);
-        bool hasTarget = mine && local < m_pawnHas.size() && m_pawnHas[local] && !current.slots[local].out;
-        Vec3 target = hasTarget ? m_pawnAt[local] + Vec3{0.0f, m_juice.cameraDip(), 0.0f} : Vec3{};
-        // Out: the camera holds on my blast while the body flies, then follows the it player (or anyone still in)
-        // The camera's wall rays skip the followed body: spectating, that's the other player (else the arm hits their capsule and goes first person)
-        const Pawn* followed = mine;
-        u32 watched = kNoSlot;
-        if (!hasTarget && !mine && local < current.playerCount && current.slots[local].out && m_juice.spectateTarget(target, watched)) {
-            hasTarget = true;
-            followed = playerPawn(current, watched);
-        }
+        const bool hasTarget = mine && local < m_pawnHas.size() && m_pawnHas[local];
+        const Vec3 target = hasTarget ? m_pawnAt[local] + Vec3{0.0f, m_juice.cameraDip(), 0.0f} : Vec3{};
+        const Pawn* followed = mine; // the camera's wall rays skip the followed body
         const f32 dt = static_cast<f32>(std::clamp(now - m_cameraTime, 0.0, 0.1)); // first frame / stalls: no jumps
         m_cameraTime = now;
         const Vec3 shake = ctx.feedback.cameraShake(hasTarget ? target : m_camera.brain.pose().position);
@@ -199,9 +219,6 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
     drawScene(m_scene, ctx.models, frame.cameraPos, m_viewTime, out);
     if (sim().started()) {
         const WorldState& shown = m_frozen ? m_frozenCurrent : sim().world().state;
-        drawHideSpots(sim().world(), look, m_juice, frame.cameraPos, ctx.models, out);
-        drawItems(shown, look, m_viewTime, frame.cameraPos, ctx.models, out);
-        drawProps(m_frozen ? m_frozenPrevious : sim().previous(), shown, m_frozen ? m_frozenAlpha : sim().alpha(), ctx.models, out);
         drawWorld(shown, m_pawnAt, m_pawnHas, ctx.session.localPlayer(), look, m_juice, m_chars, m_viewTime, ctx.models, out);
         for (const auto& [row, at] : m_chars.events) ctx.feedback.play(row, at); // footsteps from the animation table
     }
@@ -215,28 +232,32 @@ void GameSession::debugUi(game::GameContext& ctx) {
     const WorldState& s = world.state;
     ImGui::SetNextWindowPos(ImVec2(ctx.viewport.x + 10.0f, ctx.viewport.y + 200.0f), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("FuseTag", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("tick %u | round %u | phase %u | swaps %u | out %u", s.tick, s.flow.round, static_cast<u32>(s.flow.phase), s.swaps,
-                    s.outCount);
+        const u32 left = s.matchEnd > s.tick ? (s.matchEnd - s.tick) / world.tickRate : 0u;
+        ImGui::Text("tick %u | phase %u | left %us%s | hits %u downs %u swaps %u heals %u", s.tick, static_cast<u32>(s.flow.phase), left,
+                    s.endgame ? " (endgame)" : "", s.hits, s.downs, s.swaps, s.heals);
         auto cheat = [&](CheatKind kind, u32 slot) {
             DebugCheat d;
             d.kind = kind;
             d.slot = slot;
             sim::sendCommand(ctx.session, d);
         };
+        static const char* kRole[] = {"surv", "TAGR", "esc "};
+        static const char* kHealth[] = {"healthy", "hurt   ", "DOWN   "};
         for (u32 i = 0; i < s.playerCount; ++i) {
             const PlayerSlot& p = s.slots[i];
             ImGui::PushID(static_cast<int>(i));
             const Pawn* pawn = playerPawn(s, i);
-            ImGui::Text("%u%s fuse %4.1fs %s%s score %u", i + 1, p.bot ? " bot" : "    ",
-                        static_cast<f32>(p.fuse) / static_cast<f32>(world.tickRate), p.it ? "IT " : "   ", p.out ? "OUT" : "   ", p.score);
+            ImGui::Text("%u%s %s %s rec %4.1fs set %u hits %u swaps %u", i + 1, p.bot ? " bot" : "    ", kRole[static_cast<u32>(p.role) % 3],
+                        p.role == Role::Survivor ? kHealth[static_cast<u32>(p.health) % 3] : "       ",
+                        static_cast<f32>(p.recover) / static_cast<f32>(world.tickRate), p.setId, p.hits, p.swaps);
             ImGui::SameLine();
-            if (ImGui::SmallButton("it")) cheat(CheatKind::MakeIt, i);
+            if (ImGui::SmallButton("tagger")) cheat(CheatKind::MakeTagger, i);
             ImGui::SameLine();
-            if (ImGui::SmallButton("fill")) cheat(CheatKind::RefillFuse, i);
+            if (ImGui::SmallButton("hit")) cheat(CheatKind::Hit, i);
             ImGui::SameLine();
-            if (ImGui::SmallButton("-5s")) cheat(CheatKind::BurnFuse, i);
+            if (ImGui::SmallButton("down")) cheat(CheatKind::Down, i);
             ImGui::SameLine();
-            if (ImGui::SmallButton("out")) cheat(CheatKind::Eliminate, i);
+            if (ImGui::SmallButton("heal")) cheat(CheatKind::Recover, i);
             if (pawn && p.bot && p.botPathCount > 0) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("-> %.0f %.0f", p.botGoal.x, p.botGoal.z);

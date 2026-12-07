@@ -1,6 +1,8 @@
 # FuseTag roadmap
 
-Order of work for the first shippable version. Rules are in `docs/DESIGN.md`; engine problems found on the way go in `docs/ENGINE_NOTES.md`. Only work an agent can build and check without a person is listed here: what needs real players, other PCs, minimum spec hardware or a clean PC is in `docs/ROADMAP_HUMAN.md`.
+Order of work for the first shippable version of **rules v2** (asymmetric tag: 2 taggers, 6 survivors, herbs → cauldron → statue, role swaps). Rules are in `docs/DESIGN.md`; engine problems found on the way go in `docs/ENGINE_NOTES.md`. Only work an agent can build and check without a person is listed here: what needs real players, other PCs, minimum spec hardware or a clean PC is in `docs/ROADMAP_HUMAN.md`.
+
+The fuse version (rewritten 2026-12-07) is in git history up to `efaccfe`. Its finished parts that v2 keeps are listed under M0.
 
 ## How to work
 
@@ -8,205 +10,158 @@ Order of work for the first shippable version. Rules are in `docs/DESIGN.md`; en
 - **Commits**: one local commit per item. Changing `sim/`, tuning, scenes or tables changes replays and scenarios: re-record and update them in the same commit.
 - **Where things go** (engine `docs/CODING_MODEL.md` "Where to put numbers"):
   - Rules and anything that decides who wins → `sim/` + `Tuning` (`assets/game.tuning`). Deterministic, in the content hash.
-  - Per-map values (areas, timers of a map gimmick) → scene objects (`sim/Objects.h`).
-  - **All game feel and visuals** (squash and stretch, springs, camera kicks, lights, colors, particle counts) → `view/` + `ViewTuning` (`assets/view.tuning`) or `assets/feedback.table`. View-only, not in the hash, tweakable live during multiplayer. The simulation only reports *what happened* through `world.events`; it never waits on an animation.
-- **Engine is frozen for v1.0** (fix-only since v0.9). Game feel is built in `view/` with what the renderer already exposes: feedback table (sound, shake, flash, hit stop, particles), `render::instanceFlash`, view-side `PointLight`s in `FrameParams::lights`, instance transforms (non-uniform scale), material rim/emissive/dissolve, Toon + outline, post (exposure, bloom, vignette, chromatic aberration, LUT), camera fov. Anything that turns out generally useful (tweens, squash and stretch, event lights, hit flash rows) is written up in `ENGINE_NOTES.md` as a v1.x candidate, matching the engine ROADMAP "Visual feedback proposals".
+  - Rows of the same shape (character sets, perks, herbs, statue looks) → tables in `source/sim/Tables.h` + `assets/tables/`.
+  - Per-map values (herb sources, cauldrons, windows, cabinets, barriers) → scene objects (`sim/Objects.h`).
+  - **All game feel and visuals** → `view/` + `ViewTuning` (`assets/view.tuning`) or `assets/feedback.table`. The simulation only reports *what happened* through `world.events`; it never waits on an animation.
+  - Anything bots or perks read (footprints, cauldron noise, terror radius checks) lives in `sim/`, even if only one role sees it on screen.
+- **Hidden information** is a rendering rule only (lockstep shares all state): cabinets, footprints shown only to taggers, statue disguise. Accepted; noted in `ENGINE_NOTES.md`.
+- **Engine is frozen for v1.0** (fix-only since v0.9). Game feel is built in `view/` with what the renderer already exposes (feedback table, `render::instanceFlash`, view-side `PointLight`s, instance transforms, material rim/emissive/dissolve, Toon + outline, post, camera fov). Generally useful finds go in `ENGINE_NOTES.md` as v1.x candidates.
 - **Budget**: minimum spec is Intel 11th-gen Xe at 1280×720. Every visual milestone ends with `FuseTag.exe --benchmark 30` on the busiest scene: ≥ 60 fps, GPU within the project budget, ≤ 4 point lights per object.
-- **Accessibility**: every shake, flash, hit stop and strobe goes through the feedback table or reads the player settings (`gameplay.shakeScale`, `flashScale`, `hitStop`), so the standard settings screen turns them down. Blackout and low-fuse pulses stay under 3 big brightness changes per second.
+- **Accessibility**: every shake, flash, hit stop and strobe goes through the feedback table or reads the player settings (`gameplay.shakeScale`, `flashScale`, `hitStop`). Heartbeat and cauldron light pulses stay under 3 big brightness changes per second.
 
 ---
 
-## M1. Core loop on a graybox map
+## M0. Kept from the fuse version (done)
 
-Goal: 4–8 capsules (players + bots) on a box-and-ramp test map, playing complete rounds of fuse tag.
+- [x] Graybox test map `scenes/graybox.scene` and test arenas `scenes/tests/cage.scene`, `rules.scene`.
+- [x] Role swap core in `sim/Tag.cpp`: swap on one tick, `tagHold`, `tagBackImmunity`, `escapeBoost`.
+- [x] Rule zones and timers (`sim/Rules.cpp`, `tables/flow.table`, `RuleZone`/`RuleTimer`).
+- [x] `MatchFlow` (waiting, countdown, rounds, results) in `sim/Match.cpp`.
+- [x] Nav-grid bots with a reaction delay (`sim/Bots.cpp`), debug UI cheats as confirmed commands.
+- [x] Juice toolkit (`view/Juice.*`: easing, springs, per-pawn squash/stretch/lean), third-person spring-arm camera, landing dip.
+- [x] Feedback table, `sounds.events` with synthesized clips (`art/sounds/make_sounds.py`), Blender model script (`art/blender/make_models.py`), animation table, Toon + outline style.
+- [x] Test tooling: scenarios, replay, `mp_test` with lag/jitter/loss.
+
+---
+
+## M1. Rules v2 core on the graybox
+
+Goal: 8 capsules (2 taggers, 6 survivors, players + bots) where taggers hit, down and grab survivors and roles swap. No herbs yet.
+
+Done 2026-12-08 (one commit). Notes for later milestones:
+- Downed survivors are ghost pawns (no physics body, `moveGhost` rays) because collision filters can't change at runtime (`ENGINE_NOTES.md`).
+- Bots: taggers grab the nearest downed or chase the nearest hittable survivor and swing in reach; survivors flee inside `botFleeRadius`, else heal injured survivors within `botHealRadius`; the downed crawl away. In a 12-minute graybox bot match nobody recovers from downed by the timer (every down becomes a swap): check in M5's balance pass.
+- Placeholder look until M7/M8: taggers are the player color mixed with crimson and 15% bigger, the downed are flattened, the fuse version's sounds stand in (`game.feedback`). The lobby's choice picks the character set until the M6 loadout screen.
+- Mouse look is always on during play (right click is the ability); the `orbit` action is gone.
+
+**Clean out the fuse version**
+- [x] Remove `sim/Fuse.cpp`, `sim/Items.cpp`, `sim/Props.cpp`, `sim/Hide.cpp`, `tables/items.table`, `HideSpot`/`Prop`/`ItemCrate` objects, the bomb/crate/bush/pile models from `packInclude`, fuse/item/hide views and HUD parts, and their scenarios (`fuse_rules`, `elimination`).
+- [x] Remove jump and stamina sprint; survivors run by default, `walk` toggle and `crouch` (no footprints, no noise).
 
 **State and tuning**
-- [x] `PlayerSlot`: `fuse` (ticks left), `isIt`, `holdUntil`, `immuneFrom`/`immuneUntil`, `eliminated`, `outOrder`, `roundPoints`. `WorldState`: `itSlot`, `roundStartTick`.
-- [x] `Tuning`: `fuseLength`, `fuseRampAfter`, `fuseRampRate`, `tagRange`, `tagHold`, `tagBackImmunity`, `escapeBoost`, `escapeBoostTime`, `itSpeedScale`, `placementPoints[8]`, `rounds`.
-- [x] Test map `scenes/graybox.scene`: floor, walls, ramps, a few pillars to circle around, 8 spawn points.
+- [x] `PlayerSlot`: `role` (tagger/survivor/escaped), `health` (healthy/vulnerable/downed), recovery timer, `setId`, perk ids, attack cooldown, ability cooldown, escape order/tick. `WorldState`: `matchEnd`.
+- [x] `Tuning`: all keys in `DESIGN.md` "Tuning keys" that M1 uses (`matchTime`, `taggerCount`, state timers, `healMultiplier`, swap, attack, speeds).
+- [x] Loadout (`sim/Loadout.h`): set + 3 perks; `Headless::startWorld` reads it, `World::reset` copies it into slots. Bots pick a set at random with `Pcg32` (perks in M4).
+- [x] `tables/sets.table`: 4 sets (ability, cooldown; herbs in M2). Forms are capsules with a color for now.
 
 **Rules (`sim/`, one file per system)**
-- [x] `sim/Tag.cpp`: overlap check it → nearest runner within `tagRange` (fixed slot order on ties), swap, hold, immunity, boost.
-- [x] `sim/Fuse.cpp`: burn the it player's fuse each tick, ramp after `fuseRampAfter`; at 0 → eliminate, pick a new it with `Pcg32` among the alive, hold them.
-- [x] Eliminated players: capsule launched up and removed after `blastRemove`; slot becomes a spectator. Ragdoll launch moves to M2 with the explosion.
-- [x] `sim/Match.cpp`: round ends when one is left; placement points by `outOrder`; `MatchFlow` scores; next round resets fuses and positions.
-- [x] Sprint with stamina (`sprintSpeed`, `staminaMax`, `staminaRegen`) so chases have rhythm.
+- [x] Start: 2 random taggers from the match seed.
+- [x] `sim/Attack.cpp`: melee with range and lunge, hit/miss cooldowns, hit boost on the survivor, no hits during `tagBackImmunity`.
+- [x] `sim/Health.cpp`: healthy → vulnerable → downed, recovery timers (reset on hit), healing by holding interact (3× cap), downed crawl speed.
+- [x] `sim/Tag.cpp`: swap by holding interact 1 s next to a downed survivor; cancel on range or letting go (barrier stun in M3); on swap: forms, Healthy, boosts, immunity, ability cooldown reset.
+- [x] Collision: all pawns block each other except downed survivors.
+- [x] `sim/Match.cpp`: 12-minute timer, ends when no survivors are left or time runs out, endgame shortening at ≤ 2 survivors; `MatchFlow` with 1 round.
 
-**Events (the contract the feel milestones build on)**
-- [x] `GameEvent` kinds: `Tag` (from, to, position), `HoldEnd`, `FuseLow` (slot, fraction; at 30% and 10%), `FuseOut`, `Eliminated` (slot, position, launch velocity), `NewIt`, `Jump`, `Land` (fall speed), `SprintStart`, `StaminaEmpty`, `RoundWin` (slot).
-
-**Bots (`sim/Bots.cpp`, nav grid like the coop sample's chasers)**
-- [x] It: path to the nearest runner, re-target every N ticks, give up on someone out of reach.
-- [x] Runner: flee from it (pick the nav cell farthest from it within a radius), circle pillars, sprint when close.
-- [x] Bots get a small reaction delay (`botReaction`) so humans can win.
-
-**Screens (bare)**
-- [x] HUD: fuse bar per player (color, name), "it" marker, round timer, "You're it!" text. World-space name tags.
-- [x] Results: placement per round, total points (`FlowGame` `score`).
-- [x] Debug UI (F1): make it, refill/burn fuse, eliminate, bot goals, bot paths (cheats are confirmed commands)
+**Events**
+- [x] `GameEvent` kinds: `Attack`, `Miss`, `Hit` (from, to, new state), `Downed`, `Recovered`, `HealStart`/`HealEnd`, `GrabStart`/`GrabCancel`, `Swap` (old tagger, new tagger, position), `NewTagger`, `EndgameStart`, `MatchEnd`.
 
 **Tests**
-- [x] `tests/round_flow.scenario`, `tests/fuse_rules.scenario` (bot match: swaps, burn, placement points, rounds)
-- [x] Focused scenarios on the `scenes/tests/cage.scene` test arena: `tag_rules` (hold, swap, immunity, burn carry-over), `elimination` (out order, ramp, placement)
-- [x] Replay `replays/graybox_3p_seed7.rec`, `mp_test` with lag `-Lag 120 -Jitter 30 -Loss 3`.
+- [x] Cage scenarios: `attack_rules` (first hit, cooldown, hit boost, downing), `swap_rules` (grab, swap tick, immunity, ability reset, ghost body, a second grab cancelled), and `health_rules` on the graybox (timers, healing at 3×).
+- [x] `round_flow` for a bot match (hits, downs, swaps, heals counted, ends on time); `rule_rows` for 8 seats; replay re-recorded; `mp_test` with lag.
 
 ---
 
-## M2. Game feel pass 1: characters and the bomb
+## M2. Herbs, cauldrons, escape
 
-Goal: with graybox art still, a muted video of a round reads clearly: who is it, how close they are to blowing up, when a tag lands. All view-side.
+Goal: survivors can win. A bot match on the graybox ends with some escapes.
 
-**Juice toolkit (`view/Juice.h`, `view/Juice.cpp`)**
-- [x] Easing functions (out-back, out-elastic, in-out-sine, …) and a critically damped / underdamped `Spring` (value, velocity, frequency, damping) on view time.
-- [x] Per-pawn view state kept between frames: scale spring (x/z and y separately), lean angle spring, bounce offset, last-frame velocity. Driven by events and by interpolated sim state; never fed back into `sim/`.
-- [x] Respect hit stop (view time freezes) and pause.
-- [x] Values in `ViewTuning` (`juice.*`) so they are tuned live from the [Tuning] panel.
+- [ ] `tables/herbs.table` (6 herbs). `HerbSource` scene object (herb, stock, respawn); gather by holding interact, progress kept per source, only needed herbs.
+- [ ] Dropped herbs (`Pool`): dropped on swap, picked up only by those who need them, back to the source after `droppedHerbLife`.
+- [ ] `Cauldron` scene object: one user, needs all 3 herbs, personal progress (`stirTime`), reset on swap.
+- [ ] Timing check in `sim/`: start tick from `Pcg32`, needle position from ticks since start, the `skillcheck` input on a tick decides success; fail pauses progress, `CauldronFail` event (map-wide sound).
+- [ ] Interference: body push out of range stops stirring; kick (hold interact 1 s) → stop, `kickPenalty`, `kickLockout`.
+- [ ] Escape: `Escaped` event, role becomes escaped; statue look choice from `tables/statues.table` (3 random, `statueChoiceTime`, first on timeout) as a confirmed command; statue pawn: invulnerable, slow, light, blocks.
+- [ ] Bots (temporary): survivors walk to sources then a cauldron and always hit the timing check after `botReaction`.
+- [ ] Scenarios: `herb_rules` (stock, respawn, drop, pickup filter), `cauldron_rules` (personal progress, fail pause, kick, one user), `escape_rules` (statue choice, invulnerable, match end when no survivors are left).
 
-**Squash and stretch**
-- [x] Jump: anticipation squash (0.06 s) → stretch on takeoff along velocity → settle.
-- [x] Land: squash scaled by fall speed (`Land` event), with a small dust puff.
-- [x] Run: subtle bob and stretch along speed; volume preserved (x·y·z ≈ 1).
-- [x] Turning: lean into the turn from angular velocity; sharp stop leans back.
-- [x] Tagged: big squash + spin wobble on the new it; old it pops up with a stretch
-- [x] Afterimages behind the old it during the escape boost
-- [x] Hold (new it can't move): shaking "fuming" squash loop until `HoldEnd`, then a launch stretch.
+## M3. Map objects
 
-**The bomb (the main readability tool)**
-- [x] The it player carries a bomb model on their head with a burning fuse (spark particles at the tip, short point light).
-- [x] Bomb pulses (scale spring + emissive) at a rate that rises as the fuse burns; tick sound pitch rises with it (`soundParam` from fuse fraction).
-- [x] On `Tag`: the bomb flies from the old it to the new one in an arc (0.15–0.2 s, out-back ease), landing with a squash on both.
-- [x] Low fuse: bomb flashes (`instanceFlash`), sparks speed up, red screen flash at `FuseDanger`
-- [ ] Alarm beep and fuse hiss (no sounds yet: M5)
+- [ ] `Window` scene object: vault as a scripted move across (fast while running and loud, slow walking; tagger time), one user at a time.
+- [ ] `Cabinet` scene object: enter/exit times, hidden flag; tagger opening it with a survivor inside → instant swap.
+- [ ] `Barrier` scene object: raise (stuns a tagger in the area), survivors pass through, taggers break it, single use.
+- [ ] Events for each (`Vault`, `CabinetEnter`/`Exit`/`Open`, `BarrierRaise`/`Stun`/`Break`).
+- [ ] Bots use windows and barriers when chased; tagger bots open cabinets they pass.
+- [ ] Scenarios: `window_rules`, `cabinet_rules` (catch swaps regardless of state), `barrier_rules`.
 
-**Tag impact**
-- [x] Feedback rows for `Tag`: hit stop (0.06 s, local players involved only), camera shake by distance, impact sound, star burst particles.
-- [x] Both players flash white (`instanceFlash`) for 0.1 s; short point light at the contact point.
-- [x] Camera punch: brief fov kick and a small push toward the hit for the two involved.
-- [x] Spinning marker popping over the new it (out-back scale, bounce, fade). A text "IT!" popup waits for world-space UI text in M5
+## M4. Information, perks and abilities
 
-**Explosion (elimination)**
-- [x] `Eliminated`: flash for the one out, shake by distance, blast and smoke particles, point light, bloom kick
-- [ ] Boom sound (M5)
-- [x] Blown body: launched, dark, tumbles and shrinks away before removal (view side)
-- [ ] Ragdoll launch and dissolve edge need real character models (M5)
-- [x] Eliminated: camera holds on the blast while the body flies, then follows the it player
+- [ ] Terror radius check in `sim/` (for bots and perks); footprints as a `Pool` of positions left by running survivors with a lifetime.
+- [ ] Exhaustion state shared by the exhaustion perks.
+- [ ] `tables/perks.table` (kind, role, values) and the 12 perks: Quick Hands, Sealing Sill, Boil Over, Hunter's Eye; Dash, Breakfall, Leap, Shadow Step; Lightweight, Dead Hard, Herb Sense, Steady Hands.
+- [ ] The 4 tagger abilities (Firewall, Frost Field, Blink, Vine Snare) on the `ability` action, values in `sets.table`.
+- [ ] Scenarios: one per perk and ability (cage arena, scripted inputs).
 
-**Local danger cues**
-- [x] When I'm it: red vignette that pulses with the bomb, heartbeat that speeds up below 30% fuse, chromatic aberration kick on each pulse below 10% (scaled by flash setting).
-- [x] When it is near me: arrow on the ground toward it, bigger and brighter as it gets closer
-- [ ] Footsteps (M5 sounds)
+## M5. Bots v2
 
-**Camera**
-- [x] Third-person spring-arm camera with wall avoidance (engine virtual cameras), fov widens slightly with speed and sprint.
-- [x] Landing camera dip
-- [x] Shove recoil (M3: shover stretch, victim fov kick)
-
-**Done check**: record a 3-minute bot round with `--capture` frames; every tag and explosion is visible without sound.
+- [ ] Tagger: chase visible survivors, follow footprints, grab the downed, open cabinets, go to cauldrons heard stirring or failing, use the ability with one rule each.
+- [ ] Survivor: herbs in nearest-first order, cauldron, flee inside the terror radius, windows and barriers, heal nearby downed, hide in cabinets sometimes, miss timing checks at a tunable rate.
+- [ ] Statue: move in front of nearby taggers.
+- [ ] Bot debug view (goal, path, current herb target) in the debug UI.
+- [ ] Balance check: 20 recorded bot matches; median escapes and swaps per match written down here.
 
 ---
 
-## M3. Hiding and props
+## M6. Loadout, HUD and screens (Deadlock layout)
 
-**Rules**
-- [x] `HideSpot` scene object (area, kind: bush/locker/pile), hide when still inside, reveal on move/shove/tag, tagger search after `searchTime` (item reveal comes with M4)
-- [x] Physics props (`Prop` scene object, mass per object); shove action (cooldown, stun) that pushes players and props
-- [x] Bots: runners hide when it is far and shove it when caught close; the it bot ignores hidden runners and checks hide spots one by one
-- [x] Scenarios: `round_flow` counts hides, finds and shoves in a bot match; cage scenarios updated for shoving bots
+- [ ] Lobby / loadout screen: player color, 4 set cards, 3 perk slots, last choice as default.
+- [ ] Top portrait bar: 2 taggers left, 6 survivors right, state icons, time left.
+- [ ] Bottom ability bar: tagger (attack, ability cooldown radial, perk) / survivor (3 herb slots, exhaustion gauge, wildcard perk, cauldron progress).
+- [ ] Crosshair ring for every hold interaction and the timing check needle.
+- [ ] World markers: my herb sources with stock, cauldrons (in use / kicked), dropped herbs I need, pings (`ping` action, confirmed command).
+- [ ] Statue choice popup, banners (swap, escape, endgame), results (escape order and times, stats).
+- [ ] `SaveData`: matches, escapes, fastest escape (overall and per set), tagger stats, last loadout.
+- [ ] All text in `assets/strings/ko.txt` (and English).
 
-**Feel**
-- [x] Entering/leaving a hide spot: spot wobble spring (scale + sway), leaves particles
-- [ ] Rustle and locker slam sounds, a real locker door (M5)
-- [x] While hidden: my own character drawn smaller and pale, "hidden" HUD text; others don't see me
-- [ ] Breathing loop (M5)
-- [x] Found: hider pops up with a stretch, spot bursts with leaves and stars
-- [x] Props: dust on impacts scaled by speed; hit stop when a shove hits me
-- [ ] Impact sounds, props squashing on landing
-- [x] Shove: stretch on the shover, dust burst, victims squash, spin and flash; HUD cooldown bar
+## M7. Game feel
 
----
+Graybox art still; a muted video of a match reads clearly.
 
-## M4. Items
+- [ ] Hit: hit stop for the two involved, flash, survivor stumble + speed lines; tagger wipe pose during the slowdown.
+- [ ] Downed: drop squash, crawl wobble, a pulsing marker; recovery stand-up pop.
+- [ ] Swap: a short transform (dissolve or spin + color swap) on both, with the new tagger's held "fuming" loop reused from the fuse version.
+- [ ] Cauldron: light pillar and bubbles while stirring, progress-colored liquid, fail explosion (green smoke, shake by distance), kick recoil.
+- [ ] Escape: swirl into a statue, gold sparkle only for the escaper's own screen.
+- [ ] Barrier raise and stun, window vault stretch, cabinet door slam.
+- [ ] Tagger-only views: glowing footprints; survivor-only: heartbeat audio + red vignette by distance.
 
-**Rules**
-- [x] `tables/items.table` (effect, weight, duration, strength), `ItemCrate` with per-crate respawn, one item slot, item action (Q / pad Y); using an item shows a hidden player
-- [x] Sprint shoes, Snare, Vanish, Scope, Coolant, Big shove. Counted in `round_flow` (pickups, snares)
-- [ ] One scenario per item (needs a scripted test like the cage)
-- [x] Bots use items with one rule each (Coolant under 40% fuse when it, Snare/Sprint when chased, Scope when it sees nobody, ...)
+## M8. Art direction and characters (magic fantasy)
 
-**Feel**
-- [x] Crate: bob, spin, glint; star burst on pickup, spark when it comes back
-- [ ] Item icon flying into the HUD slot (needs item icons, M5)
-- [x] Item use: squash on the user, sparks; HUD slot with the item name and active effects
-- [x] Sprint shoes: afterimages while they last
-- [x] Snare: trap on the floor (small until armed), victim squashes, flashes and struggles; hit stop and orange flash for me
-- [x] Vanish: not drawn for others (pale for me)
-- [ ] Dissolve in/out and close-range shimmer (M5 materials)
-- [x] Scope: hidden and invisible players drawn flashing for me
-- [ ] Screen pulse ring
-- [x] Coolant: fuse bar refills (squash and sparks on use)
-- [ ] Blue steam from the bomb
+- [ ] Style sheet in `art/style/`: palette (crimson tagger, teal survivor, gold escaped), parchment and brass UI, shape language.
+- [ ] 8 character models (4 sets × tagger and survivor forms) from `art/blender/make_models.py`, tinted by player color on trim.
+- [ ] Animations: idle, run, walk, crouch, crawl (downed), attack/lunge, wipe, vault, stir, gather, heal, ability per set.
+- [ ] Props: 6 herb sources, cauldron, window, cabinet, barrier, 3+ statue looks that also stand around the map as decoration.
+- [ ] UI art (Penpot in `art/ui/`): portraits, ability and perk icons, herb icons, crosshair ring.
+- [ ] Sounds: terror heartbeat, cauldron bubbles and fail blast, vaults, cabinet, barrier, swap, escape; music with a tension parameter from the nearest tagger.
+- [ ] Benchmark with 8 characters + all effects.
 
----
+## M9. Map 1: Magic Academy at Night
 
-## M5. Art direction and characters
+- [ ] Layout: halls and courtyard around a central tower; the six source rooms (observatory roof, alchemy lab, underground storeroom, greenhouse, garden fountain, library restricted section); 2–3 cauldrons placed so no source is next to one. Graybox first, play with bots, then art.
+- [ ] Windows, cabinets and barriers placed for loops between rooms; statue decorations in every hall so escaped players can blend in.
+- [ ] Atmosphere: moonlight, floating candles (view-side lights), glowing herbs (emissive), cool LUT.
 
-Goal: replace capsules and boxes with the final look. Decided before maps so all three maps share it.
+## M10. Screens polish
 
-- [x] Style decided (toon lighting `lightingModel Toon`, outlines and rim through material properties, white bodies tinted by player color); written down in `art/blender/make_models.py`
-- [ ] Style sheet image in `art/style/` (palette, danger accent color, shape language) for whoever draws the maps
-- [x] Character model `models/characters/runner.glb` (round body, big eyes, hands and feet, 6 bones), built by `art/blender/make_models.py`
-- [ ] Face states (scared when it is near, smug after a tag, panicked when it); eyes are tinted by the player color now (needs a vertex color or second tint)
-- [x] Animations in `tables/animation.table`: idle, run/sprint blend, air, fume (held), shove, crouch (hidden), cheer (round winner), footstep events
-- [ ] Animations still missing: land, carry-bomb arm overlay, eliminated pose; ragdoll launch and dissolve out (from M2)
-- [x] Bomb, item crate, bush, locker, snow pile models (hide spots scaled to their areas)
-- [ ] Item icons (and the icon flying into the HUD slot from M4), particle textures (spark, smoke, star, leaf, snow, dust)
-- [ ] UI style: chunky rounded panels, bold numbers, fuse bars that look like burning fuses, "IT!" text popup (from M2); Penpot sources in `art/ui/`
-- [x] Sounds: 30 synthesized clips (`art/sounds/make_sounds.py`), events in `assets/sounds.events`, feedback rows, footsteps from animation, bomb tick pitched by fuse, heartbeat, 3-stem music with a tension parameter from the fuse
-- [ ] Sounds, later: footsteps per surface, a continuous fuse hiss, breathing while hidden, a separate last-two music loop; listening pass (the sounds were only checked to load, not by ear)
-- [x] Benchmark (6 characters, Intel Core Ultra 5 125U iGPU, 1280×720): 1.50 ms avg, 1% worst 2.55 ms, GPU 1.42 ms of 8 ms
-- [ ] Benchmark with 8 characters + all effects on the minimum spec (11th-gen Xe)
+- [ ] Title and menu scene in the academy with bots playing.
+- [ ] Lobby stage with the chosen set's two forms side by side.
+- [ ] Results: escaped players as their statues on a podium, the rest sitting below.
+- [ ] Transitions and the match start countdown.
 
----
+## M11. Ship
 
-## M6. Map 1: Museum at night
-
-- [ ] Layout: a loop of galleries around a central atrium, side corridors, two floors joined by stairs; sightlines broken by display cases. Graybox first, play with bots, then art.
-- [ ] Hide spots: lockers (staff rooms), curtains, large display crates.
-- [ ] **Blackout gimmick** (a `RuleTimer` with `flow.table` rows; add a game system whose action sends `BlackoutStart`/`End`, engine `docs/MODULES.md` "Flow rows"): sim decides the timing; view drops scene lights and exposure, emergency lights stay as red point lights; characters keep a faint rim so nearby players are silhouettes; power-down and power-up sounds with lights flickering back (staggered).
-- [ ] Atmosphere: moonlight through windows (sun with cool LUT), dust motes, glowing exhibit cases (emissive), polished floor reflections from probes.
-- [ ] Lobby: map choice by host (`FlowGame` choices), map preview image.
-- [ ] Save records: matches, wins, best survival time.
-
-## M7. Map 2: Snowed-in village
-
-- [ ] Layout: a main street with houses, alleys between them, a frozen pond in the square.
-- [ ] **Ice**: `RuleZone` areas with enter and exit rows in `flow.table` and a new movement-tuning system (low friction, slow turning; engine `docs/MODULES.md` "Flow rows"); view: sliding pose, stretched along velocity, spray of ice shards when braking.
-- [ ] Snow piles to hide in (pop-out burst of snow), footstep puffs, falling snow particles near the camera only.
-- [ ] Warm windows (emissive + point lights) against a cold blue LUT.
-
-## M8. Map 3: Construction site
-
-- [ ] Layout: half-built building with scaffolding levels, ladders, a yard with stacked materials.
-- [ ] **Collapsing scaffolding** (`Scaffold` objects): a shove or prop impact over a threshold drops planks (physics, sim); dust burst, creak warning sound before it gives way.
-- [ ] **Crane cargo** (`Crane` object: path, period): a swinging load that knocks players over; shadow marker on the ground ahead of it.
-- [ ] Hide spots: concrete pipes, tarps, portable toilets (door slam).
-- [ ] Warm sunset LUT, light shafts faked with additive cards.
-
----
-
-## M9. Screens polish
-
-- [ ] Title: characters running around a bomb in the background (a small bot match in the menu scene).
-- [ ] Lobby: characters standing on a stage, ready pop and wave animation, color picker.
-- [ ] Round end: winner's camera with confetti and the celebrate animation; others' faces in the corner.
-- [ ] Results: podium with characters, points counting up with ticks, confetti for first place.
-- [ ] Transitions: bomb-shaped wipe between screens; countdown "3, 2, 1, RUN!" with scale pops.
-
-## M10. Ship
-
-- [ ] Balance pass with recorded bot matches (round length, fuse length, item weights).
-- [ ] Network: 8 players in `mp_test` with lag/jitter/loss, late join to spectator.
-- [ ] Performance: `--benchmark` every map on this machine, trim particles/lights to budget.
+- [ ] Balance pass with recorded bot matches (match length, state timers, herb stock, cauldron time, perk values).
+- [ ] Network: 8 players in `mp_test` with lag/jitter/loss.
+- [ ] Performance: `--benchmark` on the map on this machine, trim particles/lights to budget.
 - [ ] `build.bat Export`, `check_layout.ps1`, run the exported build here.
 - [ ] Store/readme text, screenshots and a short gameplay clip captured from the game.
 
@@ -214,5 +169,6 @@ Goal: replace capsules and boxes with the final look. Decided before maps so all
 
 ## Later candidates
 
-- 2v2 teams; more maps; cosmetic hats unlocked by save records.
-- Engine v1.x (see `ENGINE_NOTES.md`): feedback table event lights, hit flash and glow kick columns; a shared squash-and-stretch / spring helper; decals for scorch marks and footprints; screen distortion for the explosion shockwave.
+- More maps (Witch's Forest, Ruined Castle), more sets and perks.
+- Joining mid-match as a spectator for the next match (engine late join exists).
+- Engine v1.x (see `ENGINE_NOTES.md`): shared squash-and-stretch / spring helper, decals for footprints, event lights in the feedback table.

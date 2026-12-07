@@ -1,74 +1,276 @@
 # FuseTag design
 
-An online tag game for 4–8 players (bots fill empty seats). Whoever is "it" carries a burning fuse; tagging someone hands it over. Run out of fuse and you're out. Last one standing wins.
+An online asymmetric tag game for 8 players (2 taggers, 6 survivors; bots fill empty seats), magic fantasy, third person. Survivors gather three herbs and brew them alone at a cauldron to escape; an escaped survivor becomes a movable statue. A tagger who downs a survivor and grabs them **swaps roles** with them. Escape within 12 minutes to win.
 
-Genre references: hot-potato tag where being caught swaps roles and the tagger's HP drains (mobile tag games), hide-and-chase in 3D. The rules, names, items and art here are our own.
+Genre references: asymmetric chase-and-survive games (Dead by Daylight and similar) for the rules, Valve's Deadlock for UI layout. The rules, names, numbers and art here are our own. All numbers are first drafts: rule values go in `Tuning` (`assets/game.tuning`), per-map values in scene objects, rows in tables.
 
-## Core rules
+Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same content: `docs/RULES_V2.md`).
 
-- **Start**: everyone spawns at the map's spawn points; one random player (`Pcg32`, match seed) is it.
-- **Tag**: it touches a runner (capsule overlap within `tagRange`) → roles swap on that tick.
-  - The new tagger is held in place for `tagHold` (no instant tag-back), and the old tagger gets `escapeBoost` speed for a moment.
-  - The old tagger can't be tagged by the new one for `tagBackImmunity`.
-- **Fuse**: every player has a personal fuse (`fuseLength`, e.g. 60 s). It burns only while that player is it, and what's burned stays burned across turns.
-  - After `fuseRampAfter` into a round the burn rate goes up by `fuseRampRate` so rounds don't drag.
-- **Out**: fuse reaches 0 → that player blows up (ragdoll launch, then spectator camera). A new tagger is picked at random among the remaining players and is held for `tagHold`.
-- **Round end**: one player left. Placement points by elimination order (last = most).
-- **Match**: `rounds` rounds on the same map (map is chosen in the lobby); most points wins. Uses the engine's `MatchFlow` (`rounds`, scores).
+## Setup
 
-## Hiding
-
-- Each map places `HideSpot` areas (bushes, lockers, snow piles). A runner standing still inside one is hidden: not drawn and no name tag for others.
-- Moving, using an item, or being tagged reveals you. It can't hide (it must chase), and a tagger standing at a hide spot's edge for `searchTime` pulls the hider out.
-- **Known limit**: lockstep gives every peer the full state, so hiding is only a rendering rule. A modified client could see hidden players. Accepted for this game; noted in `docs/ENGINE_NOTES.md`.
-
-## Items
-
-Crates (`ItemCrate` scene objects) respawn on a timer; touching one gives a random item from `tables/items.table` (weight per row). One item slot; use with the item action.
-
-| Item | Effect |
+| Item | Value |
 |---|---|
-| Sprint shoes | Speed up for a few seconds |
-| Snare | Drop a trap; whoever steps on it is stuck for a moment |
-| Vanish | Invisible to others for a few seconds (still collides) |
-| Scope | Briefly shows all hidden/invisible players to you |
-| Coolant | Restores some fuse |
-| Shove | Short-range push that knocks players and props over |
+| Players | 8 (2 taggers, 6 survivors). Bots fill empty seats |
+| Camera | Third-person follow camera for everyone |
+| Match | One round of 12 minutes (`MatchFlow`, 1 round) |
+| Starting taggers | 2 random players (`Pcg32`, match seed) |
+| Collision | Taggers, survivors and statues all block each other (no passing through). **Except downed survivors**: they block no one |
+| Telling players apart | Sets can be picked more than once, so two players can look the same: the lobby player color tints cloak/robe trim, plus a name tag. Top portraits use the same color |
 
-Physics props (crates, chairs, barrels) can be knocked over to block corridors.
+Removed from the fuse version: fuse and elimination, item crates and items, `HideSpot` (→ cabinets), knocking over physics props (→ magic barriers). **Bots stay**.
 
-## Maps
+## Loadout (before the match)
 
-Every map has its own setting and one gimmick. All gimmick values are scene objects or tuning.
+Each player picks (sent as a loadout, `source/sim/Loadout.h`):
 
-| Map | Setting | Gimmick |
+1. **One character set**: a tagger form + a survivor form. When roles swap, the player turns into the other form of their own set. Duplicates allowed.
+2. **One tagger perk**: active only while a tagger.
+3. **One mobility perk**: active only while a survivor.
+4. **One wildcard perk**: active only while a survivor.
+
+Tagger form: basic attack (left click) + one fixed cooldown ability per set. Survivor form: three fixed herbs needed to escape.
+
+## Winning and match end
+
+- **Free for all.** Escaping through a cauldron is a confirmed win for that player.
+- The match ends when no survivors are left (all escaped, or only the 2 taggers remain), or when the 12 minutes run out.
+- Everyone who hasn't escaped at the end (the 2 taggers and any survivors left) **loses**.
+- **Endgame shortening**: the moment 2 or fewer survivors are left, remaining time is cut to 3 minutes if it is longer.
+- Results: escape order, escape time, hits/downs/swaps.
+
+## Survivor states
+
+```
+Healthy ──hit──▶ Vulnerable ──hit──▶ Downed ──tagger holds E 1 s──▶ role swap
+   ▲                │   ▲               │
+   └──── 40 s ──────┘   └──── 20 s ─────┘
+```
+
+| State | Rules |
+|---|---|
+| Healthy | Default |
+| Vulnerable | One more hit downs you. After 40 s back to Healthy (a hit restarts the timer) |
+| Downed | Crawls very slowly, no interactions, blocks no one. After 20 s stands up as Vulnerable |
+
+- **Healing**: another survivor holding E next to you makes your recovery timer run 3× faster (downed ≈ 7 s, vulnerable ≈ 13 s). More helpers don't stack past 3×.
+- A hit survivor gets 1.5× speed for 2 s.
+- The healer stands still while holding E (within `healRange`, 1.5 m). Injured survivors may heal each other.
+
+## Role swap
+
+A swap happens in two ways:
+
+- **Grabbing a downed survivor**: the tagger holds E for 1 s within 1.5 m of a downed survivor. It cancels if the tagger leaves the range, is stunned by a magic barrier, or is pushed away by another survivor's body (or the downed survivor crawls out of range). The tagger can keep moving while holding E, so following a crawler keeps the grab going.
+- **Cabinet catch**: a tagger opens a cabinet with a survivor inside → instant swap, whatever the survivor's state.
+
+On the swap tick:
+
+- **Caught survivor → tagger**: turns into their set's tagger form, held in place for `tagHold` (3 s). The ability cooldown is **reset** every time (usable as soon as `tagHold` ends).
+- **Tagger → survivor**: their set's survivor form, **Healthy**, `escapeBoost` (3 s at 1.5× speed), and `tagBackImmunity` (10 s) against the new tagger.
+- The caught survivor's herbs **drop on the spot**; their cauldron progress resets to 0. The new survivor starts with no herbs and 0 progress.
+- Everyone gets a swap notice (banner + top portraits).
+
+## Tagger basic attack (left click)
+
+- Melee, 2.5 m range, in front of where the tagger looks (`attackArc`: cos of the half angle, 0.5 = 60° each side). Holding the button lunges forward at `lungeSpeed` × tagger speed for up to 0.6 s; the swing hits the first survivor that comes into reach.
+- **Hit**: tagger is slowed (`cooldownSpeed`, 0.4×) for 2.5 s; survivor's state drops one step and they get the hit speed boost.
+- **Miss**: 1.5 s recovery.
+- Statues can't be attacked.
+
+## Movement and information
+
+| Item | Value |
+|---|---|
+| Survivor run | 4.0 m/s, no stamina (default movement) |
+| Survivor walk / crouch | 2.26 / 1.13 m/s: no footprints, no noise |
+| Downed crawl | 0.7 m/s |
+| Tagger | 4.6 m/s (115% of survivors) |
+| Statue | 3.0 m/s, lighter than survivors so it gets pushed |
+| Jump | None. Dropping off ledges is allowed |
+
+- **Terror radius**: survivors within 24 m of a tagger hear a heartbeat (magic ward sound), faster and louder when closer.
+- **Footprints**: running survivors leave glowing footprints, visible **only to taggers**, gone after 7 s.
+- Survivors don't share positions (pings only).
+
+## Herbs and cauldrons (escape)
+
+### Herbs
+
+- 6 herbs; each survivor form needs a fixed 3. Each herb has a **fixed source** on the map.
+- **Gathering**: hold E at a source for 4 s to get one. Stopping keeps that source's gather progress.
+- **Stock**: each source holds 3 at once; each one taken comes back 45 s later. Players needing the same herb compete.
+- Herbs you don't need can't be gathered; you need one of each.
+- **Dropped herbs**: only survivors who need that herb can pick them up. Not picked up within 60 s → back to its source's stock. No trading between survivors.
+
+### Cauldrons
+
+- 2–3 per map. **One user at a time**.
+- Only a survivor holding all three herbs can stir. Stirring **alone for 14 s** escapes.
+- **Progress is personal**: it stays when you let go and carries over to any cauldron (reset only by a role swap).
+- While stirring, the cauldron shows a light pillar and bubbling sound: the position is given away.
+- **Timing check**: every 3–5 s a needle sweeps the ring around the crosshair; press Space in the success zone.
+  - Fail: explosion sound heard map-wide + progress paused for 3 s.
+- **Interference**: another survivor or a tagger can body-push the stirrer away, or **kick** the cauldron (hold E 1 s) → forced stop + the stirrer loses 15% progress. A kicked cauldron can't be used for 5 s.
+- A tagger hitting the stirrer stops them (progress kept).
+
+### Statues (after escaping)
+
+- At 100% the survivor **escapes (confirmed win)** and turns into a statue that looks like map decoration.
+- **Choosing the look**: on escape, 3 random entries from the map's statue list (stone statue, armor, bust ...) are offered; pick one within 5 s (first one on timeout), staying at the cauldron meanwhile.
+- **Full disguise**: no name tag, no player color. Standing still, it can't be told from the map's ordinary statues. (The top portrait shows "escaped", never the position.)
+- Invulnerable. No one can attack or interact with it, and it can't interact (gather, cauldron, heal, barriers).
+- It can move to **block** taggers or survivors, but at 3.0 m/s and light enough to be pushed. Stays until the match ends.
+
+## Map objects
+
+| Object | Survivor | Tagger |
 |---|---|---|
-| Museum at night | Closed museum halls, display cases | Lockers to hide in; periodic blackout (all lights out for a few seconds, only silhouettes of nearby players) |
-| Snowed-in village | Small village street in snow | Ice patches (slippery movement), snow piles to hide in |
-| Construction site | Half-built building, scaffolding | Scaffolding collapses when shoved, crane swings cargo across the yard (physics) |
+| **Window** | Vault: 0.9 s while running (loud), 1.6 s walking | 1.7 s |
+| **Cabinet** | Enter 1 s → hidden. Exit 1 s | Open 2 s. A survivor inside → **instant role swap** (any state). Hiding is a big gamble |
+| **Magic barrier** | Raise in 0.3 s → translucent wall across the passage; a tagger standing there is stunned 2 s. Survivors then pass through in 1.2 s | Can't pass. Breaks it in 2.5 s; a broken barrier is gone (single use) |
 
-## Camera and controls
+**Known limit**: lockstep gives every peer the full state, so being hidden in a cabinet is only a rendering rule. A modified client could see who is inside, and with instant swaps that matters more than before. Accepted; noted in `docs/ENGINE_NOTES.md`.
 
-- Everyone uses a third-person follow camera (roles swap too often for a split first/third person).
-- Actions: `move`, `look`, `jump`, `sprint` (stamina), `item`, `crouch` (needed to hide in low spots).
+## Perks
 
-## Screens
+**Exhaustion**: mobility perks and some wildcard perks (Dead Hard) cause exhaustion (40 s); while exhausted, exhaustion perks can't be used. Exhaustion doesn't recover while running.
 
-Shared engine flow (title → menu → lobby → loading → match → results → lobby). Game parts:
+### Tagger perks (while a tagger)
 
-- Lobby: map choice (host), color.
-- HUD: everyone's fuse bars, who's it, my item, round timer, "you're it!" banner.
-- Results: placement per round and total points.
-- Save: matches played, wins, total time survived.
+| Perk | Effect |
+|---|---|
+| Quick Hands | Opening cabinets 50% faster (strong with instant cabinet swaps: tune in playtests) |
+| Sealing Sill | A window a survivor vaults is sealed for 15 s (no one can vault). 60 s cooldown per window |
+| Boil Over | A failed cauldron timing check shows that cauldron to taggers for 5 s, and the pause becomes 6 s instead of 3 s |
+| Hunter's Eye | Footprints last 50% longer |
+
+### Mobility perks (while a survivor, cause exhaustion)
+
+| Perk | Effect |
+|---|---|
+| Dash | Starting to run gives 1.5× speed for 3 s → exhausted |
+| Breakfall | Landing from 2 m or higher gives 1.5× speed for 3 s → exhausted |
+| Leap | Vaulting a window while running takes 30% less time + 1.5× speed for 2 s after landing → exhausted |
+| Shadow Step | After crouching for 2 s, move at run speed while crouched for 4 s with no footprints → exhausted |
+
+### Wildcard perks (while a survivor)
+
+| Perk | Effect |
+|---|---|
+| Lightweight | Footprints fade 50% faster |
+| Dead Hard | While Vulnerable and running, press Space → withstand attacks for 0.5 s (a hit doesn't change your state) → exhausted |
+| Herb Sense | See your herbs' sources and their stock through walls |
+| Steady Hands | Cauldron timing success zone 50% wider; fail pause halved |
+
+## Character sets (first version: 4)
+
+### Herbs and sources (map: Magic Academy at Night)
+
+| Herb | Source |
+|---|---|
+| Moonpetal | Observatory roof |
+| Embermoss | Alchemy lab |
+| Frostroot | Underground storeroom |
+| Starcap | Greenhouse |
+| Mandrake | Garden fountain |
+| Wispbloom | Library restricted section |
+
+Each herb is needed by exactly two sets.
+
+| Set | Tagger form / ability (cooldown) | Survivor form / herbs |
+|---|---|---|
+| Flame | Fire Witch / **Firewall**: a wall of fire ahead that blocks for 5 s (30 s) | Apprentice Alchemist / Embermoss, Moonpetal, Mandrake |
+| Frost | Ice Knight / **Frost Field**: 4 m area slows survivors 30% for 8 s (25 s) | Apprentice Knight / Frostroot, Moonpetal, Wispbloom |
+| Shadow | Shadow Stalker / **Blink**: teleport 12 m where you look, can't pass walls (20 s) | Apprentice Seer / Wispbloom, Starcap, Embermoss |
+| Vine | Elder Druid / **Vine Snare**: slow projectile, roots the survivor hit for 1 s (25 s) | Apprentice Gardener / Mandrake, Frostroot, Starcap |
+
+Ability key: right click.
+
+## Controls (input actions in `assets/input.bindings`)
+
+| Action | Default key |
+|---|---|
+| `move` / `look` | WASD / mouse |
+| `walk` (toggle) | Alt |
+| `crouch` | Ctrl |
+| `interact` (gather, stir, heal, window, cabinet, barrier, swap, kick) | E (hold) |
+| `attack` / `ability` (tagger) | Left / right click |
+| `skillcheck` (timing check, Dead Hard) | Space |
+| `ping` | Middle click |
+
+## Screens and UI (Deadlock layout, magic fantasy style)
+
+Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: dark base with parchment and brass frames, muted colors with accents (tagger = crimson, survivor = teal, escaped = gold).
+
+- **Lobby / loadout**: player color, 4 set cards + 3 perk slots. The last choice is the default.
+- **Top portrait bar**: 8 portraits, the 2 taggers left and survivors right, with state icons (healthy / vulnerable / downed / escaped = statue icon with gold frame). Time left in the middle.
+- **Bottom center ability bar**:
+  - Tagger: basic attack, ability (radial cooldown + key), tagger perk icon.
+  - Survivor: 3 herb slots (empty/filled), mobility perk (exhaustion gauge), wildcard perk, personal cauldron progress.
+- **Crosshair ring**: progress of gathering, stirring, healing, swapping, breaking barriers. The cauldron timing check also runs on this ring (needle + success zone).
+- **World markers**: sources of my herbs (stock count), cauldrons (in use / kicked), dropped herbs (only for those who need them), pings.
+- **Statue choice**: on escape, 3 statue cards + 5 s timer in the middle of the screen.
+- **Banners**: "Roles swapped!", "<name> escaped", "Endgame: 3 minutes".
+- **Results**: escape order and times, stats.
+
+## Save data (`SaveData`)
+
+| Item | Contents |
+|---|---|
+| Matches / escapes | Matches played, matches escaped (won) |
+| Fastest escape | Overall best + best per set |
+| Tagger stats | Total hits, downs, swaps (grabs + cabinet catches) |
+| Last loadout | Set and 3 perks; the default on the next loadout screen |
 
 ## Bots
 
-Bots fill empty seats and drive the tests. Built on the nav grid like the coop sample's chasers:
+Built on the nav grid like the coop sample's chasers:
 
-- It: chase the nearest visible runner; check hide spots it passes.
-- Runner: keep distance from it, head for hide spots and crates, use items when it's close.
+- Tagger: chase the nearest visible survivor, follow footprints, grab the downed, check cabinets it passes, head for cauldrons being stirred.
+- Survivor: go to the needed herb sources → a cauldron, flee when inside a terror radius, use windows and barriers, heal downed survivors nearby.
+- Statue: move in front of nearby taggers to block them.
+
+## Tuning keys (draft)
+
+| Key | Value | Meaning |
+|---|---|---|
+| `matchTime` | 720 | Match length (s) |
+| `endgameSurvivors` / `endgameTime` | 2 / 180 | Endgame shortening condition and time left |
+| `taggerCount` | 2 | Taggers |
+| `vulnerableToHealthy` | 40 | Vulnerable → Healthy (s) |
+| `downedToVulnerable` | 20 | Downed → Vulnerable (s) |
+| `healMultiplier` | 3 | Recovery rate while healed |
+| `swapHoldTime` / `swapRange` | 1.0 / 1.5 | Swap hold time, distance |
+| `tagHold` / `escapeBoost` / `tagBackImmunity` | 3 / 3 / 10 | Protection right after a swap |
+| `attackRange` / `lungeTime` | 2.5 / 0.6 | Basic attack |
+| `attackArc` / `attackHeight` / `lungeSpeed` / `cooldownSpeed` | 0.5 / 1.5 / 1.5 / 0.4 | Attack cone (cos), height reach (m), lunge speed ×, speed × during recovery |
+| `healRange` / `startHold` | 1.5 / 3 | Healing distance (m), starting taggers held (s) |
+| `hitCooldown` / `missCooldown` | 2.5 / 1.5 | Attack recovery |
+| `hitBoostMul` / `hitBoostTime` | 1.5 / 2 | Speed boost for a hit survivor |
+| `survivorRun` / `walk` / `crouch` / `crawl` | 4.0 / 2.26 / 1.13 / 0.7 | Movement speeds |
+| `taggerSpeed` / `statueSpeed` | 4.6 / 3.0 | Movement speeds |
+| `terrorRadius` / `footprintLife` | 24 / 7 | Information |
+| `gatherTime` / `sourceStock` / `stockRespawn` | 4 / 3 / 45 | Herb gathering |
+| `droppedHerbLife` | 60 | Dropped herb returns to its source |
+| `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 3–5 / 3 | Cauldron |
+| `kickPenalty` / `kickLockout` | 0.15 / 5 | Kicking |
+| `statueChoiceTime` | 5 | Statue look choice |
+| `cabinetEnter` / `cabinetOpen` | 1 / 2 | Cabinet |
+| `exhaustTime` | 40 | Exhaustion |
+
+## Code changes from the fuse version
+
+| Now | v2 |
+|---|---|
+| `sim/Fuse.cpp` | Removed. Replaced by states (healthy/vulnerable/downed) and recovery timers |
+| `sim/Tag.cpp` | Grabbing the downed (hold E 1 s) + cabinet catch; `tagHold`/`escapeBoost`/`tagBackImmunity` reused. Basic attack in a new `sim/Attack.cpp` |
+| `sim/Hide.cpp` | Replaced by cabinets (catch = instant swap) |
+| `sim/Items.cpp`, `sim/Props.cpp` | Removed. Herb sources, cauldrons, windows, magic barriers added |
+| `sim/Match.cpp` | Personal escape wins, 12 min + endgame shortening, `MatchFlow` with 1 round |
+| `sim/Bots.cpp` | Bots rewritten per role |
+| `tests/*.scenario` | Fuse/elimination scenarios replaced with swap, escape and cauldron scenarios |
 
 ## Out of scope (later candidates)
 
-- 2v2 teams (teammates can't be tagged)
-- Joining mid-round as a spectator who enters next round (engine late join already exists)
+- More maps (Witch's Forest, Ruined Castle)
+- Joining mid-match as a spectator for the next match (engine late join already exists)

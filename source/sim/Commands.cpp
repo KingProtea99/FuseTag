@@ -12,17 +12,26 @@ void applyCheat(World& world, const DebugCheat& d) {
     WorldState& s = world.state;
     if (d.slot >= s.playerCount) return;
     PlayerSlot& p = s.slots[d.slot];
+    const bool playing = matchPlaying(world);
     switch (d.kind) {
-    case CheatKind::MakeIt:
-        if (!aliveInRound(p) || !matchPlaying(world) || s.itSlot == d.slot) return;
-        if (s.itSlot != kNoSlot) s.slots[s.itSlot].it = false;
-        p.it = true;
-        s.itSlot = d.slot;
+    case CheatKind::MakeTagger: // swaps roles with the first other tagger (or just becomes one if there is none)
+        if (!playing || !isSurvivor(p)) return;
+        for (u32 other = 0; other < s.playerCount; ++other)
+            if (isTagger(s.slots[other])) {
+                if (p.health != Health::Downed) setHealth(world, d.slot, Health::Downed);
+                swapRoles(world, other, d.slot);
+                return;
+            }
+        p.role = Role::Tagger;
         break;
-    case CheatKind::RefillFuse: p.fuse = world.tuning.fuseLength.value; break;
-    case CheatKind::BurnFuse: p.fuse = p.fuse > world.tickRate * 5u ? p.fuse - world.tickRate * 5u : 1u; break; // const-ok: 5 seconds
-    case CheatKind::Eliminate:
-        if (aliveInRound(p) && matchPlaying(world)) eliminate(world, d.slot);
+    case CheatKind::Hit:
+        if (playing) hitSurvivor(world, kNoSlot, d.slot);
+        break;
+    case CheatKind::Down:
+        if (playing && isSurvivor(p)) setHealth(world, d.slot, Health::Downed);
+        break;
+    case CheatKind::Recover:
+        if (playing && isSurvivor(p)) setHealth(world, d.slot, Health::Healthy);
         break;
     case CheatKind::ToggleNavDebug: world.tuning.navDebug = !world.tuning.navDebug; break;
     }

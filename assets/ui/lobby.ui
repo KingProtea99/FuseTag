@@ -125,7 +125,7 @@ board lobby 1920 1080
           fill $button
           stroke 1 $panelStroke
           radius 10
-          select choice body.normal,body.light,body.heavy
+          select choice set.flame,set.frost,set.shadow,set.vine
           on hover fill $buttonHover
           text arrowLeft
             content <

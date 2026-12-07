@@ -1,0 +1,16 @@
+# Survivor states and healing on the graybox map (one bot-driven player + seven bots).
+# Slot 4 is hit at tick 430 (vulnerable, 40 s timer). Slot 7 heals slot 1 from about tick 1809: the timer runs 3x as fast
+# (healMultiplier) while it holds interact, so slot 1 is healthy at tick 2373 although it was hit at 1548 (40 s alone = 2748).
+# Downed survivors have a 20 s timer (599 one tick after the hit). Update with FuseTag_headless --test <file> --update-expected
+# and check the comments still hold.
+seed 7
+tick 432 slots[4].health == Vulnerable
+tick 432 slots[4].recover == 1198
+tick 741 slots[4].health == Downed
+tick 741 slots[4].recover == 599
+tick 1548 slots[1].health == Vulnerable
+tick 1810 slots[7].action == Heal
+tick 1810 slots[7].actionTarget == 1
+tick 2373 slots[1].health == Healthy
+tick 2373 slots[1].recover == 0
+tick 3600 heals == 28

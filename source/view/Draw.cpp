@@ -11,6 +11,16 @@ using namespace mealkit;
 namespace fusetag {
 namespace {
 
+// a → b by k (0..1), channel by channel (RGBA8)
+u32 mixColor(u32 a, u32 b, f32 k) {
+    u32 out = 0;
+    for (u32 shift = 0; shift < 32; shift += 8) {
+        const f32 ca = static_cast<f32>((a >> shift) & 0xFFu), cb = static_cast<f32>((b >> shift) & 0xFFu);
+        out |= static_cast<u32>(std::lround(ca + (cb - ca) * k)) << shift;
+    }
+    return out;
+}
+
 // A static model, or a box when the model is missing (first run before the art exists, or a bad path)
 void addModelOrBox(asset::ModelCache& models, const std::string& file, const Vec3& eye, const render::InstanceData& instance,
                    render::DrawList& out) {
@@ -55,7 +65,6 @@ void drawScene(const scene::Scene& scene, asset::ModelCache& models, const Vec3&
     const render::MeshId box = models.boxMesh();
     for (const scene::Entity& e : scene.entities) {
         if (!scene::visibleInGame(e, &reflect::moduleObjectTypes())) continue; // spawn points/areas are invisible in the game
-        if (e.is<Prop>() || e.is<ItemCrate>()) continue; // drawn from the simulation (drawProps, drawItems)
         if (e.is(scene::kTypeScatter)) { // view-only instances painted in the editor
             render::addScatter(out, models, e, eye);
             continue;
@@ -83,64 +92,6 @@ void pawnPositions(const WorldState& previous, const WorldState& current, f32 al
     }
 }
 
-void drawHideSpots(const World& world, const ViewTuning& look, const Juice& juice, const Vec3& eye, asset::ModelCache& models,
-                   render::DrawList& out) {
-    for (u32 i = 0; i < world.hideSpots.size(); ++i) {
-        const World::HideArea& a = world.hideSpots[i];
-        const Vec3 size = a.max - a.min;
-        Vec3 wobble;
-        Quat tilt;
-        juice.spotLook(i, wobble, tilt);
-        const Vec3 drawn{size.x * wobble.x, size.y * wobble.y, size.z * wobble.z};
-        const Vec3 floor{(a.min.x + a.max.x) * 0.5f, a.min.y, (a.min.z + a.max.z) * 0.5f};
-        const std::string& file = a.kind == HideKind::Bush ? look.bushModel : a.kind == HideKind::Locker ? look.lockerModel : look.pileModel;
-        const asset::Model* model = file.empty() ? nullptr : models.get(file);
-        if (!model) { // no art: a tinted box of the area
-            const Color c = a.kind == HideKind::Bush ? look.juice.bushColor : a.kind == HideKind::Locker ? look.juice.lockerColor : look.juice.pileColor;
-            out.add(models.boxMesh(), {floor + Vec3{0.0f, drawn.y * 0.5f, 0.0f}, c.value, tilt, drawn, 0});
-            continue;
-        }
-        // Models are about 1 m wide with their origin on the floor: scale the footprint and height to the area
-        const Vec3 extent = model->boundsMax - model->boundsMin;
-        const Vec3 scale{drawn.x / std::max(extent.x, 0.01f), drawn.y / std::max(extent.y, 0.01f), drawn.z / std::max(extent.z, 0.01f)};
-        addModelOrBox(models, file, eye, {floor - Vec3{0.0f, model->boundsMin.y * scale.y, 0.0f}, 0xFFFFFFFFu, tilt, scale, 0}, out);
-    }
-}
-
-void drawItems(const WorldState& current, const ViewTuning& look, f64 viewTime, const Vec3& eye, asset::ModelCache& models,
-               render::DrawList& out) {
-    const render::MeshId box = models.boxMesh();
-    const f32 time = static_cast<f32>(viewTime);
-    for (auto [id, crate] : current.crates) {
-        if (!crate.full) continue;
-        const f32 phase = time + static_cast<f32>(id.slot) * 0.7f; // const-ok: crates out of step
-        const Quat rot = quatFromAxisAngle({0, 1, 0}, phase * look.juice.crateSpin) * quatFromAxisAngle(normalize(Vec3{1, 0, 1}), 0.4f); // const-ok: tilted
-        const f32 glint = std::sin(phase * 3.0f) > 0.95f ? 0.6f : 0.0f; // const-ok: a short glint now and then
-        const f32 sz = look.juice.crateSize;
-        // The tilted crate reaches lower than an upright one: lift it so its lowest corner stays at the bottom of an upright crate
-        // at the placed position, and bob upward only (otherwise the corners dip into the floor)
-        const f32 reach = 0.5f * sz * (std::fabs(rotate(rot, {1, 0, 0}).y) + std::fabs(rotate(rot, {0, 1, 0}).y) + std::fabs(rotate(rot, {0, 0, 1}).y));
-        const f32 bob = look.juice.crateBob * (0.5f + 0.5f * std::sin(phase * 2.0f)); // const-ok: bob rate
-        const Vec3 at = crate.position + Vec3{0.0f, reach - 0.5f * sz + bob, 0.0f};
-        addModelOrBox(models, look.crateModel, eye, {at, look.juice.crateColor.value, rot, Vec3{sz, sz, sz}, render::instanceFlash(0, glint)}, out);
-    }
-    for (auto [id, trap] : current.traps) {
-        const bool armed = trap.armed.ready(current.tick);
-        out.add(box, {trap.position + Vec3{0.0f, look.juice.trapSize.y * 0.5f, 0.0f}, look.juice.trapColor.value, Quat{},
-                      look.juice.trapSize * (armed ? 1.0f : 0.6f), 0}); // const-ok: smaller until armed
-    }
-}
-
-void drawProps(const WorldState& previous, const WorldState& current, f32 alpha, asset::ModelCache& models, render::DrawList& out) {
-    const render::MeshId box = models.boxMesh();
-    for (auto [id, prop] : current.props) {
-        const PropBox* before = previous.props.get(id);
-        const Vec3 at = before ? lerp(before->position, prop.position, alpha) : prop.position;
-        const Quat rot = before ? nlerp(before->rotation, prop.rotation, alpha) : prop.rotation;
-        out.add(box, {at, prop.color, rot, prop.halfExtents * 2.0f, 0});
-    }
-}
-
 void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPlayers>& at, const std::array<bool, session::kMaxPlayers>& has,
                u32 local, const ViewTuning& look, const Juice& juice, CharacterView& chars, f64 viewTime, asset::ModelCache& models,
                render::DrawList& out) {
@@ -155,16 +106,15 @@ void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPl
     for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) {
         if (!has[slot]) continue;
         const PlayerSlot& p = current.slots[slot];
-        const Color color = p.out ? look.outColor : look.playerColors[slot % look.playerColors.size()];
-        const bool scoping = local < current.playerCount && !current.slots[local].scope.ready(current.tick);
-        const bool hiddenNow = unseen(current, slot);
-        if (hiddenNow && slot != local && !scoping) continue; // others don't see a hidden or invisible runner
+        Color color = look.playerColors[slot % look.playerColors.size()];
         PawnLook l = juice.look(slot);
-        if (hiddenNow && slot != local) l.flash = std::max(l.flash, look.juice.scopeFlash); // seen through the scope
-        if (hiddenNow && slot == local) { // my own hidden character: smaller and pale so I know I'm hidden
-            l.scale = l.scale * look.juice.hiddenSelfScale;
-            l.flash = std::max(l.flash, look.juice.hiddenSelfFlash);
+        const bool tagger = p.role == Role::Tagger;
+        const bool downed = p.role == Role::Survivor && p.health == Health::Downed;
+        if (tagger) { // M8: the set's tagger form. For now bigger and tinted crimson
+            l.scale = l.scale * look.juice.taggerScale;
+            color.value = mixColor(color.value, look.juice.taggerColor.value, look.juice.taggerTint);
         }
+        if (downed) l.scale.y *= look.juice.downedHeight; // lying on the floor (M8: crawl animation)
         if (!figure) { // no art: a box, squashed about the feet
             const Vec3 size{look.pawnSize.x * l.scale.x, look.pawnSize.y * l.scale.y, look.pawnSize.z * l.scale.z};
             const Vec3 center = at[slot] + l.offset + Vec3{0.0f, (size.y - look.pawnSize.y) * 0.5f, 0.0f};
@@ -187,10 +137,10 @@ void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPl
         asset::AnimParams& params = chars.params[slot];
         params.set("speed", speed);
         params.set("air", std::fabs(move.y) > 1.5f); // const-ok: rising or falling fast
-        params.set("fuming", p.it && !p.hold.ready(current.tick));
-        params.set("hiding", p.hidden);
-        params.set("cheer", current.flow.phase == MatchPhase::RoundEnd && current.roundWinner == slot);
-        if (juice.shoved(slot)) params.trigger("shove");
+        params.set("fuming", tagger && !p.hold.ready(current.tick));
+        params.set("hiding", downed); // placeholder pose until the crawl animation (M8)
+        params.set("cheer", current.flow.phase == MatchPhase::RoundEnd && p.escapeOrder > 0);
+        if (juice.attacked(slot)) params.trigger("shove");
         chars.fired.clear();
         asset::updateAnim(chars.states, set, figure->clips, chars.anims[slot], params, dt, &chars.fired);
         for (std::string& e : chars.fired) chars.events.emplace_back(std::move(e), at[slot]);
@@ -202,7 +152,7 @@ void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPl
         out.addSkinned(figure->lods[0], {feet, color.value, normalize(facing * l.rotation), l.scale, render::instanceFlash(0, l.flash)},
                        chars.palette.data(), static_cast<u32>(chars.palette.size()));
     }
-    // Afterimages: smaller, fading copies behind the one who passed the bomb on
+    // Afterimages: smaller, fading copies behind boosted survivors
     chars.ghosts.clear();
     juice.ghosts(chars.ghosts);
     for (const Juice::Ghost& g : chars.ghosts) {
@@ -210,27 +160,17 @@ void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPl
         const f32 k = 0.4f + 0.5f * g.fade; // const-ok: oldest is 40% size
         out.add(box, {g.position, c.value, Quat{}, look.pawnSize * k, render::instanceFlash(0, 0.5f * (1.0f - g.fade))});
     }
-    // "It!" marker and the hunter arrow
+    // Marker over a new tagger, and the arrow toward the nearest tagger (survivors)
     Vec3 markAt;
     f32 markScale = 0.0f;
     Quat markRot;
-    if (juice.itMarker(markAt, markScale, markRot))
+    if (juice.taggerMarker(markAt, markScale, markRot))
         out.add(box, {markAt, look.juice.markerColor.value, markRot, Vec3{markScale, markScale, markScale * 0.4f}, render::instanceFlash(0, 0.3f)});
     Vec3 arrowAt;
     Quat arrowRot;
     f32 near = 0.0f;
-    if (juice.hunterArrow(arrowAt, arrowRot, near) && current.itSlot != kNoSlot) {
-        const Color c = look.playerColors[current.itSlot % look.playerColors.size()];
-        out.add(box, {arrowAt, c.value, arrowRot, look.juice.arrowSize * (0.5f + 0.5f * near), render::instanceFlash(0, near * 0.5f)});
-    }
-    Vec3 bombAt;
-    f32 bombScale = 0.0f, bombFlash = 0.0f;
-    if (juice.bomb(bombAt, bombScale, bombFlash)) {
-        const bool model = !look.bombModel.empty() && models.get(look.bombModel);
-        const u32 tint = model ? 0xFFFFFFFFu : look.juice.bombColor.value; // the model has its own colors
-        addModelOrBox(models, look.bombModel, bombAt, {bombAt, tint, Quat{}, Vec3{bombScale, bombScale, bombScale}, render::instanceFlash(0, bombFlash)},
-                      out);
-    }
+    if (local < current.playerCount && juice.hunterArrow(arrowAt, arrowRot, near))
+        out.add(box, {arrowAt, look.juice.taggerColor.value, arrowRot, look.juice.arrowSize * (0.5f + 0.5f * near), render::instanceFlash(0, near * 0.5f)});
 }
 
 } // namespace fusetag

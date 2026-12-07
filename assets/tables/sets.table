@@ -1,0 +1,18 @@
+# MealKit table (CharacterSet). Edit it in the editor's [Tables] panel or import a CSV there.
+@format table 1
+
+row flame
+ability Firewall
+abilityCooldown 30
+
+row frost
+ability FrostField
+abilityCooldown 25
+
+row shadow
+ability Blink
+abilityCooldown 20
+
+row vine
+ability VineSnare
+abilityCooldown 25

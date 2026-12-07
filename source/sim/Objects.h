@@ -14,27 +14,6 @@ MEALKIT_OBJECT(MatchArea) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
-// Where runners hide (area): a runner standing still inside for hideDelay is hidden from the others until they move,
-// shove, get tagged, or the it player stands next to them for searchTime. Drawn by the view as a bush/locker/pile of its size
-MEALKIT_ENUM(HideKind, mealkit::u8, Bush, Locker, Pile);
-MEALKIT_OBJECT(HideSpot) {
-    static constexpr const char* kObjectLabel = "Hiding spot";
-    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
-    MEALKIT_FIELD(HideKind, kind, HideKind::Bush, "Shape");
-};
-
-// A loose physics box (crate, barrel, cart) that can be knocked over and shoved to block a corridor. Size = the object's scale
-MEALKIT_OBJECT(Prop) {
-    static constexpr const char* kObjectLabel = "Physics prop";
-    MEALKIT_FIELD(mealkit::f32, mass, 40.0f, "Mass (kg)");
-};
-
-// Item crate: touching it gives a random item (tables/items.table weights) to a player without one; comes back after respawn
-MEALKIT_OBJECT(ItemCrate) {
-    static constexpr const char* kObjectLabel = "Item crate";
-    MEALKIT_FIELD(mealkit::Ticks, respawn, mealkit::Ticks::seconds(12.0f), "Respawn time (s)");
-};
-
 // Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)
 MEALKIT_OBJECT(RuleZone) {
     static constexpr const char* kObjectLabel = "Rule zone";

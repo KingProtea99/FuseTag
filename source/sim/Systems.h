@@ -10,50 +10,54 @@ namespace fusetag {
 
 // Players.cpp
 void respawnPawns(World& world);      // a new character for players in the round whose respawn wait has ended
-void movePawns(World& world);         // input or bot brain → movement mode (velocity, jump, sprint)
+void movePawns(World& world);         // input or bot brain → movement (role speeds, walk/crouch, lunge, crawl)
 void removeFallenPawns(World& world); // below tuning.fallHeight: removed, respawn wait
-void removeBlownPawns(World& world);  // out players' characters some time after the blast
 void sensePawns(World& world);        // physics results → position, velocity, landing
 void respawnAll(World& world);        // round start: everyone back to the spawn points
+void setGhost(World& world, u32 slot, bool ghost); // downed: the body goes (nobody is blocked); back up: a new capsule
 void setPresence(World& world, const mealkit::sim::Presence& presence); // connect/disconnect mid-match (engine command)
 
-// Hide.cpp
-void updateHiding(World& world);       // still in a hide spot → hidden; moving → seen; it standing close → found
-void reveal(World& world, u32 slot);   // seen again (moved, shoved, tagged, found)
-
-// Props.cpp
-void createProps(World& world, const mealkit::scene::Scene& scene); // Prop objects → dynamic boxes (after the scene, before characters)
-void senseProps(World& world);         // physics → prop position/rotation (for the view)
-void shovePlayers(World& world);       // shove button: pushes players and props around the shover
-
-// Items.cpp
-void createCrates(World& world, const mealkit::scene::Scene& scene); // ItemCrate objects (World::reset)
-void updateItems(World& world);   // crates refill and get picked up, items are used, traps catch people
-void runRules(World& world);      // composed systems and flow rows: rule zones and timers → players' speed (sim/Rules.cpp)
+// Rules.cpp
+void runRules(World& world);      // composed systems and flow rows: rule zones and timers → players' speed
 void resetRules(World& world);    // round start: effects cleared, zones empty again
 f32 ruleSpeed(const WorldState& state, u32 slot); // speed multiplier of the active rule effects (1 = none)
-void shoveFrom(World& world, u32 slot, f32 scale); // one shove (Props.cpp; BigShove uses scale > 1)
+
+// Attack.cpp
+void updateAttacks(World& world);              // taggers' swings and lunges; a hit worsens the survivor's state
+void hitSurvivor(World& world, u32 tagger, u32 survivor); // one hit (also the debug cheat)
+
+// Health.cpp
+void updateHealing(World& world);  // survivors holding interact next to an injured survivor
+void updateHealth(World& world);   // recovery timers (faster while healed): downed → vulnerable → healthy
+void setHealth(World& world, u32 slot, Health health); // state change with its timer, ghost body and events
+void cancelAction(World& world, u32 slot); // stops a hold interaction (HealEnd / GrabCancel)
 
 // Tag.cpp
-void tagPlayers(World& world); // it touches a runner → roles swap
-
-// Fuse.cpp
-void resetRound(World& world); // before a round: full fuses, nobody out or it
-void startRound(World& world); // play starts: a random first it (held for startHold)
-void burnFuse(World& world);   // it's fuse burns; at 0 that player is out and a new it is picked
-void eliminate(World& world, u32 slot);
-
-// Bots.cpp
-mealkit::sim::MoveIntent botIntent(World& world, u32 slot, const Pawn& pawn, u32& pathBudget, bool& sprint);
+void updateGrabs(World& world);           // taggers holding interact next to a downed survivor → swap
+void swapRoles(World& world, u32 tagger, u32 survivor); // the survivor becomes a tagger and the tagger a healthy survivor
 
 // Match.cpp
 matchflow::MatchRules matchRules(const Tuning& tuning); // tuning → flow rules (World::reset, setTuning)
+void resetRound(World& world);         // before a round: everyone a healthy survivor
 void startMatch(World& world);         // match start: waiting/countdown (World::reset)
 void updateMatch(World& world);        // phase changes (at the start of step, after commands)
-void checkRoundEnd(World& world);      // one player left: placement points and the round ends (after eliminations)
+void checkMatchEnd(World& world);      // no survivors left or time up → results; endgame shortening
 bool matchPlaying(const World& world); // in play (input only then)
+
+// Bots.cpp
+mealkit::sim::MoveIntent botIntent(World& world, u32 slot, const Pawn& pawn, u32& pathBudget);
 
 // Commands.cpp
 void applyCommands(World& world, const mealkit::session::TickInputs& inputs); // confirmed commands (at the start of step)
+
+// Shared helpers
+inline f32 flatDistance2(const Vec3& a, const Vec3& b) {
+    const f32 dx = a.x - b.x, dz = a.z - b.z;
+    return dx * dx + dz * dz;
+}
+inline Vec3 pawnAt(const WorldState& s, u32 slot) { // position of a slot's character (origin without one)
+    const Pawn* p = playerPawn(s, slot);
+    return p ? p->position : Vec3{};
+}
 
 } // namespace fusetag

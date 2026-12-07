@@ -1,10 +1,12 @@
 // Bot brain on the nav grid (also drives players whose input has kButtonAuto: --bot and headless tests).
 // Every botThink ticks a bot decides where to go (with some jitter, which is also its reaction time), then follows a nav path there:
-//   it:     the nearest runner it may tag; straight at them when close
-//   runner: when it is near, the sampled spot farthest from it (and a shove when it's in reach); when it is far, the nearest
-//           hide spot, standing still there; otherwise a wander spot nearby
-// Bots can't see hidden runners: the it bot chases only runners in sight and finds hidden ones by walking past their spot.
-// Paths are searched in slot order, at most botPathsPerTick per tick.
+//   tagger:   the nearest downed survivor in reach to grab (hold interact), else the nearest survivor it may hit: straight at them
+//             when close, attack (held: lunge) when in reach and in front
+//   survivor: when a tagger is near, the sampled spot farthest from it; else an injured survivor nearby to heal (hold interact);
+//             else a wander spot nearby
+//   downed:   crawls away from the nearest tagger
+// Bots see everyone (no hidden information yet). Paths are searched in slot order, at most botPathsPerTick per tick.
+// The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
 #include "sim/Systems.h"
 
 #include "mealkit/core/DetMath.h"
@@ -16,33 +18,29 @@
 namespace fusetag {
 namespace {
 
-f32 flatDistance2(const Vec3& a, const Vec3& b) {
-    const f32 dx = a.x - b.x, dz = a.z - b.z;
-    return dx * dx + dz * dz;
-}
-
 Vec3 feetOf(const Pawn& p) { return {p.position.x, p.position.y - p.mover.halfHeight, p.position.z}; }
 
 Vec3 clampToArena(const World& world, Vec3 p) {
     return {std::clamp(p.x, world.arenaMin.x, world.arenaMax.x), p.y, std::clamp(p.z, world.arenaMin.z, world.arenaMax.z)};
 }
 
-// The nearest runner the it bot may tag (not out, not immune from it)
-u32 nearestRunner(const World& world, u32 self, const Pawn& pawn) {
+// The nearest slot matching `want` (slot order on ties), with its squared distance
+template <class Want>
+u32 nearest(const World& world, u32 self, const Pawn& pawn, f32& bestD2, Want want) {
     const WorldState& s = world.state;
     u32 best = kNoSlot;
-    f32 bestD2 = 0.0f;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
-        const PlayerSlot& p = s.slots[slot];
-        if (slot == self || !aliveInRound(p) || (unseen(s, slot) && s.slots[self].scope.ready(s.tick)) ||
-            (p.immuneFrom == self && !p.immune.ready(s.tick)))
-            continue;
+        if (slot == self || !want(s.slots[slot], slot)) continue;
         const Pawn* other = playerPawn(s, slot);
         if (!other) continue;
         const f32 d2 = flatDistance2(other->position, pawn.position);
         if (best == kNoSlot || d2 < bestD2) best = slot, bestD2 = d2;
     }
     return best;
+}
+
+u32 nearestTagger(const World& world, u32 self, const Pawn& pawn, f32& d2) {
+    return nearest(world, self, pawn, d2, [](const PlayerSlot& p, u32) { return isTagger(p); });
 }
 
 // Of botFleeSamples random spots botFleeDistance away (on the nav grid, inside the arena), the one farthest from the hunter
@@ -70,111 +68,73 @@ Vec3 wanderSpot(World& world, const Pawn& pawn) {
     return clampToArena(world, feetOf(pawn) + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * dist);
 }
 
-// Center (at floor height) of the nearest hide spot within botHideRadius that no other runner is using; false if none
-bool nearestHideSpot(const World& world, u32 self, const Pawn& pawn, Vec3& out) {
-    const WorldState& s = world.state;
-    f32 best = world.tuning.botHideRadius * world.tuning.botHideRadius;
-    bool found = false;
-    for (u32 i = 0; i < world.hideSpots.size(); ++i) {
-        bool taken = false;
-        for (u32 slot = 0; slot < s.playerCount; ++slot) taken |= slot != self && s.slots[slot].hideSpot == i && aliveInRound(s.slots[slot]);
-        if (taken) continue;
-        const World::HideArea& a = world.hideSpots[i];
-        const Vec3 c{(a.min.x + a.max.x) * 0.5f, a.min.y, (a.min.z + a.max.z) * 0.5f};
-        const f32 d2 = flatDistance2(c, pawn.position);
-        if (d2 < best) best = d2, out = c, found = true;
-    }
-    return found;
-}
-
-// Simple item rules: each item has one situation it's good for
-bool wantsItem(const World& world, u32 self, const Pawn& pawn) {
-    const WorldState& s = world.state;
-    const Tuning& t = world.tuning;
-    const PlayerSlot& p = s.slots[self];
-    if (p.item == kNoItem || p.item >= world.items.size()) return false;
-    const Pawn* hunter = s.itSlot != kNoSlot && s.itSlot != self ? playerPawn(s, s.itSlot) : nullptr;
-    const f32 hunterD2 = hunter ? flatDistance2(hunter->position, pawn.position) : 1e9f; // const-ok: far away
-    const Pawn* prey = p.it && p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
-    const f32 preyD2 = prey ? flatDistance2(prey->position, pawn.position) : 1e9f; // const-ok: far away
-    const f32 close2 = t.botSprintRange * t.botSprintRange;
-    switch (world.items[p.item].effect) {
-    case ItemEffect::Sprint: return hunterD2 < close2 || preyD2 < close2 * 2.0f;
-    case ItemEffect::Snare: return hunterD2 < close2;
-    case ItemEffect::Vanish: return !p.it && hunterD2 < t.botFleeRadius * t.botFleeRadius * 0.5f;
-    case ItemEffect::Scope: return p.it && !prey;
-    case ItemEffect::Coolant: return p.it && fuseFraction(world, self) < 0.4f; // const-ok: under 40% fuse
-    case ItemEffect::BigShove: return hunterD2 < t.botShoveRange * t.botShoveRange * 2.0f;
-    }
-    return false;
-}
-
 void think(World& world, u32 self, const Pawn& pawn) {
     const Tuning& t = world.tuning;
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     p.botThink.start(s.tick, t.botThink.value + s.rng.below(t.botThink.value / 2 + 1));
-    p.botSprint = false;
-    p.botHiding = false;
     p.botTarget = kNoSlot;
-    if (p.it) {
-        p.botTarget = nearestRunner(world, self, pawn);
+    if (isTagger(p)) {
+        f32 downD2 = 0.0f, upD2 = 0.0f;
+        const u32 downed = nearest(world, self, pawn, downD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health == Health::Downed; });
+        const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32) {
+            return isSurvivor(o) && o.health != Health::Downed && !(o.immuneFrom == self && !o.immune.ready(s.tick));
+        });
+        // Grab the downed when it's at least as close as anyone standing (or nobody is)
+        p.botTarget = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2) ? downed : standing;
         const Pawn* prey = p.botTarget == kNoSlot ? nullptr : playerPawn(s, p.botTarget);
-        if (prey) p.botSearchSpot = kNoSlot;
-        // Nobody in sight: check hide spots one by one, standing at each long enough to find someone there
-        if (!prey && !world.hideSpots.empty()) {
-            if (p.botSearchSpot == kNoSlot || p.botSearchTicks > t.searchTime.value + world.tickRate / 2) {
-                p.botSearchSpot = s.rng.below(static_cast<u32>(world.hideSpots.size()));
-                p.botSearchTicks = 0;
-            }
-            const World::HideArea& a = world.hideSpots[p.botSearchSpot];
-            p.botGoal = {(a.min.x + a.max.x) * 0.5f, a.min.y, (a.min.z + a.max.z) * 0.5f};
-        } else {
-            p.botGoal = prey ? feetOf(*prey) : wanderSpot(world, pawn);
-        }
-        p.botSprint = prey && flatDistance2(prey->position, pawn.position) < t.botSprintRange * t.botSprintRange;
+        p.botGoal = prey ? feetOf(*prey) : wanderSpot(world, pawn);
+    } else if (p.health == Health::Downed) {
+        f32 d2 = 0.0f;
+        const u32 hunter = nearestTagger(world, self, pawn, d2);
+        p.botGoal = hunter != kNoSlot ? fleeSpot(world, pawn, pawnAt(s, hunter)) : feetOf(pawn);
     } else {
-        const Pawn* hunter = s.itSlot == kNoSlot ? nullptr : playerPawn(s, s.itSlot);
-        const f32 d2 = hunter ? flatDistance2(hunter->position, pawn.position) : 0.0f;
-        if (hunter && d2 < t.botFleeRadius * t.botFleeRadius && !p.hidden) {
-            p.botGoal = fleeSpot(world, pawn, hunter->position);
-            p.botSprint = d2 < t.botSprintRange * t.botSprintRange;
-            p.botShove = d2 < t.botShoveRange * t.botShoveRange && p.shove.ready(s.tick);
-        } else if (p.hidden || p.hideSpot != kNoSlot) {
-            p.botGoal = {pawn.position.x, pawn.position.y - pawn.mover.halfHeight, pawn.position.z}; // stay put
-            p.botHiding = true;
-        } else if ((!hunter || d2 >= t.botHideFrom * t.botHideFrom) && nearestHideSpot(world, self, pawn, p.botGoal)) {
-            p.botHiding = true;
+        f32 d2 = 0.0f, hurtD2 = 0.0f;
+        const u32 hunter = nearestTagger(world, self, pawn, d2);
+        const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy; });
+        if (hunter != kNoSlot && d2 < t.botFleeRadius * t.botFleeRadius) {
+            p.botGoal = fleeSpot(world, pawn, pawnAt(s, hunter));
+        } else if (hurt != kNoSlot && hurtD2 < t.botHealRadius * t.botHealRadius) {
+            p.botTarget = hurt;
+            p.botGoal = feetOf(*playerPawn(s, hurt));
         } else {
             p.botGoal = wanderSpot(world, pawn);
         }
     }
     p.botRepath = true;
-    p.botUseItem = wantsItem(world, self, pawn);
 }
 
 } // namespace
 
-mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32& pathBudget, bool& sprint) {
+mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32& pathBudget) {
     const Tuning& t = world.tuning;
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     const Vec3 feet = feetOf(pawn);
     if (p.botThink.ready(s.tick)) think(world, self, pawn);
-    // The it bot searching a hide spot: stands next to it until searchTime has passed
-    if (p.it && p.botSearchSpot != kNoSlot) {
-        const f32 r = t.searchRadius * 0.7f; // const-ok: well inside the search radius
-        if (flatDistance2(p.botGoal, pawn.position) < r * r) {
-            ++p.botSearchTicks;
-            sprint = false;
+    p.botButtons = 0;
+
+    // A target in reach: act on it instead of walking (taggers keep closing in while they swing)
+    const Pawn* target = p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
+    const PlayerSlot* other = target ? &s.slots[p.botTarget] : nullptr;
+    if (target) {
+        const Vec3 to{target->position.x - pawn.position.x, 0.0f, target->position.z - pawn.position.z};
+        const f32 d2 = mealkit::lengthSq(to);
+        if (d2 > 0.0001f) p.aim = to / std::sqrt(d2); // const-ok: zero length
+        if (isTagger(p) && other->health == Health::Downed && d2 < t.swapRange * t.swapRange * 0.8f) { // const-ok: well inside reach
+            p.botButtons |= kButtonInteract;
+            mealkit::sim::MoveIntent follow; // keeps up with a crawler; standing on top of the ghost body is fine
+            if (d2 > t.pawnRadius * t.pawnRadius) follow.wish = p.aim;
+            return follow;
+        }
+        const f32 reach = t.attackRange * t.botAttackReach;
+        if (isTagger(p) && other->health != Health::Downed && d2 < reach * reach) p.botButtons |= kButtonAttack;
+        if (isSurvivor(p) && p.health != Health::Downed && other->health != Health::Healthy && d2 < t.healRange * t.healRange * 0.8f) { // const-ok: well inside reach
+            p.botButtons |= kButtonInteract;
             return {};
         }
     }
-    // A hiding bot that reached its spot stands still (moving would show it); it keeps thinking so it runs when found
-    if (p.botHiding && p.hideSpot != kNoSlot) {
-        sprint = false;
-        return {};
-    }
+
     if (p.botRepath && pathBudget > 0) {
         --pathBudget;
         p.botRepath = false;
@@ -189,11 +149,10 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         p.botPathNext = 0;
     }
 
-    // It and close to the target: straight at them. Else the next waypoint (reached within half a meter)
+    // Close to the target: straight at them. Else the next waypoint (reached within half a meter)
     Vec3 goal = feet;
-    const Pawn* prey = p.it && p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
-    if (prey && flatDistance2(prey->position, pawn.position) < t.botChaseDirect * t.botChaseDirect) {
-        goal = prey->position;
+    if (target && flatDistance2(target->position, pawn.position) < t.botChaseDirect * t.botChaseDirect) {
+        goal = target->position;
     } else {
         constexpr f32 kReach2 = 0.25f; // const-ok: waypoint reach distance squared
         while (p.botPathNext < p.botPathCount) {
@@ -208,7 +167,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     if (t.navDebug) {
         Vec3 from = feet;
         for (u32 k = p.botPathNext; k < p.botPathCount; ++k) {
-            mealkit::debug::line(from, p.botPath[k], p.it ? mealkit::debug::kRed : mealkit::debug::kGreen);
+            mealkit::debug::line(from, p.botPath[k], isTagger(p) ? mealkit::debug::kRed : mealkit::debug::kGreen);
             from = p.botPath[k];
         }
     }
@@ -216,9 +175,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     const Vec3 to{goal.x - pawn.position.x, 0.0f, goal.z - pawn.position.z};
     const f32 len2 = mealkit::lengthSq(to);
     if (len2 > 0.01f) move.wish = to / std::sqrt(len2); // const-ok: stop distance squared
-    // A waypoint well above the feet (a step or ramp the capsule can't walk up) asks for a jump
-    if (p.botPathNext < p.botPathCount && p.botPath[p.botPathNext].y - feet.y > t.move.stepUp) move.jump = true;
-    sprint = p.botSprint;
+    if (!target && mealkit::lengthSq(move.wish) > 0.0f) p.aim = move.wish; // look where it walks
     return move;
 }
 
