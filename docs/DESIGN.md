@@ -100,7 +100,8 @@ On the swap tick:
 - **Gathering**: hold E at a source for 4 s to get one. Stopping keeps that source's gather progress.
 - **Stock**: each source holds 3 at once; each one taken comes back 45 s later. Players needing the same herb compete.
 - Herbs you don't need can't be gathered; you need one of each.
-- **Dropped herbs**: only survivors who need that herb can pick them up. Not picked up within 60 s → back to its source's stock. No trading between survivors.
+- Gathering progress belongs to the source, so two survivors gathering at one source add up. Gatherers stand still while holding E (`gatherRange`, 1.6 m).
+- **Dropped herbs**: only survivors who need that herb can pick them up (by walking over them, `pickupRange`). Not picked up within 60 s → back to its source's stock. No trading between survivors.
 
 ### Cauldrons
 
@@ -108,10 +109,10 @@ On the swap tick:
 - Only a survivor holding all three herbs can stir. Stirring **alone for 14 s** escapes.
 - **Progress is personal**: it stays when you let go and carries over to any cauldron (reset only by a role swap).
 - While stirring, the cauldron shows a light pillar and bubbling sound: the position is given away.
-- **Timing check**: every 3–5 s a needle sweeps the ring around the crosshair; press Space in the success zone.
+- **Timing check**: every 3–5 s a needle sweeps the ring around the crosshair (`skillNeedle`, 1.2 s); press Space in the success zone (`skillZone`, 0.2 s, never in the first third). Pressing early or not at all fails.
   - Fail: explosion sound heard map-wide + progress paused for 3 s.
 - **Interference**: another survivor or a tagger can body-push the stirrer away, or **kick** the cauldron (hold E 1 s) → forced stop + the stirrer loses 15% progress. A kicked cauldron can't be used for 5 s.
-- A tagger hitting the stirrer stops them (progress kept).
+- A tagger hitting the stirrer stops them (progress kept). The stirrer stands still while holding E (`cauldronRange`, 1.8 m); a kicker may move.
 
 ### Statues (after escaping)
 
@@ -254,6 +255,9 @@ Built on the nav grid like the coop sample's chasers:
 | `droppedHerbLife` | 60 | Dropped herb returns to its source |
 | `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 3–5 / 3 | Cauldron |
 | `kickPenalty` / `kickLockout` | 0.15 / 5 | Kicking |
+| `gatherRange` / `pickupRange` / `cauldronRange` | 1.6 / 1.0 / 1.8 | Reach (m) |
+| `skillNeedle` / `skillZone` | 1.2 / 0.2 | Timing check needle sweep and success zone (s) |
+| `statueMass` | 30 | Statue weight (kg; characters are 80) |
 | `statueChoiceTime` | 5 | Statue look choice |
 | `cabinetEnter` / `cabinetOpen` | 1 / 2 | Cabinet |
 | `exhaustTime` | 40 | Exhaustion |

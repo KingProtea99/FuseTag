@@ -1,5 +1,5 @@
 # Graybox match, rules v2. Solo player (bot AI via --bot input) + 7 bot seats: countdown, two starting taggers, hits, downs and
-# swaps happen, and with nobody escaping yet (herbs and cauldrons come in M2) the match ends when matchTime (12 min) runs out.
+# swaps happen, survivors gather herbs and three escape at the cauldrons, and the match ends when matchTime (12 min) runs out.
 # Update with FuseTag_headless --test <file> --update-expected after rule changes, and check the values still say this.
 seed 7
 tick 0 flow.phase == Countdown
@@ -10,11 +10,11 @@ tick 3.1s flow.phase == Playing
 tick 3.1s matchEnd == 21690
 tick 3.1s slots[2].role == Tagger
 tick 3.1s slots[3].role == Tagger
-tick 60s hits == 9
+tick 60s hits == 11
 tick 60s swaps == 4
 tick 723s flow.phase == RoundEnd
-tick 723s escapedCount == 0
-tick 723s hits == 151
-tick 723s downs == 66
-tick 723s swaps == 66
-tick 723s heals == 200
+tick 723s escapedCount == 3
+tick 723s hits == 136
+tick 723s downs == 62
+tick 723s swaps == 62
+tick 723s heals == 102

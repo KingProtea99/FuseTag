@@ -51,6 +51,14 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
         if (s.slots[slot].action == Action::Heal && s.slots[slot].actionTarget == survivor) cancelAction(world, slot);
 
     const Vec3 at = (pawnAt(s, tagger) + pawnAt(s, survivor)) * 0.5f;
+    // Herbs drop where the grabbed survivor lay; both cauldron progresses start over
+    dropHerbs(world, survivor);
+    for (PlayerSlot* p : {&from, &to}) {
+        p->herbs = 0;
+        p->stir = 0;
+        p->stirPause = {};
+        p->skillStart = 0;
+    }
     // The grabbed survivor stands up as the new tagger
     to.role = Role::Tagger;
     to.health = Health::Healthy;

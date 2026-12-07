@@ -23,7 +23,8 @@
 
 // Deterministic simulation of asymmetric tag, rules v2 (physics: Jolt; docs/DESIGN.md, docs/RULES_V2.md).
 // Two taggers hunt six survivors. A tagger's hits make a survivor vulnerable, then downed; grabbing a downed survivor swaps
-// the two players' roles. Survivors win by escaping (herbs → cauldron, M2); the match ends after matchTime.
+// the two players' roles. Survivors gather their form's three herbs and stir a cauldron alone to escape (and become a movable
+// statue); the match ends when no survivors are left or after matchTime.
 // Empty seats are bots: their slots are driven by sim/Bots.cpp, so every peer runs the same bots.
 // sim/ folder rules (checked by SimCheck at build time): no CRT trig, real time, rand, renderer/platform headers, or mutable global state.
 // State is declared with MEALKIT_FIELD: the hash (desync detection), snapshots (rewind/shadow simulation), and the editor [State] panel use it as is.
@@ -41,14 +42,18 @@ using mealkit::sim::TickTimer;
 // Buttons held this tick (walk is a toggle on the view side; the input carries its current state)
 inline constexpr u8 kButtonWalk = 1;
 inline constexpr u8 kButtonCrouch = 2;
-inline constexpr u8 kButtonInteract = 4; // hold: heal, grab (later: gather, stir, windows, cabinets, barriers, kick)
+inline constexpr u8 kButtonInteract = 4; // hold: grab, heal, gather, stir, kick (later: windows, cabinets, barriers)
 inline constexpr u8 kButtonAttack = 8;   // tagger basic attack; held = lunge
 inline constexpr u8 kButtonAbility = 16; // tagger set ability (M4)
-inline constexpr u8 kButtonSkill = 32;   // timing check, Dead Hard (M2, M4)
+inline constexpr u8 kButtonSkill = 32;   // timing check (a press), Dead Hard (M4)
 inline constexpr u8 kButtonAuto = 0x80;  // the bot AI drives this player (--bot, headless tests); part of the input, so deterministic
 
 inline constexpr u32 kNoSlot = 0xFFFFFFFFu;
 inline constexpr u32 kBotPathPoints = 12; // waypoints kept per bot (a longer path is searched again later)
+inline constexpr u32 kMaxStock = 8;       // herbs a source can hold at once (refill timers per missing one)
+inline constexpr u32 kStatueChoices = 3;  // statue looks offered on escape
+inline constexpr u32 kMaxSources = 16;    // HerbSource objects a scene may have (more are skipped)
+inline constexpr u32 kMaxCauldrons = 8;   // Cauldron objects a scene may have
 
 // Player input sent over the network (8 bytes). The client turns the camera-relative stick into a quantized world direction,
 // and sends where the camera looks (flat) as the aim.
@@ -64,8 +69,39 @@ static_assert(sizeof(GameInput) == mealkit::session::kInputBytes);
 
 MEALKIT_ENUM(Role, u8, Survivor, Tagger, Escaped);
 MEALKIT_ENUM(Health, u8, Healthy, Vulnerable, Downed);
-// A hold interaction in progress (interact held). Healers stand still; a grabbing tagger may move
-MEALKIT_ENUM(Action, u8, None, Heal, Grab);
+// A hold interaction in progress (interact held). Healers, gatherers and stirrers stand still; a grabbing or kicking player may move
+// (leaving the range cancels)
+MEALKIT_ENUM(Action, u8, None, Heal, Grab, Gather, Stir, Kick);
+
+// What a bot is doing (sim/Bots.cpp): botTarget is a player slot (Chase, Grab, Heal), a source (Gather), a cauldron (Stir)
+// (Stir, Kick) or a dropped herb's pool slot (Pickup)
+MEALKIT_ENUM(BotTask, u8, Wander, Flee, Chase, Grab, Heal, Gather, Stir, Pickup, Kick);
+
+// A herb source from the scene (HerbSource object). Gather progress belongs to the source and stays when the gatherer stops
+MEALKIT_STRUCT(HerbSpot) {
+    MEALKIT_FIELD(Vec3, position, {}, "위치");
+    MEALKIT_FIELD(u32, herb, 0, "약초 (herbs.table 행 번호)");
+    MEALKIT_FIELD(u32, maxStock, 3, "최대 재고");
+    MEALKIT_FIELD(u32, stock, 3, "재고");
+    MEALKIT_FIELD(u32, respawn, 0, "하나가 다시 생기는 시간 (틱)");
+    MEALKIT_FIELD(u32, progress, 0, "채집 진행 (틱)");
+    MEALKIT_ARRAY(u32, kMaxStock, refillAt, "빠진 재고가 돌아오는 틱 (0이면 없음)");
+};
+
+// A herb on the floor (dropped by a survivor who was grabbed). Only survivors who need it pick it up; it goes back to its source later
+MEALKIT_STRUCT(DroppedHerb) {
+    MEALKIT_FIELD(Vec3, position, {}, "위치 (바닥)");
+    MEALKIT_FIELD(u32, herb, 0, "약초 (herbs.table 행 번호)");
+    MEALKIT_FIELD(u32, source, kNoSlot, "돌아갈 수급처 (herbSpots 칸)");
+    MEALKIT_FIELD(TickTimer, expires, {}, "수급처로 돌아가는 때");
+};
+
+// A cauldron from the scene (Cauldron object): one user at a time, locked for a while after a kick
+MEALKIT_STRUCT(CauldronSpot) {
+    MEALKIT_FIELD(Vec3, position, {}, "위치");
+    MEALKIT_FIELD(u32, user, kNoSlot, "젓는 사람");
+    MEALKIT_FIELD(TickTimer, lockout, {}, "걷어차여서 못 쓰는 동안");
+};
 
 // A character in the world. A downed survivor's body is a ghost: no physics body, so nobody is blocked by it (sim/Players.cpp).
 MEALKIT_STRUCT(Pawn) {
@@ -108,6 +144,17 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_ROUND_FIELD(Action, action, Action::None, "하는 중인 상호작용");
     MEALKIT_ROUND_FIELD(u32, actionTarget, kNoSlot, "상호작용 대상 슬롯");
     MEALKIT_ROUND_FIELD(u32, actionTicks, 0, "상호작용을 이어 온 틱");
+    // Herbs and the cauldron (survivors; a role swap clears them)
+    MEALKIT_ROUND_FIELD(u8, herbs, 0, "가진 약초 (비트: herbs.table 행 번호)");
+    MEALKIT_ROUND_FIELD(u32, stir, 0, "가마솥 개인 진행 (틱, stirTime이면 탈출)");
+    MEALKIT_ROUND_FIELD(TickTimer, stirPause, {}, "타이밍 실패로 진행이 멈춘 동안");
+    MEALKIT_ROUND_FIELD(TickTimer, skillNext, {}, "다음 타이밍 입력이 시작되는 때 (젓는 동안)");
+    MEALKIT_ROUND_FIELD(u32, skillStart, 0, "바늘이 돌기 시작한 틱 + 1 (0이면 없음)");
+    MEALKIT_ROUND_FIELD(u32, skillZone, 0, "성공 구역 시작 (바늘 시작부터 틱)");
+    // Statue (escaped)
+    MEALKIT_ROUND_FIELD(u32, statueLook, kNoSlot, "고른 조형물 (statues.table 행 번호, 고르는 중이면 없음)");
+    MEALKIT_ARRAY(u32, kStatueChoices, statueChoices, "제시된 조형물 (statues.table 행 번호)");
+    MEALKIT_ROUND_FIELD(TickTimer, statueDeadline, {}, "조형물 고르기 마감 (지나면 첫 번째)");
     // Results
     MEALKIT_ROUND_FIELD(u32, escapeOrder, 0, "탈출 순서 (1부터, 0이면 탈출 못 함)");
     MEALKIT_ROUND_FIELD(u32, escapeTick, 0, "탈출한 틱");
@@ -115,12 +162,16 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_FIELD(u32, hits, 0, "이번 매치 공격 적중");
     MEALKIT_FIELD(u32, downs, 0, "이번 매치 기절시킨 수");
     MEALKIT_FIELD(u32, swaps, 0, "이번 매치 교체한 수 (술래로서)");
+    MEALKIT_FIELD(u32, gathered, 0, "이번 매치 채집한 약초");
     // Bot brain (bots and players with kButtonAuto)
     MEALKIT_ROUND_FIELD(u8, botButtons, 0, "봇이 누르는 버튼");
     MEALKIT_ROUND_FIELD(TickTimer, botThink, {}, "봇 다음 판단");
     MEALKIT_ROUND_FIELD(bool, botRepath, false, "봇 길찾기 대기");
     MEALKIT_FIELD(Vec3, botGoal, {}, "봇 목표 지점");
-    MEALKIT_ROUND_FIELD(u32, botTarget, kNoSlot, "봇의 대상 (쫓기, 치료, 교체)");
+    MEALKIT_ROUND_FIELD(BotTask, botTask, BotTask::Wander, "봇이 하는 일");
+    MEALKIT_ROUND_FIELD(u32, botSkillFor, 0, "봇이 판단한 바늘 (skillStart; 같으면 이미 정함)");
+    MEALKIT_ROUND_FIELD(bool, botSkillMiss, false, "봇이 이번 바늘을 틀림 (일찍 누름)");
+    MEALKIT_ROUND_FIELD(u32, botTarget, kNoSlot, "봇의 대상 (일에 따라 슬롯, 수급처, 가마솥, 떨어진 약초)");
     MEALKIT_ARRAY(Vec3, kBotPathPoints, botPath, "봇 경로 지점");
     MEALKIT_ROUND_FIELD(u32, botPathCount, 0, "봇 경로 지점 수");
     MEALKIT_ROUND_FIELD(u32, botPathNext, 0, "봇 다음 경로 지점");
@@ -131,8 +182,12 @@ MEALKIT_STRUCT(PlayerSlot) {
 //   Attack: a swing starts (player = tagger). Miss: it ended without a hit. Hit: player = tagger, other = survivor, value = new Health.
 //   Downed: player = survivor, other = tagger. Recovered: value = new Health. Heal*/Grab*: player = actor, other = target.
 //   Swap: player = old tagger (now survivor), other = new tagger. NewTagger: a starting tagger.
+//   Herb events: value = herb row. CauldronFail: heard map-wide (position = the cauldron). Kicked: player = kicker, other = stirrer.
+//   SkillCheck: a needle starts (value = success zone start, seconds). Escaped: value = escape order. StatueChosen: value = statues row.
 MEALKIT_ENUM(EventKind, u8, Spawn, Land, Fall, Countdown, MatchStart, MatchEnd, Impact, HoldEnd, NewTagger, Attack, Miss, Hit,
-             Downed, Recovered, HealStart, HealEnd, GrabStart, GrabCancel, Swap, EndgameStart);
+             Downed, Recovered, HealStart, HealEnd, GrabStart, GrabCancel, Swap, EndgameStart, GatherStart, GatherStop,
+             HerbGathered, StockBack, HerbDropped, HerbPickup, HerbReturned, StirStart, StirStop, SkillCheck, SkillHit,
+             CauldronFail, KickStart, KickStop, Kicked, Escaped, StatueChosen);
 inline constexpr u8 kNoPlayer = 0xFF;
 
 MEALKIT_STRUCT(GameEvent) {
@@ -172,8 +227,23 @@ MEALKIT_STRUCT(WorldState) {
     MEALKIT_FIELD(u32, downs, 0, "이번 매치 기절 수");
     MEALKIT_FIELD(u32, swaps, 0, "이번 매치 역할 교체 수");
     MEALKIT_FIELD(u32, heals, 0, "이번 매치 치료 시작 수");
+    MEALKIT_FIELD(u32, kicks, 0, "이번 매치 걷어차기 수");
+    MEALKIT_FIELD(u32, skillFails, 0, "이번 매치 타이밍 실패 수");
+    MEALKIT_ARRAY(HerbSpot, kMaxSources, herbSpots, "약초 수급처 (씬 순서)");
+    MEALKIT_FIELD(u32, herbSpotCount, 0, "약초 수급처 수");
+    MEALKIT_ARRAY(CauldronSpot, kMaxCauldrons, cauldrons, "가마솥 (씬 순서)");
+    MEALKIT_FIELD(u32, cauldronCount, 0, "가마솥 수");
+    MEALKIT_FIELD(mealkit::sim::Pool<DroppedHerb>, dropped, {}, "떨어진 약초");
     MEALKIT_FIELD(mealkit::Pcg32, rng, {}, "난수 (시작 술래, 봇)");
     MEALKIT_FIELD(mealkit::systems::ComponentStore, parts, {}, "조합한 부품 (game.compose)");
+};
+
+// Definition tables read at match start (app/Headless.cpp startWorld; content hash)
+struct GameTables {
+    mealkit::sim::Table<CharacterSet> sets;  // tables/sets.table (herb refs resolved)
+    mealkit::sim::Table<HerbKind> herbs;     // tables/herbs.table
+    mealkit::sim::Table<StatueLook> statues; // tables/statues.table
+    mealkit::sim::Table<FlowRow> flow;       // tables/flow.table
 };
 
 // The whole simulation. sim/ system functions (Systems.h) take only this (World&).
@@ -184,9 +254,8 @@ struct World {
 
     // humans = people in the match (input senders); bots fill up to tuning.botFill. loadouts[p] = player p's choice (missing: first set).
     // physicsThreads = 0 matches the core count
-    void reset(u64 seed, u32 humans, const Tuning& tuning, const mealkit::sim::Table<CharacterSet>& sets,
-               const std::vector<Loadout>& loadouts, const mealkit::systems::Composition& composition,
-               const mealkit::sim::Table<FlowRow>& flowRows, const mealkit::scene::Scene& scene, mealkit::asset::ModelCache& models,
+    void reset(u64 seed, u32 humans, const Tuning& tuning, const GameTables& tables, const std::vector<Loadout>& loadouts,
+               const mealkit::systems::Composition& composition, const mealkit::scene::Scene& scene, mealkit::asset::ModelCache& models,
                u32 tickRate, u32 physicsThreads = 0);
     // Changes tuning mid-match (editor solo play only)
     void setTuning(const Tuning& value);
@@ -201,7 +270,7 @@ struct World {
     Vec3 arenaMin, arenaMax;   // MatchArea
     Tuning tuning;
     matchflow::MatchRules rules;           // from tuning (sim/Match.cpp matchRules)
-    mealkit::sim::Table<CharacterSet> sets; // tables/sets.table (content hash)
+    GameTables tables;                      // definition tables (content hash)
     mealkit::systems::Runner systems; // runs game.compose and flow.table on state.parts (not state: same on every peer)
     u32 zoneCount = 0;                // RuleZone objects in scene order: state.parts slots of kind RuleZone
     mealkit::sim::NavGrid nav;         // baked from the static scene at reset, same on every peer (not state)
@@ -225,6 +294,8 @@ bool botDriven(const World& world, u32 slot);              // a bot seat, or a p
 u8 heldButtons(const World& world, u32 slot);              // this tick's buttons (the bot's own for bot-driven slots)
 u32 survivorsLeft(const WorldState& state);                // connected survivors who haven't escaped
 f32 recoverFraction(const World& world, u32 slot);         // 0..1 of the current recovery done (0 when healthy)
-f32 actionFraction(const World& world, u32 slot);          // 0..1 of a grab in progress (heal: recovery of the target)
+f32 actionFraction(const World& world, u32 slot);          // 0..1 of a hold in progress (heal: the target's recovery, stir: my progress)
+u8 neededHerbs(const World& world, u32 slot);              // bits of the herbs the slot's survivor form needs
+bool hasAllHerbs(const World& world, u32 slot);
 
 } // namespace fusetag

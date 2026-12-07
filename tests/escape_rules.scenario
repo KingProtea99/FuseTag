@@ -1,0 +1,23 @@
+# Escapes on the one-cauldron graybox. Slot 4 stirs to stirTime (14 s) and escapes on tick 7607: role Escaped, escape order 1,
+# three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets the first one, and it stays put until then.
+# A statue can't be hit: the bot taggers ignore it, and hits stop counting it. Three survivors escape in the 12-minute match;
+# the match ends on time with escapedCount 3 and escaped players scored by escape order.
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+scene scenes/tests/one_cauldron.scene
+tick 7606 slots[4].role == Survivor
+tick 7607 slots[4].role == Escaped
+tick 7608 slots[4].escapeOrder == 1
+tick 7608 slots[4].escapeTick == 7607
+tick 7608 escapedCount == 1
+tick 7608 slots[4].statueLook == 4294967295
+tick 7608 slots[4].statueChoices[0] == 4
+tick 7608 slots[4].statueDeadline.readyTick == 7757
+tick 7608 slots[4].hold.readyTick == 7757
+tick 7608 cauldrons[0].user == 4294967295
+tick 7756 slots[4].statueLook == 4294967295
+tick 7757 slots[4].statueLook == 4
+tick 723s escapedCount == 3
+tick 723s flow.phase == RoundEnd
+tick 723s slots[4].score == 8
+tick 723s slots[0].score == 0

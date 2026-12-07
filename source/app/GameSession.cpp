@@ -118,7 +118,18 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         return;
     }
 
-    if (!m_flow.blocksInput()) { // during pause/chat/results: the character stands still and the camera stays
+    // Statue choice after escaping: the cursor is free to click a look (buttons statue.0..2 → a confirmed command)
+    const WorldState& now = sim().world().state;
+    const u32 me = session.localPlayer();
+    const bool choosing = me < now.playerCount && now.slots[me].role == Role::Escaped && now.slots[me].statueLook == kNoSlot &&
+                          now.flow.phase == MatchPhase::Playing;
+    for (const ui::Action& a : ctx.ui.actions()) {
+        if (!choosing || a.name.rfind("statue.", 0) != 0 || a.name.size() != 8) continue; // const-ok: "statue.N"
+        StatueChoice c;
+        c.choice = static_cast<u32>(a.name[7] - '0'); // const-ok: the digit after "statue."
+        sim::sendCommand(session, c);
+    }
+    if (!m_flow.blocksInput() && !choosing) { // during pause/chat/results/statue choice: the camera stays
         m_camera.control(ctx.window, ctx.actions, look.camera);
         m_input.poll(ctx.actions);
         if (ctx.actions.pressed("menu.settings")) ctx.settings.open(); // standard settings screen
@@ -219,7 +230,8 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
     drawScene(m_scene, ctx.models, frame.cameraPos, m_viewTime, out);
     if (sim().started()) {
         const WorldState& shown = m_frozen ? m_frozenCurrent : sim().world().state;
-        drawWorld(shown, m_pawnAt, m_pawnHas, ctx.session.localPlayer(), look, m_juice, m_chars, m_viewTime, ctx.models, out);
+        drawPickups(sim().world(), shown, look, m_viewTime, ctx.models, out);
+        drawWorld(sim().world(), shown, m_pawnAt, m_pawnHas, ctx.session.localPlayer(), look, m_juice, m_chars, m_viewTime, ctx.models, out);
         for (const auto& [row, at] : m_chars.events) ctx.feedback.play(row, at); // footsteps from the animation table
     }
 }
@@ -233,8 +245,9 @@ void GameSession::debugUi(game::GameContext& ctx) {
     ImGui::SetNextWindowPos(ImVec2(ctx.viewport.x + 10.0f, ctx.viewport.y + 200.0f), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("FuseTag", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         const u32 left = s.matchEnd > s.tick ? (s.matchEnd - s.tick) / world.tickRate : 0u;
-        ImGui::Text("tick %u | phase %u | left %us%s | hits %u downs %u swaps %u heals %u", s.tick, static_cast<u32>(s.flow.phase), left,
-                    s.endgame ? " (endgame)" : "", s.hits, s.downs, s.swaps, s.heals);
+        ImGui::Text("tick %u | phase %u | left %us%s | hits %u downs %u swaps %u heals %u | escaped %u kicks %u fails %u", s.tick,
+                    static_cast<u32>(s.flow.phase), left, s.endgame ? " (endgame)" : "", s.hits, s.downs, s.swaps, s.heals, s.escapedCount,
+                    s.kicks, s.skillFails);
         auto cheat = [&](CheatKind kind, u32 slot) {
             DebugCheat d;
             d.kind = kind;
@@ -247,9 +260,10 @@ void GameSession::debugUi(game::GameContext& ctx) {
             const PlayerSlot& p = s.slots[i];
             ImGui::PushID(static_cast<int>(i));
             const Pawn* pawn = playerPawn(s, i);
-            ImGui::Text("%u%s %s %s rec %4.1fs set %u hits %u swaps %u", i + 1, p.bot ? " bot" : "    ", kRole[static_cast<u32>(p.role) % 3],
-                        p.role == Role::Survivor ? kHealth[static_cast<u32>(p.health) % 3] : "       ",
-                        static_cast<f32>(p.recover) / static_cast<f32>(world.tickRate), p.setId, p.hits, p.swaps);
+            ImGui::Text("%u%s %s %s rec %4.1fs set %u herbs %02x stir %4.1fs hits %u swaps %u", i + 1, p.bot ? " bot" : "    ",
+                        kRole[static_cast<u32>(p.role) % 3], p.role == Role::Survivor ? kHealth[static_cast<u32>(p.health) % 3] : "       ",
+                        static_cast<f32>(p.recover) / static_cast<f32>(world.tickRate), p.setId, p.herbs,
+                        static_cast<f32>(p.stir) / static_cast<f32>(world.tickRate), p.hits, p.swaps);
             ImGui::SameLine();
             if (ImGui::SmallButton("tagger")) cheat(CheatKind::MakeTagger, i);
             ImGui::SameLine();
@@ -258,6 +272,10 @@ void GameSession::debugUi(game::GameContext& ctx) {
             if (ImGui::SmallButton("down")) cheat(CheatKind::Down, i);
             ImGui::SameLine();
             if (ImGui::SmallButton("heal")) cheat(CheatKind::Recover, i);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("herbs")) cheat(CheatKind::GiveHerbs, i);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("escape")) cheat(CheatKind::Escape, i);
             if (pawn && p.bot && p.botPathCount > 0) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("-> %.0f %.0f", p.botGoal.x, p.botGoal.z);

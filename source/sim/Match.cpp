@@ -90,6 +90,19 @@ void resetRound(World& world) {
     }
     s.escapedCount = 0;
     s.endgame = false;
+    for (auto [id, herb] : s.dropped) s.dropped.destroy(id);
+    for (u32 i = 0; i < s.herbSpotCount; ++i) {
+        HerbSpot& spot = s.herbSpots[i];
+        spot.stock = spot.maxStock;
+        spot.progress = 0;
+        spot.refillAt = {};
+    }
+    for (u32 i = 0; i < s.cauldronCount; ++i) {
+        s.cauldrons[i].user = kNoSlot;
+        s.cauldrons[i].lockout = {};
+    }
+    for (u32 slot = 0; slot < s.playerCount; ++slot)
+        for (u32& c : s.slots[slot].statueChoices) c = kNoSlot;
     resetRules(world);
 }
 

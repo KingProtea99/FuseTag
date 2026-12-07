@@ -1,0 +1,28 @@
+# Cauldrons on the one-cauldron graybox. Slot 6 stirs the only cauldron (one user: cauldrons[0].user); slot 4, holding all its herbs
+# with the cauldron taken, holds interact on it from tick 4403 and kicks it after kickTime (1 s): slot 6 stops and loses
+# kickPenalty (15% of 14 s = 63 ticks) of its personal progress, which it keeps (280); the cauldron is locked for 5 s.
+# Slot 3 stirs later: a timing check starts at tick 9497 (skillStart 9498, zone 17 ticks in); the bot misses it (pressed early),
+# so progress stops for skillFailPause (3 s) and skillFails counts it.
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+scene scenes/tests/one_cauldron.scene
+tick 0 cauldronCount == 1
+tick 4400 cauldrons[0].user == 6
+tick 4400 slots[6].action == Stir
+tick 4403 slots[4].action == Kick
+tick 4432 kicks == 0
+tick 4432 slots[6].stir == 343
+tick 4433 kicks == 1
+tick 4433 slots[6].stir == 280
+tick 4433 slots[6].action == None
+tick 4433 cauldrons[0].user == 4294967295
+tick 4433 cauldrons[0].lockout.readyTick == 4583
+tick 4433 slots[4].action == None
+tick 4700 slots[6].stir == 280
+tick 9497 slots[3].skillStart == 9498
+tick 9497 slots[3].skillZone == 17
+tick 9504 skillFails == 0
+tick 9505 skillFails == 1
+tick 9505 slots[3].stirPause.readyTick == 9595
+tick 9505 slots[3].stir == 266
+tick 9594 slots[3].stir == 266

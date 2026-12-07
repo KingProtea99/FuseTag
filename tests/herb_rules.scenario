@@ -1,0 +1,28 @@
+# Herbs on the one-cauldron graybox (one bot-driven player + seven bots). Slot 6 (Shadow set: wispbloom, starcap, embermoss) holds
+# interact at the wispbloom source (herbSpots[5]) from tick 176; the source's progress grows one per tick and after gatherTime
+# (4 s, 120 ticks) slot 6 has wispbloom (bit 5 = 32), the stock drops from 3 to 2 and that herb comes back 45 s later (refillAt).
+# At tick 4340 a tagger grabs slot 1 carrying wispbloom: it drops on the floor (dropped[0], back to its source after 60 s), and slot 4,
+# which needs wispbloom, picks up an older dropped one by walking over it at tick 4356.
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+scene scenes/tests/one_cauldron.scene
+tick 0 herbSpotCount == 6
+tick 0 herbSpots[5].herb == 5
+tick 0 herbSpots[5].stock == 3
+tick 176 slots[6].action == Gather
+tick 176 slots[6].actionTarget == 5
+tick 236 herbSpots[5].progress == 60
+tick 295 slots[6].herbs == 0
+tick 296 slots[6].herbs == 32
+tick 296 slots[6].action == None
+tick 296 slots[6].gathered == 1
+tick 296 herbSpots[5].progress == 0
+tick 296 herbSpots[5].stock == 2
+tick 296 herbSpots[5].refillAt[0] == 1646
+tick 4339 slots[1].herbs == 32
+tick 4340 slots[1].role == Tagger
+tick 4340 slots[1].herbs == 0
+tick 4340 dropped[0].herb == 5
+tick 4340 dropped[0].expires.readyTick == 6140
+tick 4355 slots[4].herbs == 10
+tick 4356 slots[4].herbs == 42

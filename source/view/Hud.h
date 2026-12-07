@@ -28,6 +28,13 @@ MEALKIT_STRUCT(PlayerRowVm) {
     MEALKIT_FIELD(bool, you, false, "나");
 };
 
+// One of my survivor form's three herbs
+MEALKIT_STRUCT(HerbSlotVm) {
+    MEALKIT_FIELD(std::string, name, {}, "약초 이름");
+    MEALKIT_FIELD(mealkit::Color, color, {}, "약초 색");
+    MEALKIT_FIELD(bool, have, false, "가짐");
+};
+
 // assets/ui/hud.ui. The chat fields are filled by the screen flow (app/Flow.cpp)
 MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(mealkit::f32, timeLeft, 0.0f, "남은 시간 (초)");
@@ -43,6 +50,20 @@ MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(std::string, progressLabel, {}, "진행 링 이름");
     MEALKIT_FIELD(mealkit::f32, attackReady, 1.0f, "술래 공격 준비 (0~1)");
     MEALKIT_FIELD(std::string, setName, {}, "내 캐릭터 세트 폼 이름");
+    MEALKIT_LIST(HerbSlotVm, herbs, 3, "내 약초 3칸 (생존자)");
+    MEALKIT_FIELD(mealkit::f32, stir, 0.0f, "가마솥 개인 진행 (0~1)");
+    MEALKIT_FIELD(bool, showStir, false, "가마솥 진행 보임 (약초를 다 모았거나 진행이 있음)");
+    MEALKIT_FIELD(bool, skill, false, "타이밍 입력 중");
+    MEALKIT_FIELD(mealkit::f32, skillNeedle, 0.0f, "바늘 위치 (0~1)");
+    MEALKIT_FIELD(mealkit::f32, skillBefore, 0.0f, "성공 구역 앞 (0~1)");
+    MEALKIT_FIELD(mealkit::f32, skillZone, 0.0f, "성공 구역 길이 (0~1)");
+    MEALKIT_FIELD(bool, stirPaused, false, "타이밍 실패로 멈춤");
+    MEALKIT_FIELD(bool, meEscaped, false, "나는 탈출함");
+    MEALKIT_FIELD(bool, choosingStatue, false, "조형물 고르는 중");
+    MEALKIT_FIELD(std::string, statue0, {}, "조형물 후보 1");
+    MEALKIT_FIELD(std::string, statue1, {}, "조형물 후보 2");
+    MEALKIT_FIELD(std::string, statue2, {}, "조형물 후보 3");
+    MEALKIT_FIELD(mealkit::u32, statueSeconds, 0, "조형물 고르기 남은 초");
     MEALKIT_FIELD(bool, matchOver, false, "판 결과 중");
     MEALKIT_LIST(ChatLineVm, chat, 5, "채팅 (최근, 잠시 보인다)");
     MEALKIT_FIELD(bool, chatOpen, false, "채팅을 치는 중");

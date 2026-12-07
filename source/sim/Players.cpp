@@ -17,12 +17,12 @@ Vec3 spawnPosition(const World& world, u32 index) {
     return world.spawns[index % n] + Vec3{offset, 0.0f, 0.0f};
 }
 
-mealkit::sim::Mover createBody(World& world, const Vec3& position, Id<Pawn> id) {
+mealkit::sim::Mover createBody(World& world, const Vec3& position, Id<Pawn> id, f32 mass) {
     mealkit::sim::MoverShape shape;
     shape.position = position;
     shape.halfHeight = world.tuning.pawnHalfHeight;
     shape.radius = world.tuning.pawnRadius;
-    shape.mass = world.tuning.pawnMass;
+    shape.mass = mass;
     shape.group = id.slot + 1;
     return mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Capsule, shape, world.tuning.move);
 }
@@ -38,7 +38,8 @@ Id<Pawn> spawnPawn(World& world, u32 player, const Vec3& position) {
         pawn->ghost = true;
         pawn->mover.halfHeight = world.tuning.pawnHalfHeight;
     } else {
-        pawn->mover = createBody(world, position, id);
+        const bool statue = world.state.slots[player].role == Role::Escaped;
+        pawn->mover = createBody(world, position, id, statue ? world.tuning.statueMass : world.tuning.pawnMass);
     }
     return id;
 }
@@ -102,7 +103,7 @@ void respawnPawns(World& world) {
     WorldState& s = world.state;
     for (u32 slot = 0; slot < s.playerCount; ++slot) { // player slot order
         PlayerSlot& p = s.slots[slot];
-        if (!aliveInRound(p) || s.pawns.alive(p.pawn) || !p.respawn.ready(s.tick)) continue;
+        if (!p.connected || s.pawns.alive(p.pawn) || !p.respawn.ready(s.tick)) continue;
         const Vec3 at = spawnPosition(world, slot);
         p.pawn = spawnPawn(world, slot, at);
         world.events.push(makeEvent(EventKind::Spawn, static_cast<u8>(slot), at, 0.0f));
@@ -133,8 +134,17 @@ void setGhost(World& world, u32 slot, bool ghost) {
         pawn->mover.grounded = 1;
         pawn->velocity = {};
     } else {
-        pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn);
+        pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn, world.tuning.pawnMass);
     }
+}
+
+void setStatueBody(World& world, u32 slot) {
+    WorldState& s = world.state;
+    Pawn* pawn = s.pawns.get(s.slots[slot].pawn);
+    if (!pawn) return;
+    if (!pawn->ghost) mealkit::sim::destroyMover(world.physics, pawn->mover);
+    pawn->ghost = false;
+    pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn, world.tuning.statueMass);
 }
 
 void movePawns(World& world) {
@@ -148,7 +158,7 @@ void movePawns(World& world) {
         mealkit::sim::MoveIntent intent;
         const bool bot = botDriven(world, slot);
         if (!bot) p.botButtons = 0;
-        if (playing && aliveInRound(p)) {
+        if (playing && p.connected) { // statues (escaped) keep moving
             if (bot) {
                 intent = botIntent(world, slot, pawn, pathBudget); // also sets botButtons and aim
             } else {
@@ -239,7 +249,7 @@ void setPresence(World& world, const mealkit::sim::Presence& presence) {
         s.playerCount = presence.player + 1u;
         slot.connected = true;
         Loadout l;
-        if (presence.readLoadout(l)) slot.setId = l.set < world.sets.size() ? l.set : 0u;
+        if (presence.readLoadout(l)) slot.setId = l.set < world.tables.sets.size() ? l.set : 0u;
     }
 }
 

@@ -1,10 +1,13 @@
 // Bot brain on the nav grid (also drives players whose input has kButtonAuto: --bot and headless tests).
-// Every botThink ticks a bot decides where to go (with some jitter, which is also its reaction time), then follows a nav path there:
-//   tagger:   the nearest downed survivor in reach to grab (hold interact), else the nearest survivor it may hit: straight at them
-//             when close, attack (held: lunge) when in reach and in front
-//   survivor: when a tagger is near, the sampled spot farthest from it; else an injured survivor nearby to heal (hold interact);
-//             else a wander spot nearby
-//   downed:   crawls away from the nearest tagger
+// Every botThink ticks a bot picks a task (with some jitter, which is also its reaction time), then follows a nav path to it:
+//   tagger:   Grab the nearest downed survivor (hold interact) when it's at least as close as anyone standing, else Chase the
+//             nearest survivor it may hit: straight at them when close, attack (held: lunge) when in reach and in front.
+//             A survivor immune to it stirring nearer than that (within botKickRadius): Kick their cauldron
+//   survivor: Flee a tagger inside botFleeRadius; else Heal an injured survivor within botHealRadius; else with all three herbs
+//             Stir at the nearest free cauldron (hitting the timing check botReaction into the zone, missing botSkillMiss %), or Kick the nearest one in
+//             use within botKickRadius when none is free; else Pickup a dropped herb
+//             it needs, or Gather at the nearest source of a missing herb with stock; else Wander
+//   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): stand still (M5 makes them block taggers)
 // Bots see everyone (no hidden information yet). Paths are searched in slot order, at most botPathsPerTick per tick.
 // The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
 #include "sim/Systems.h"
@@ -68,35 +71,123 @@ Vec3 wanderSpot(World& world, const Pawn& pawn) {
     return clampToArena(world, feetOf(pawn) + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * dist);
 }
 
+// Center of the nearest source in the map of a herb the slot still needs, with stock (kNoSlot if none)
+u32 nearestSource(const World& world, u32 self, const Pawn& pawn) {
+    const WorldState& s = world.state;
+    const u8 missing = static_cast<u8>(neededHerbs(world, self) & ~s.slots[self].herbs);
+    u32 best = kNoSlot;
+    f32 bestD2 = 0.0f;
+    for (u32 i = 0; i < s.herbSpotCount; ++i) {
+        const HerbSpot& spot = s.herbSpots[i];
+        if (spot.stock == 0 || (missing & (1u << spot.herb)) == 0) continue;
+        const f32 d2 = flatDistance2(spot.position, pawn.position);
+        if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+u32 nearestFreeCauldron(const World& world, u32 self, const Pawn& pawn) {
+    const WorldState& s = world.state;
+    u32 best = kNoSlot;
+    f32 bestD2 = 0.0f;
+    for (u32 i = 0; i < s.cauldronCount; ++i) {
+        const CauldronSpot& c = s.cauldrons[i];
+        if ((c.user != kNoSlot && c.user != self) || !c.lockout.ready(s.tick)) continue;
+        const f32 d2 = flatDistance2(c.position, pawn.position);
+        if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+// The nearest cauldron someone else stirs within botKickRadius (and that stirrer passes `who`), kNoSlot if none
+template <class Who>
+u32 nearestBusyCauldron(const World& world, u32 self, const Pawn& pawn, f32& bestD2, Who who) {
+    const WorldState& s = world.state;
+    u32 best = kNoSlot;
+    bestD2 = world.tuning.botKickRadius * world.tuning.botKickRadius;
+    for (u32 i = 0; i < s.cauldronCount; ++i) {
+        const CauldronSpot& c = s.cauldrons[i];
+        if (c.user == kNoSlot || c.user == self || !who(s.slots[c.user])) continue;
+        const f32 d2 = flatDistance2(c.position, pawn.position);
+        if (d2 < bestD2) best = i, bestD2 = d2;
+    }
+    return best;
+}
+
+// A dropped herb the slot needs (pool slot, kNoSlot if none) and where it lies
+u32 nearestDropped(const World& world, u32 self, const Pawn& pawn, Vec3& at) {
+    const WorldState& s = world.state;
+    const u8 missing = static_cast<u8>(neededHerbs(world, self) & ~s.slots[self].herbs);
+    u32 best = kNoSlot;
+    f32 bestD2 = 0.0f;
+    for (auto [id, herb] : s.dropped) {
+        if ((missing & (1u << herb.herb)) == 0) continue;
+        const f32 d2 = flatDistance2(herb.position, pawn.position);
+        if (best == kNoSlot || d2 < bestD2) best = id.slot, bestD2 = d2, at = herb.position;
+    }
+    return best;
+}
+
+Vec3 groundAt(const Vec3& p, const Pawn& pawn) { return {p.x, pawn.position.y - pawn.mover.halfHeight, p.z}; }
+
 void think(World& world, u32 self, const Pawn& pawn) {
     const Tuning& t = world.tuning;
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     p.botThink.start(s.tick, t.botThink.value + s.rng.below(t.botThink.value / 2 + 1));
     p.botTarget = kNoSlot;
-    if (isTagger(p)) {
+    p.botTask = BotTask::Wander;
+    if (p.role == Role::Escaped) {
+        p.botGoal = feetOf(pawn);
+    } else if (isTagger(p)) {
         f32 downD2 = 0.0f, upD2 = 0.0f;
         const u32 downed = nearest(world, self, pawn, downD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health == Health::Downed; });
         const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32) {
             return isSurvivor(o) && o.health != Health::Downed && !(o.immuneFrom == self && !o.immune.ready(s.tick));
         });
         // Grab the downed when it's at least as close as anyone standing (or nobody is)
-        p.botTarget = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2) ? downed : standing;
+        const bool grab = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2);
+        p.botTarget = grab ? downed : standing;
+        p.botTask = p.botTarget == kNoSlot ? BotTask::Wander : grab ? BotTask::Grab : BotTask::Chase;
         const Pawn* prey = p.botTarget == kNoSlot ? nullptr : playerPawn(s, p.botTarget);
         p.botGoal = prey ? feetOf(*prey) : wanderSpot(world, pawn);
+        f32 kickD2 = 0.0f;
+        const u32 kick = nearestBusyCauldron(world, self, pawn, kickD2, [&](const PlayerSlot& o) { return o.immuneFrom == self && !o.immune.ready(s.tick); });
+        if (kick != kNoSlot && !grab && (standing == kNoSlot || kickD2 < upD2)) {
+            p.botTask = BotTask::Kick;
+            p.botTarget = kick;
+            p.botGoal = groundAt(s.cauldrons[kick].position, pawn);
+        }
     } else if (p.health == Health::Downed) {
         f32 d2 = 0.0f;
         const u32 hunter = nearestTagger(world, self, pawn, d2);
+        p.botTask = BotTask::Flee;
         p.botGoal = hunter != kNoSlot ? fleeSpot(world, pawn, pawnAt(s, hunter)) : feetOf(pawn);
     } else {
         f32 d2 = 0.0f, hurtD2 = 0.0f;
         const u32 hunter = nearestTagger(world, self, pawn, d2);
         const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy; });
+        Vec3 dropAt;
         if (hunter != kNoSlot && d2 < t.botFleeRadius * t.botFleeRadius) {
+            p.botTask = BotTask::Flee;
             p.botGoal = fleeSpot(world, pawn, pawnAt(s, hunter));
         } else if (hurt != kNoSlot && hurtD2 < t.botHealRadius * t.botHealRadius) {
+            p.botTask = BotTask::Heal;
             p.botTarget = hurt;
             p.botGoal = feetOf(*playerPawn(s, hurt));
+        } else if (hasAllHerbs(world, self) && (p.botTarget = nearestFreeCauldron(world, self, pawn)) != kNoSlot) {
+            p.botTask = BotTask::Stir;
+            p.botGoal = groundAt(s.cauldrons[p.botTarget].position, pawn);
+        } else if (f32 kd2 = 0.0f; hasAllHerbs(world, self) &&
+                   (p.botTarget = nearestBusyCauldron(world, self, pawn, kd2, [](const PlayerSlot&) { return true; })) != kNoSlot) {
+            p.botTask = BotTask::Kick;
+            p.botGoal = groundAt(s.cauldrons[p.botTarget].position, pawn);
+        } else if ((p.botTarget = nearestDropped(world, self, pawn, dropAt)) != kNoSlot) {
+            p.botTask = BotTask::Pickup;
+            p.botGoal = groundAt(dropAt, pawn);
+        } else if ((p.botTarget = nearestSource(world, self, pawn)) != kNoSlot) {
+            p.botTask = BotTask::Gather;
+            p.botGoal = groundAt(s.herbSpots[p.botTarget].position, pawn);
         } else {
             p.botGoal = wanderSpot(world, pawn);
         }
@@ -113,27 +204,85 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     const Vec3 feet = feetOf(pawn);
     if (p.botThink.ready(s.tick)) think(world, self, pawn);
     p.botButtons = 0;
+    if (p.role == Role::Escaped) return {};
 
-    // A target in reach: act on it instead of walking (taggers keep closing in while they swing)
-    const Pawn* target = p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
-    const PlayerSlot* other = target ? &s.slots[p.botTarget] : nullptr;
-    if (target) {
-        const Vec3 to{target->position.x - pawn.position.x, 0.0f, target->position.z - pawn.position.z};
-        const f32 d2 = mealkit::lengthSq(to);
-        if (d2 > 0.0001f) p.aim = to / std::sqrt(d2); // const-ok: zero length
-        if (isTagger(p) && other->health == Health::Downed && d2 < t.swapRange * t.swapRange * 0.8f) { // const-ok: well inside reach
+    // Where the task is (a player, a source, a cauldron), and acting on it once in reach
+    const Pawn* target = nullptr;
+    Vec3 targetAt = p.botGoal;
+    bool direct = false; // close enough to head straight at it
+    switch (p.botTask) {
+    case BotTask::Chase:
+    case BotTask::Grab:
+    case BotTask::Heal:
+        target = p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
+        if (target) targetAt = target->position;
+        break;
+    case BotTask::Gather:
+        if (p.botTarget < s.herbSpotCount) targetAt = s.herbSpots[p.botTarget].position;
+        break;
+    case BotTask::Stir:
+    case BotTask::Kick:
+        if (p.botTarget < s.cauldronCount) targetAt = s.cauldrons[p.botTarget].position;
+        break;
+    default: break;
+    }
+    const Vec3 to{targetAt.x - pawn.position.x, 0.0f, targetAt.z - pawn.position.z};
+    const f32 d2 = mealkit::lengthSq(to);
+    if (p.botTask != BotTask::Wander && p.botTask != BotTask::Flee && d2 > 0.0001f) p.aim = to / std::sqrt(d2); // const-ok: zero length
+    constexpr f32 kWell = 0.8f; // const-ok: act well inside a reach (squared distances below use it squared)
+    switch (p.botTask) {
+    case BotTask::Grab:
+        if (target && d2 < t.swapRange * t.swapRange * kWell) {
             p.botButtons |= kButtonInteract;
             mealkit::sim::MoveIntent follow; // keeps up with a crawler; standing on top of the ghost body is fine
             if (d2 > t.pawnRadius * t.pawnRadius) follow.wish = p.aim;
             return follow;
         }
+        break;
+    case BotTask::Chase: {
         const f32 reach = t.attackRange * t.botAttackReach;
-        if (isTagger(p) && other->health != Health::Downed && d2 < reach * reach) p.botButtons |= kButtonAttack;
-        if (isSurvivor(p) && p.health != Health::Downed && other->health != Health::Healthy && d2 < t.healRange * t.healRange * 0.8f) { // const-ok: well inside reach
+        if (target && d2 < reach * reach) p.botButtons |= kButtonAttack;
+        break;
+    }
+    case BotTask::Heal:
+        if (target && d2 < t.healRange * t.healRange * kWell) {
             p.botButtons |= kButtonInteract;
             return {};
         }
+        break;
+    case BotTask::Gather:
+        if (d2 < t.gatherRange * t.gatherRange * kWell) {
+            p.botButtons |= kButtonInteract;
+            return {};
+        }
+        break;
+    case BotTask::Kick:
+        if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
+            p.botButtons |= kButtonInteract;
+            return {};
+        }
+        break;
+    case BotTask::Stir:
+        if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
+            p.botButtons |= kButtonInteract;
+            // Timing check: press botReaction after the needle enters the zone (in time while the zone is longer), except
+            // botSkillMiss percent of the needles, pressed early (before the zone) instead
+            if (p.skillStart != 0) {
+                if (p.botSkillFor != p.skillStart) {
+                    p.botSkillFor = p.skillStart;
+                    p.botSkillMiss = s.rng.below(100) < t.botSkillMiss; // const-ok: percent
+                }
+                const u32 elapsed = s.tick + 1 - p.skillStart;
+                const u32 pressAt = p.botSkillMiss ? p.skillZone / 2 : p.skillZone + std::min(t.botReaction.value, t.skillZone.value);
+                if (elapsed >= pressAt) p.botButtons |= kButtonSkill;
+            }
+            return {};
+        }
+        break;
+    default: break;
     }
+    direct = (p.botTask == BotTask::Chase || p.botTask == BotTask::Grab || p.botTask == BotTask::Heal) && target &&
+             d2 < t.botChaseDirect * t.botChaseDirect;
 
     if (p.botRepath && pathBudget > 0) {
         --pathBudget;
@@ -151,8 +300,8 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
 
     // Close to the target: straight at them. Else the next waypoint (reached within half a meter)
     Vec3 goal = feet;
-    if (target && flatDistance2(target->position, pawn.position) < t.botChaseDirect * t.botChaseDirect) {
-        goal = target->position;
+    if (direct) {
+        goal = targetAt;
     } else {
         constexpr f32 kReach2 = 0.25f; // const-ok: waypoint reach distance squared
         while (p.botPathNext < p.botPathCount) {
@@ -163,6 +312,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
             }
             ++p.botPathNext;
         }
+        if (p.botPathNext >= p.botPathCount && p.botTask != BotTask::Wander && p.botTask != BotTask::Flee) goal = targetAt; // last stretch
     }
     if (t.navDebug) {
         Vec3 from = feet;
@@ -172,10 +322,10 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         }
     }
     mealkit::sim::MoveIntent move;
-    const Vec3 to{goal.x - pawn.position.x, 0.0f, goal.z - pawn.position.z};
-    const f32 len2 = mealkit::lengthSq(to);
-    if (len2 > 0.01f) move.wish = to / std::sqrt(len2); // const-ok: stop distance squared
-    if (!target && mealkit::lengthSq(move.wish) > 0.0f) p.aim = move.wish; // look where it walks
+    const Vec3 dir{goal.x - pawn.position.x, 0.0f, goal.z - pawn.position.z};
+    const f32 len2 = mealkit::lengthSq(dir);
+    if (len2 > 0.01f) move.wish = dir / std::sqrt(len2); // const-ok: stop distance squared
+    if ((p.botTask == BotTask::Wander || p.botTask == BotTask::Flee) && mealkit::lengthSq(move.wish) > 0.0f) p.aim = move.wish;
     return move;
 }
 

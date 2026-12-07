@@ -14,6 +14,21 @@ MEALKIT_OBJECT(MatchArea) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
+// Herb source: survivors who need its herb hold interact next to it to gather one (sim/Herbs.cpp). Stock and refill time are per map
+MEALKIT_OBJECT(HerbSource) {
+    static constexpr const char* kObjectLabel = "Herb source";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
+    MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb, {}, "Herb (tables/herbs.table)");
+    MEALKIT_FIELD(mealkit::u32, stock, 3, "Stock (at most 8)");
+    MEALKIT_FIELD(mealkit::Ticks, respawn, mealkit::Ticks::seconds(45.0f), "One taken comes back after (s)");
+};
+
+// Cauldron: one survivor with all three herbs stirs here to escape (sim/Cauldrons.cpp). Its body is a separate solid scene object
+MEALKIT_OBJECT(Cauldron) {
+    static constexpr const char* kObjectLabel = "Cauldron";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
+};
+
 // Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)
 MEALKIT_OBJECT(RuleZone) {
     static constexpr const char* kObjectLabel = "Rule zone";

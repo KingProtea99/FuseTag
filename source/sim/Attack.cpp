@@ -51,6 +51,7 @@ void hitSurvivor(World& world, u32 tagger, u32 survivor) {
     if (!isSurvivor(p) || p.health == Health::Downed) return;
     const Health next = p.health == Health::Healthy ? Health::Vulnerable : Health::Downed;
     p.hitBoost.start(s.tick, world.tuning.hitBoostTime);
+    cancelAction(world, survivor); // a hit stops stirring, gathering and healing (progress kept)
     ++s.hits;
     if (tagger < s.playerCount) ++s.slots[tagger].hits;
     world.events.push(makeEvent(EventKind::Hit, static_cast<u8>(tagger), pawnAt(s, survivor), static_cast<f32>(next),

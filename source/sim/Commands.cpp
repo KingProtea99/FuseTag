@@ -34,6 +34,12 @@ void applyCheat(World& world, const DebugCheat& d) {
         if (playing && isSurvivor(p)) setHealth(world, d.slot, Health::Healthy);
         break;
     case CheatKind::ToggleNavDebug: world.tuning.navDebug = !world.tuning.navDebug; break;
+    case CheatKind::GiveHerbs:
+        if (isSurvivor(p)) p.herbs = neededHerbs(world, d.slot);
+        break;
+    case CheatKind::Escape:
+        if (playing && isSurvivor(p)) escape(world, d.slot);
+        break;
     }
 }
 
@@ -46,6 +52,7 @@ void applyCommands(World& world, const mealkit::session::TickInputs& inputs) {
             return;
         }
         if (DebugCheat d; c.read(d)) applyCheat(world, d);
+        if (StatueChoice sc; c.read(sc) && matchPlaying(world)) chooseStatue(world, c.player, sc.choice);
     });
 }
 

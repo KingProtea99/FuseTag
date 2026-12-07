@@ -1,5 +1,6 @@
 # MealKit UI (hand-written): HUD during a match (rules v2): time left, the player bar (taggers, survivors, escaped), my state,
-# the hold progress (grab, heal, my recovery), the tagger's attack readiness. View model: HudVm (source/view/Hud.h). Text: assets/strings.
+# the hold progress (grab, heal, gather, stir, kick, my recovery), the tagger's attack readiness, my herbs and cauldron progress,
+# the timing check bar, and the statue choice after escaping. View model: HudVm (source/view/Hud.h). Text: assets/strings.
 # Chat lines and the chat input are filled by the screen flow (source/app/Flow.cpp). M6 replaces this with the Deadlock-style layout.
 @format ui 1
 board hud 1920 1080
@@ -83,7 +84,7 @@ board hud 1920 1080
     textAlign center
   end
   frame taggerBanner
-    pos 660 900
+    pos 660 870
     size 600 hug
     constraints center bottom
     layout column
@@ -105,7 +106,7 @@ board hud 1920 1080
     end
   end
   frame survivorBanner
-    pos 660 900
+    pos 660 870
     size 600 hug
     constraints center bottom
     layout column
@@ -127,7 +128,7 @@ board hud 1920 1080
     end
   end
   text myState
-    pos 610 850
+    pos 610 820
     size 700 hug
     constraints center bottom
     content {myState}
@@ -174,6 +175,203 @@ board hud 1920 1080
         fill #4CD6C8
         radius 6
       end
+    end
+  end
+  frame herbBar
+    pos 660 960
+    size 600 hug
+    constraints center bottom
+    layout row
+    justify center
+    align center
+    gap 12
+    visible meSurvivor
+    list herbs
+    frame herb
+      size 180 40
+      layout row
+      align center
+      gap 8
+      padding 4 10
+      fill #0A0D14C0
+      radius 8
+      frame swatch
+        size 18 18
+        radius 9
+        colorField color
+        visible have
+      end
+      frame empty
+        size 18 18
+        radius 9
+        stroke 2 #FFFFFF60
+        visible !have
+      end
+      text name
+        size fill hug
+        content {name}
+        fontSize 17
+        color $text
+        maxLines 1
+        overflow ellipsis
+      end
+    end
+  end
+  frame stirBox
+    pos 1300 960
+    size 260 hug
+    constraints center bottom
+    layout column
+    gap 4
+    visible showStir
+    text label
+      key hud.stir
+      fontSize 16
+      color $textDim
+    end
+    frame track
+      size fill 12
+      fill #FFFFFF20
+      radius 6
+      clip
+      frame fill
+        size fill fill
+        widthRatio stir
+        fill #F0C850
+        radius 6
+      end
+    end
+  end
+  frame skillBox
+    pos 660 470
+    size 600 hug
+    constraints center center
+    layout column
+    gap 6
+    visible skill
+    text label
+      size fill hug
+      key hud.skill
+      fontSize 22
+      color $text
+      textAlign center
+    end
+    frame zoneTrack
+      size fill 16
+      layout row
+      fill #FFFFFF20
+      radius 4
+      clip
+      frame before
+        size fill fill
+        widthRatio skillBefore
+      end
+      frame zone
+        size fill fill
+        widthRatio skillZone
+        fill #4CD68A
+      end
+    end
+    frame needleTrack
+      size fill 6
+      fill #FFFFFF10
+      radius 3
+      clip
+      frame needle
+        size fill fill
+        widthRatio skillNeedle
+        fill #FFFFFF
+        radius 3
+      end
+    end
+  end
+  text paused
+    pos 710 540
+    size 500 hug
+    constraints center center
+    key hud.stirPaused
+    visible stirPaused
+    fontSize 26
+    color #FF6A50
+    textAlign center
+  end
+  frame statueChoice
+    pos 560 330
+    size 800 hug
+    constraints center center
+    layout column
+    align center
+    gap 14
+    padding 20 24
+    fill $panel
+    stroke 1 $panelStroke
+    radius 16
+    visible choosingStatue
+    text title
+      size fill hug
+      key hud.statueChoose
+      fontSize 30
+      color #F0C850
+      textAlign center
+    end
+    frame options
+      size fill hug
+      layout row
+      justify center
+      gap 16
+      frame option0
+        size 220 70
+        layout row
+        justify center
+        align center
+        fill $button
+        radius $radius
+        button statue.0
+        on hover fill $buttonHover
+        on pressed fill $buttonPressed
+        text label
+          content {statue0}
+          fontSize 22
+          color $text
+        end
+      end
+      frame option1
+        size 220 70
+        layout row
+        justify center
+        align center
+        fill $button
+        radius $radius
+        button statue.1
+        on hover fill $buttonHover
+        on pressed fill $buttonPressed
+        text label
+          content {statue1}
+          fontSize 22
+          color $text
+        end
+      end
+      frame option2
+        size 220 70
+        layout row
+        justify center
+        align center
+        fill $button
+        radius $radius
+        button statue.2
+        on hover fill $buttonHover
+        on pressed fill $buttonPressed
+        text label
+          content {statue2}
+          fontSize 22
+          color $text
+        end
+      end
+    end
+    text seconds
+      content {statueSeconds}
+      fontSize 22
+      color $textDim
     end
   end
   text countdown

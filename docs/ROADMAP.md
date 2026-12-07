@@ -75,14 +75,26 @@ Done 2026-12-08 (one commit). Notes for later milestones:
 
 Goal: survivors can win. A bot match on the graybox ends with some escapes.
 
-- [ ] `tables/herbs.table` (6 herbs). `HerbSource` scene object (herb, stock, respawn); gather by holding interact, progress kept per source, only needed herbs.
-- [ ] Dropped herbs (`Pool`): dropped on swap, picked up only by those who need them, back to the source after `droppedHerbLife`.
-- [ ] `Cauldron` scene object: one user, needs all 3 herbs, personal progress (`stirTime`), reset on swap.
-- [ ] Timing check in `sim/`: start tick from `Pcg32`, needle position from ticks since start, the `skillcheck` input on a tick decides success; fail pauses progress, `CauldronFail` event (map-wide sound).
-- [ ] Interference: body push out of range stops stirring; kick (hold interact 1 s) → stop, `kickPenalty`, `kickLockout`.
-- [ ] Escape: `Escaped` event, role becomes escaped; statue look choice from `tables/statues.table` (3 random, `statueChoiceTime`, first on timeout) as a confirmed command; statue pawn: invulnerable, slow, light, blocks.
-- [ ] Bots (temporary): survivors walk to sources then a cauldron and always hit the timing check after `botReaction`.
-- [ ] Scenarios: `herb_rules` (stock, respawn, drop, pickup filter), `cauldron_rules` (personal progress, fail pause, kick, one user), `escape_rules` (statue choice, invulnerable, match end when no survivors are left).
+Done 2026-12-08 (one commit). In a 12-minute graybox bot match (seed 7) 3 survivors escape; 62 swaps, 1 failed timing check, no kicks
+(the one-cauldron test map `scenes/tests/one_cauldron.scene` makes survivors compete, so `cauldron_rules` sees a kick).
+- Sources and cauldrons are fixed arrays in `WorldState` (at most 16 and 8 per scene), dropped herbs a `Pool`. Each herb taken from a
+  source has its own refill timer; a dropped herb going back adds to its source's stock up to its maximum.
+- Statue looks are view-only rows for now (`size`, `color`); the escaped player picks one with the HUD buttons (the cursor is freed),
+  sent as `StatueChoice`. Statues are pawns with a `statueMass` capsule and get input like anyone (bots stand still until M5).
+- Bots also kick: a survivor holding all three herbs when every cauldron is taken, and a tagger at a stirrer it can't hit (tag-back
+  immunity). They miss `botSkillMiss` (15%) of timing checks by pressing early, so failures happen in bot matches.
+- Not covered by a scenario yet: a dropped herb going back to a source that isn't full, and the match ending because no survivors are left
+  (bots never get there in 12 minutes).
+
+- [x] `tables/herbs.table` (6 herbs). `HerbSource` scene object (herb, stock, respawn); gather by holding interact, progress kept per source, only needed herbs.
+- [x] Dropped herbs (`Pool`): dropped on swap, picked up only by those who need them, back to the source after `droppedHerbLife`.
+- [x] `Cauldron` scene object: one user, needs all 3 herbs, personal progress (`stirTime`), reset on swap.
+- [x] Timing check in `sim/`: start tick from `Pcg32`, needle position from ticks since start, the `skill` press on a tick decides success; fail pauses progress, `CauldronFail` event (map-wide sound).
+- [x] Interference: body push out of range stops stirring; a hit stops it; kick (hold interact 1 s) → stop, `kickPenalty`, `kickLockout`.
+- [x] Escape: `Escaped` event, role becomes escaped; statue look choice from `tables/statues.table` (3 random, `statueChoiceTime`, first on timeout) as a confirmed command; statue pawn: invulnerable, slow, light, blocks.
+- [x] Bots (temporary): survivors gather, pick up dropped herbs they need, stir, and hit the timing check `botReaction` into the zone.
+- [x] Scenarios: `herb_rules` (gather progress, stock, refill timer, drop, pickup filter), `cauldron_rules` (one user, kick, personal progress kept, fail pause), `escape_rules` (escape tick, statue choice timeout, results score); M1 scenarios re-baselined.
+- [x] Graybox: six sources and three cauldrons placed; HUD herb slots, cauldron progress, timing check bar, statue choice popup; sources, cauldrons (light pillar while stirred, lid while locked) and dropped herbs drawn as boxes.
 
 ## M3. Map objects
 

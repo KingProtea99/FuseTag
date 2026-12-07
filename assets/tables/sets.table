@@ -4,15 +4,27 @@
 row flame
 ability Firewall
 abilityCooldown 30
+herb1 embermoss
+herb2 moonpetal
+herb3 mandrake
 
 row frost
 ability FrostField
 abilityCooldown 25
+herb1 frostroot
+herb2 moonpetal
+herb3 wispbloom
 
 row shadow
 ability Blink
 abilityCooldown 20
+herb1 wispbloom
+herb2 starcap
+herb3 embermoss
 
 row vine
 ability VineSnare
 abilityCooldown 25
+herb1 mandrake
+herb2 frostroot
+herb3 starcap

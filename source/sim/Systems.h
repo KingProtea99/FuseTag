@@ -15,6 +15,7 @@ void removeFallenPawns(World& world); // below tuning.fallHeight: removed, respa
 void sensePawns(World& world);        // physics results → position, velocity, landing
 void respawnAll(World& world);        // round start: everyone back to the spawn points
 void setGhost(World& world, u32 slot, bool ghost); // downed: the body goes (nobody is blocked); back up: a new capsule
+void setStatueBody(World& world, u32 slot);         // escaped: a new, light capsule (statueMass)
 void setPresence(World& world, const mealkit::sim::Presence& presence); // connect/disconnect mid-match (engine command)
 
 // Rules.cpp
@@ -31,6 +32,20 @@ void updateHealing(World& world);  // survivors holding interact next to an inju
 void updateHealth(World& world);   // recovery timers (faster while healed): downed → vulnerable → healthy
 void setHealth(World& world, u32 slot, Health health); // state change with its timer, ghost body and events
 void cancelAction(World& world, u32 slot); // stops a hold interaction (HealEnd / GrabCancel)
+
+// Herbs.cpp
+void updateGathering(World& world);         // herb sources (gather, refill) and dropped herbs (pick up, return)
+void dropHerbs(World& world, u32 slot);     // a grabbed survivor drops what they carry
+u32 herbSourceOf(const World& world, u32 herb); // the first source of a herb (kNoSlot if the map has none)
+
+// Cauldrons.cpp
+void updateCauldrons(World& world);         // stirring, timing checks, kicks; escape at stirTime
+void stopStirring(World& world, u32 slot);  // the cauldron is free again (called by cancelAction)
+
+// Escape.cpp
+void escape(World& world, u32 slot);        // stirTime reached: role escaped, statue look choice starts
+void updateStatues(World& world);           // the choice times out → the first look
+void chooseStatue(World& world, u32 slot, u32 choice); // confirmed command from the escaped player (0..2)
 
 // Tag.cpp
 void updateGrabs(World& world);           // taggers holding interact next to a downed survivor → swap

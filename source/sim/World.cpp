@@ -51,6 +51,29 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             world.physics.createHeightField(heights.data(), map.size, e.scale * -0.5f, e.scale.x / cells, e.scale.z / cells, d);
         } else if (e.is(scene::kTypeSpawn)) {
             world.spawns.push_back(e.position);
+        } else if (e.is<HerbSource>()) {
+            const HerbSource o = scene::readObject<HerbSource>(e);
+            const u32 herb = world.tables.herbs.find(o.herb.id);
+            if (herb == mealkit::kNoRow) {
+                MEALKIT_WARN("Herb source '%s' names no herb in tables/herbs.table ('%s') - skipped", e.name.c_str(), o.herb.id.c_str());
+                continue;
+            }
+            if (world.state.herbSpotCount >= kMaxSources) {
+                MEALKIT_WARN("More than %u herb sources - '%s' skipped", kMaxSources, e.name.c_str());
+                continue;
+            }
+            HerbSpot& spot = world.state.herbSpots[world.state.herbSpotCount++];
+            spot.position = e.position;
+            spot.herb = herb;
+            spot.maxStock = std::min(o.stock, kMaxStock);
+            spot.stock = spot.maxStock;
+            spot.respawn = o.respawn.value;
+        } else if (e.is<Cauldron>()) {
+            if (world.state.cauldronCount >= kMaxCauldrons) {
+                MEALKIT_WARN("More than %u cauldrons - '%s' skipped", kMaxCauldrons, e.name.c_str());
+                continue;
+            }
+            world.state.cauldrons[world.state.cauldronCount++].position = e.position;
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -69,15 +92,14 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
 
 } // namespace
 
-void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit::sim::Table<CharacterSet>& setTable,
-                  const std::vector<Loadout>& loadouts, const mealkit::systems::Composition& composition,
-                  const mealkit::sim::Table<FlowRow>& flowRows, const scene::Scene& scene, mealkit::asset::ModelCache& models,
+void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTables& tableData, const std::vector<Loadout>& loadouts,
+                  const mealkit::systems::Composition& composition, const scene::Scene& scene, mealkit::asset::ModelCache& models,
                   u32 tickRateValue, u32 physicsThreads) {
     physics.init(4096, physicsThreads);
     tickRate = tickRateValue ? tickRateValue : 30u;
     tickDt = 1.0f / static_cast<f32>(tickRate);
     tuning = tuningValue;
-    sets = setTable;
+    tables = tableData;
     rules = matchRules(tuning);
     physics.setGravity(tuning.gravity);
     physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
@@ -88,16 +110,17 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const mealkit
 
     // Module composition and flow rows (before loadScene, which fills the zone and timer components)
     std::vector<std::string> errors;
-    if (systems.setup(composition, {"Player", "RuleZone", "RuleTimer"}, state.parts, errors)) systems.setFlow(flowRows, errors);
+    if (systems.setup(composition, {"Player", "RuleZone", "RuleTimer"}, state.parts, errors)) systems.setFlow(tables.flow, errors);
     for (const std::string& error : errors) MEALKIT_ERROR("%s", error.c_str());
 
-    // Fixed body creation order: scene → characters (slot order)
+    // Fixed body creation order: scene → characters (slot order). Herb sources and cauldrons in scene order
+    state.dropped.init(mealkit::session::kMaxPlayers * 3 * 2); // const-ok: three herbs per player, twice over
     loadScene(*this, scene, models);
     nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, tuning.nav); // only static scene bodies exist now
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.humanCount = std::min(humans, mealkit::session::kMaxPlayers);
     state.playerCount = std::max(state.humanCount, std::min(tuning.botFill, mealkit::session::kMaxPlayers));
-    const u32 setCount = std::max(sets.size(), 1u);
+    const u32 setCount = std::max(tables.sets.size(), 1u);
     for (u32 i = 0; i < state.playerCount; ++i) {
         PlayerSlot& p = state.slots[i];
         p.connected = true;
@@ -146,11 +169,16 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     runRules(*this);
     updateAttacks(*this); // taggers swing: hits and downs
     updateGrabs(*this);   // taggers grab the downed: role swaps
-    updateHealing(*this); // survivors heal each other
-    updateHealth(*this);  // recovery timers
+    // Hold interactions start in this order (the first that applies wins): grab, heal, gather, stir, kick
+    updateHealing(*this);   // survivors heal each other
+    updateGathering(*this); // herb sources: gather, refill; dropped herbs: pick up, return
+    updateCauldrons(*this); // stir, timing checks, kicks, escapes
+    updateStatues(*this);   // escaped players pick their look
+    updateHealth(*this);    // recovery timers
     checkMatchEnd(*this);
     // End of tick: delete bodies of characters removed this tick, and put ones created this tick into iteration from the next tick
     state.pawns.endTick([this](Pawn& pawn) { mealkit::sim::destroyMover(physics, pawn.mover); });
+    state.dropped.endTick();
     ++state.tick;
 }
 
@@ -188,9 +216,37 @@ f32 actionFraction(const World& world, u32 slot) {
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::Heal: return p.actionTarget < world.state.playerCount ? recoverFraction(world, p.actionTarget) : 0.0f;
+    case Action::Gather: {
+        const HerbSpot* spot = p.actionTarget < world.state.herbSpotCount ? &world.state.herbSpots[p.actionTarget] : nullptr;
+        const u32 total = world.tuning.gatherTime.value;
+        return spot && total ? std::min(1.0f, static_cast<f32>(spot->progress) / static_cast<f32>(total)) : 0.0f;
+    }
+    case Action::Stir: {
+        const u32 total = world.tuning.stirTime.value;
+        return total ? std::min(1.0f, static_cast<f32>(p.stir) / static_cast<f32>(total)) : 0.0f;
+    }
+    case Action::Kick: {
+        const u32 total = world.tuning.kickTime.value;
+        return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
+    }
     case Action::None: break;
     }
     return 0.0f;
+}
+
+u8 neededHerbs(const World& world, u32 slot) {
+    const u32 set = world.state.slots[slot].setId;
+    if (set >= world.tables.sets.size()) return 0;
+    const CharacterSet& c = world.tables.sets[set];
+    u8 bits = 0;
+    for (const auto* ref : {&c.herb1, &c.herb2, &c.herb3})
+        if (ref->index < 8) bits |= static_cast<u8>(1u << ref->index); // const-ok: bits in a u8
+    return bits;
+}
+
+bool hasAllHerbs(const World& world, u32 slot) {
+    const u8 need = neededHerbs(world, slot);
+    return need != 0 && (world.state.slots[slot].herbs & need) == need;
 }
 
 u8 heldButtons(const World& world, u32 slot) {

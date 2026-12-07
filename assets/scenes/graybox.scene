@@ -314,3 +314,153 @@ scale 44 12 44
 color FF50C8FF
 flags 0
 end
+
+entity
+id 101
+name Moonpetal source
+kind HerbSource
+position 16 1.5 16
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb moonpetal
+field stock 3
+field respawn 45
+end
+
+entity
+id 102
+name Embermoss source
+kind HerbSource
+position -18 0 4
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb embermoss
+field stock 3
+field respawn 45
+end
+
+entity
+id 103
+name Frostroot source
+kind HerbSource
+position -16 0.8 -16
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb frostroot
+field stock 3
+field respawn 45
+end
+
+entity
+id 104
+name Starcap source
+kind HerbSource
+position 18 0 -6
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb starcap
+field stock 3
+field respawn 45
+end
+
+entity
+id 105
+name Mandrake source
+kind HerbSource
+position 0 0 18
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb mandrake
+field stock 3
+field respawn 45
+end
+
+entity
+id 106
+name Wispbloom source
+kind HerbSource
+position 4 0 -18
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb wispbloom
+field stock 3
+field respawn 45
+end
+
+entity
+id 107
+name Cauldron 1
+kind solid
+position 5 0.5 5
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 108
+name Cauldron 1 spot
+kind Cauldron
+position 5 0.5 5
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 109
+name Cauldron 2
+kind solid
+position -11 0.5 -4
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 110
+name Cauldron 2 spot
+kind Cauldron
+position -11 0.5 -4
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 111
+name Cauldron 3
+kind solid
+position 12 0.5 -15
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 112
+name Cauldron 3 spot
+kind Cauldron
+position 12 0.5 -15
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end

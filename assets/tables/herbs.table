@@ -1,0 +1,20 @@
+# MealKit table (HerbKind). Edit it in the editor's [Tables] panel or import a CSV there.
+@format table 1
+
+row moonpetal
+color #C8D8FF
+
+row embermoss
+color #FF7A3C
+
+row frostroot
+color #7FE0FF
+
+row starcap
+color #F5E07A
+
+row mandrake
+color #9BD46A
+
+row wispbloom
+color #C89BFF

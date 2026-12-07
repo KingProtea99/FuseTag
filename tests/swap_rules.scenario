@@ -1,6 +1,6 @@
 # Role swaps in the cage test arena (eight bots in a 10 m box). Play starts at 3 s with slots 2 and 3 as taggers.
 # Slot 7 is downed at tick 287 (its body becomes a ghost: no physics body, nobody is blocked). Slot 3 holds interact next to it
-# from tick 288; slot 2 joins at 304. After swapHoldTime (1 s, 30 ticks) slot 3 and slot 7 swap on one tick (318):
+# from tick 292; slot 2 joins at 304. After swapHoldTime (1 s, 30 ticks) slot 3 and slot 7 swap on one tick (322):
 # slot 7 stands up as a healthy tagger held for tagHold (3 s) with its ability ready when the hold ends; slot 3 is a healthy
 # survivor with the escape boost (3 s) and tag-back immunity from slot 7 (10 s). Slot 2's grab on the same survivor is cancelled.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
@@ -11,25 +11,25 @@ tick 90 slots[3].role == Tagger
 tick 90 slots[7].role == Survivor
 tick 287 slots[7].health == Downed
 tick 287 pawns[7].ghost == true
-tick 288 slots[3].action == Grab
-tick 288 slots[3].actionTarget == 7
+tick 292 slots[3].action == Grab
+tick 292 slots[3].actionTarget == 7
 tick 304 slots[2].action == Grab
-tick 317 swaps == 0
-tick 317 slots[3].actionTicks == 29
-tick 318 swaps == 1
-tick 318 slots[7].role == Tagger
-tick 318 slots[7].health == Healthy
-tick 318 pawns[7].ghost == false
-tick 318 slots[7].hold.readyTick == 408
-tick 318 slots[7].abilityReady.readyTick == 408
-tick 318 slots[3].role == Survivor
-tick 318 slots[3].health == Healthy
-tick 318 slots[3].boost.readyTick == 408
-tick 318 slots[3].immune.readyTick == 618
-tick 318 slots[3].immuneFrom == 7
-tick 318 slots[3].swaps == 1
-tick 319 slots[2].action == None
-# Later swaps keep the two taggers: 6 by 875
-tick 875 swaps == 6
-tick 875 slots[1].role == Tagger
-tick 875 slots[2].role == Tagger
+tick 321 swaps == 0
+tick 321 slots[3].actionTicks == 29
+tick 322 swaps == 1
+tick 322 slots[7].role == Tagger
+tick 322 slots[7].health == Healthy
+tick 322 pawns[7].ghost == false
+tick 322 slots[7].hold.readyTick == 412
+tick 322 slots[7].abilityReady.readyTick == 412
+tick 322 slots[3].role == Survivor
+tick 322 slots[3].health == Healthy
+tick 322 slots[3].boost.readyTick == 412
+tick 322 slots[3].immune.readyTick == 622
+tick 322 slots[3].immuneFrom == 7
+tick 322 slots[3].swaps == 1
+tick 323 slots[2].action == None
+# Later swaps keep the two taggers: 6 by 899
+tick 899 swaps == 6
+tick 899 slots[1].role == Tagger
+tick 899 slots[5].role == Tagger

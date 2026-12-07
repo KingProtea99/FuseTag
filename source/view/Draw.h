@@ -44,8 +44,11 @@ struct CharacterView {
 // Interpolated character centers by player slot (has = the slot has a character)
 void pawnPositions(const WorldState& previous, const WorldState& current, f32 alpha, std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                    std::array<bool, mealkit::session::kMaxPlayers>& has);
+// Herb sources (stock as little cubes), cauldrons (a light pillar while stirred, a red lid while locked), dropped herbs (bobbing)
+void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime,
+                 mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
 // Characters (with juice's squash, lean and flash): taggers bigger and glowing crimson, downed survivors lying low
-void drawWorld(const WorldState& current, const std::array<Vec3, mealkit::session::kMaxPlayers>& at,
+void drawWorld(const World& world, const WorldState& current, const std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                const std::array<bool, mealkit::session::kMaxPlayers>& has, u32 local, const ViewTuning& look, const Juice& juice,
                CharacterView& chars, mealkit::f64 viewTime, mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
 

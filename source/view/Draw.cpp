@@ -92,7 +92,41 @@ void pawnPositions(const WorldState& previous, const WorldState& current, f32 al
     }
 }
 
-void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPlayers>& at, const std::array<bool, session::kMaxPlayers>& has,
+void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
+                 render::DrawList& out) {
+    const render::MeshId box = models.boxMesh();
+    const JuiceTuning& j = look.juice;
+    const f32 time = static_cast<f32>(viewTime);
+    auto herbColor = [&](u32 herb) { return herb < world.tables.herbs.size() ? world.tables.herbs[herb].color.value : 0xFFFFFFFFu; };
+    for (u32 i = 0; i < current.herbSpotCount; ++i) {
+        const HerbSpot& spot = current.herbSpots[i];
+        const Vec3 base = spot.position + Vec3{0.0f, j.sourceSize.y * 0.5f, 0.0f};
+        out.add(box, {base, 0xFF404850u, Quat{}, j.sourceSize, 0});
+        for (u32 k = 0; k < spot.stock; ++k) { // stock: cubes in a row on the base
+            const f32 x = (static_cast<f32>(k) - 0.5f * static_cast<f32>(spot.maxStock - 1)) * j.stockSize * 1.3f; // const-ok: spacing
+            const Vec3 at = base + Vec3{x, j.sourceSize.y * 0.5f + j.stockSize * 0.5f, 0.0f};
+            out.add(box, {at, herbColor(spot.herb), quatFromAxisAngle({0, 1, 0}, time + static_cast<f32>(k)), Vec3{j.stockSize, j.stockSize, j.stockSize},
+                          render::instanceFlash(0, 0.2f)}); // const-ok: a little glow
+        }
+    }
+    for (u32 i = 0; i < current.cauldronCount; ++i) {
+        const CauldronSpot& c = current.cauldrons[i];
+        if (c.user != kNoSlot) {
+            const f32 pulse = 0.5f + 0.5f * std::sin(time * 6.0f); // const-ok: bubbling pulse
+            out.add(box, {c.position + Vec3{0.0f, j.pillarSize.y * 0.5f, 0.0f}, j.pillarColor.value, Quat{}, j.pillarSize,
+                          render::instanceFlash(0, 0.3f + 0.4f * pulse)}); // const-ok: glow range
+        }
+        if (!c.lockout.ready(current.tick))
+            out.add(box, {c.position + Vec3{0.0f, 0.55f, 0.0f}, j.lockedColor.value, Quat{}, Vec3{1.3f, 0.1f, 1.3f}, 0}); // const-ok: lid on the 1 m body
+    }
+    for (auto [id, herb] : current.dropped) {
+        const f32 bob = j.droppedBob * (0.5f + 0.5f * std::sin(time * 3.0f + static_cast<f32>(id.slot))); // const-ok: bob rate
+        out.add(box, {herb.position + Vec3{0.0f, j.droppedSize * 0.5f + bob, 0.0f}, herbColor(herb.herb),
+                      quatFromAxisAngle({0, 1, 0}, time * 2.0f), Vec3{j.droppedSize, j.droppedSize, j.droppedSize}, render::instanceFlash(0, 0.3f)}); // const-ok: spin, glow
+    }
+}
+
+void drawWorld(const World& world, const WorldState& current, const std::array<Vec3, session::kMaxPlayers>& at, const std::array<bool, session::kMaxPlayers>& has,
                u32 local, const ViewTuning& look, const Juice& juice, CharacterView& chars, f64 viewTime, asset::ModelCache& models,
                render::DrawList& out) {
     const render::MeshId box = models.boxMesh();
@@ -108,6 +142,15 @@ void drawWorld(const WorldState& current, const std::array<Vec3, session::kMaxPl
         const PlayerSlot& p = current.slots[slot];
         Color color = look.playerColors[slot % look.playerColors.size()];
         PawnLook l = juice.look(slot);
+        if (p.role == Role::Escaped) { // a statue: no player color, the chosen look (while choosing: me, glowing)
+            const u32 rows = world.tables.statues.size();
+            if (p.statueLook < rows) {
+                const StatueLook& sl = world.tables.statues[p.statueLook];
+                out.add(box, {at[slot] + Vec3{0.0f, (sl.size.y - look.pawnSize.y) * 0.5f, 0.0f}, sl.color.value, Quat{}, sl.size, 0});
+                continue;
+            }
+            l.flash = std::max(l.flash, look.juice.statueChoosingFlash);
+        }
         const bool tagger = p.role == Role::Tagger;
         const bool downed = p.role == Role::Survivor && p.health == Health::Downed;
         if (tagger) { // M8: the set's tagger form. For now bigger and tinted crimson

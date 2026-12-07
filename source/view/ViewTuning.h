@@ -105,6 +105,15 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(Vec3, swapLight, (Vec3{8.0f, 1.5f, 1.8f}), "교체 불빛 (선형 색 × 세기)");
     MEALKIT_FIELD(f32, swapLightSeconds, 0.35f, "교체 불빛 시간 (초)");
     MEALKIT_FIELD(f32, dangerVignette, 0.35f, "기절했을 때 비네트");
+    // Herbs, cauldrons, statues (graybox look until M8)
+    MEALKIT_FIELD(Vec3, sourceSize, (Vec3{0.9f, 0.4f, 0.9f}), "약초 수급처 받침 크기 (m)");
+    MEALKIT_FIELD(f32, stockSize, 0.25f, "재고 한 개 크기 (m)");
+    MEALKIT_FIELD(f32, droppedSize, 0.3f, "떨어진 약초 크기 (m)");
+    MEALKIT_FIELD(f32, droppedBob, 0.12f, "떨어진 약초 오르내림 (m)");
+    MEALKIT_FIELD(Color, pillarColor, (Color::rgb(120, 255, 170)), "젓는 가마솥 빛기둥 색");
+    MEALKIT_FIELD(Vec3, pillarSize, (Vec3{0.5f, 8.0f, 0.5f}), "빛기둥 크기 (m)");
+    MEALKIT_FIELD(Color, lockedColor, (Color::rgb(200, 60, 40)), "걷어차인 가마솥 뚜껑 색");
+    MEALKIT_FIELD(f32, statueChoosingFlash, 0.6f, "조형물 고르는 동안 번쩍임");
 };
 
 using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;

@@ -6,24 +6,24 @@
 # flow.table `from`: mud = 3817136361, cold_snap = 809949796, none = 4294967295. `inside` is a bit per slot.
 seed 7
 scene scenes/tests/rules.scene
-# 11 s: slots 1, 2, 4, 5, 7 in the mud, and the cold snap is on for everyone
-tick 11s parts[8].inside == 182
+# 11 s: slots 1, 2, 4, 5 in the mud, and the cold snap is on for everyone
+tick 11s parts[8].inside == 54
 tick 11s parts[1].list[0].rule == 3817136361
 tick 11s parts[1].list[0].amount == 0.6
 tick 11s parts[1].list[1].rule == 809949796
 tick 11s parts[1].list[1].amount == 0.8
 tick 11s parts[3].list[0].rule == 809949796
-# 14 s: only slots 4 and 7 are still in the mud; slot 1 left it and keeps the cold snap
-tick 14s parts[8].inside == 144
+# 14 s: slot 1 left the mud and keeps the cold snap; slots 2, 4, 5 are still in it
+tick 14s parts[8].inside == 52
 tick 14s parts[1].list[0].rule == 4294967295
 tick 14s parts[1].list[1].rule == 809949796
 tick 14s parts[4].list[0].rule == 3817136361
-# 16 s: the cold snap ended; slot 0 walked into the mud, slot 1 has nothing
+# 16 s: the cold snap ended; slot 2 is still in the mud, slot 1 has nothing
 tick 16s parts[3].list[0].rule == 4294967295
-tick 16s parts[0].list[0].rule == 3817136361
+tick 16s parts[2].list[0].rule == 3817136361
 tick 16s parts[1].list[0].rule == 4294967295
 tick 16s parts[1].list[1].rule == 4294967295
-# 31 s: the second cold snap; slot 1 has both (mud first, then the snap)
+# 31 s: the second cold snap reaches everyone, and nobody is in the mud
+tick 31s parts[8].inside == 0
 tick 31s parts[0].list[0].rule == 809949796
-tick 31s parts[1].list[0].rule == 3817136361
-tick 31s parts[1].list[1].rule == 809949796
+tick 31s parts[7].list[1].rule == 809949796

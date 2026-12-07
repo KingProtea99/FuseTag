@@ -41,7 +41,18 @@ void cancelAction(World& world, u32 slot) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[slot];
     if (p.action == Action::None) return;
-    const EventKind kind = p.action == Action::Heal ? EventKind::HealEnd : EventKind::GrabCancel;
+    EventKind kind = EventKind::GrabCancel;
+    switch (p.action) {
+    case Action::Heal: kind = EventKind::HealEnd; break;
+    case Action::Gather: kind = EventKind::GatherStop; break;
+    case Action::Stir:
+        kind = EventKind::StirStop;
+        stopStirring(world, slot);
+        break;
+    case Action::Kick: kind = EventKind::KickStop; break;
+    case Action::Grab:
+    case Action::None: break;
+    }
     const u32 target = p.actionTarget;
     world.events.push(makeEvent(kind, static_cast<u8>(slot), pawnAt(s, slot), 0.0f,
                                 target < s.playerCount ? static_cast<u8>(target) : kNoPlayer));

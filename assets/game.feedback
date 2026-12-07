@@ -82,6 +82,67 @@ reaction EndgameStart
 reaction MatchEnd
   sound roundWin
 
+reaction GatherStart
+  sound rustle
+  effect leaves
+
+reaction HerbGathered
+  sound pickup
+  effect star
+
+reaction HerbPickup
+  sound pickup
+
+reaction HerbDropped
+  sound rustle
+  effect leaves
+
+reaction HerbReturned
+  sound crateBack
+
+reaction StirStart
+  sound itemUse
+  effect spark
+
+reaction SkillCheck.local
+  players local
+  sound countdown
+
+reaction SkillHit.local
+  players local
+  sound go
+
+reaction CauldronFail
+  sound blast
+  effect smoke
+  shake 0.2
+  shakeSeconds 0.3
+  shakeRange 40
+
+reaction KickStart
+  sound shove
+
+reaction Kicked
+  sound shoveHit
+  effect dust
+  shake 0.12
+  shakeRange 12
+
+reaction Escaped
+  sound roundWin
+  effect star
+  shake 0.08
+  shakeRange 20
+
+reaction Escaped.local
+  players local
+  flash 0.4
+  flashSeconds 0.5
+  flashColor #F0C850
+
+reaction StatueChosen
+  effect dust
+
 reaction Land
   sound land
   soundParam speed
