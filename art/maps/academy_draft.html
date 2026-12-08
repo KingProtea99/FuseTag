@@ -80,7 +80,7 @@ ol.steps b { font-weight: 500; }
   <span class="eyebrow">FuseTag · Map 1 · Draft v0</span>
   <h1>달빛 마법학교</h1>
   <p class="lede"><b>가운데 천문탑, 그 둘레의 회랑, 바깥의 여섯 방.</b> 약초는 방 안쪽 깊은 곳에, 가마솥은 방 사이의 열린 모서리에 둡니다.</p>
-  <p class="meta">초안 2026-12-08 · 지금 그레이박스(44×44m, 기둥과 낮은 벽)를 대체할 배치안입니다. 승인되면 박스로 먼저 지어 봇 매치로 동선을 확인하고, 그다음 에셋을 입힙니다.</p>
+  <p class="meta">초안 2026-12-08 · 그레이박스 지음: <code>assets/scenes/academy.scene</code> (<code>art/maps/make_academy_scene.py</code>로 생성). 아래 점검표에 봇 매치 측정값을 채웠습니다.</p>
 </header>
 
 <section>
@@ -203,7 +203,7 @@ ol.steps b { font-weight: 500; }
         <text x="320" y="616" dy="-2">분수 정원</text>
         <text x="100" y="478">의식 마당</text>
         <text x="320" y="300" fill="#E6EBF5">천문탑</text>
-        <text x="320" y="345" font-size="11">옥상 +8m</text>
+        <text x="320" y="345" font-size="11">옥상 +6m</text>
         <text x="320" y="200" font-size="11">회랑</text>
         <text x="320" y="440" font-size="11">안뜰</text>
       </g>
@@ -234,8 +234,8 @@ ol.steps b { font-weight: 500; }
     <p class="muted">방마다 동선의 성격이 다르게 정했습니다. 약초가 있는 방은 위험을 감수하는 곳, 가마솥 자리는 들키는 곳입니다.</p>
   </div>
   <div class="rooms">
-    <div class="room"><div class="top"><h3>천문탑 옥상</h3><span class="herb"><i style="background:#CFE0FF"></i>월광초</span></div>
-      <dl><dt>동선</dt><dd>탑 바깥 나선 경사로로만 오름. 막다른 곳이라 가장 위험, 대신 낙법 퍽으로 뛰어내려 도망칠 수 있음</dd>
+    <div class="room"><div class="top"><h3>천문탑 옥상 (+6m)</h3><span class="herb"><i style="background:#CFE0FF"></i>월광초</span></div>
+      <dl><dt>동선</dt><dd>탑 바깥 경사로 세 구간(남·동·북) → 서쪽 발코니로 올라감. 막다른 곳이라 가장 위험, 대신 낙법 퍽으로 뛰어내려 도망칠 수 있음</dd>
       <dt>분위기</dt><dd>맵에서 달에 가장 가까운 곳. 망원경, 별자리 바닥 문양, 달빛만</dd>
       <dt>에셋</dt><dd>탑 몸통·망원경은 Blender 스크립트, 난간·계단은 Dungeon 팩</dd></dl></div>
     <div class="room"><div class="top"><h3>도서관 금서 구역</h3><span class="herb"><i style="background:#E6EBF5"></i>유령꽃</span></div>
@@ -286,8 +286,9 @@ ol.steps b { font-weight: 500; }
     <tr><td>방마다 출구</td><td class="n">≥ 2</td><td class="n warn">옥상·저장고 1~2</td><td>막다른 곳은 일부러 둘만. 위험 = 보상</td></tr>
     <tr><td>창틀·장벽 간격</td><td class="n">12–20m</td><td class="n ok">약 14m</td><td>술래가 15% 빨라서 순환 한 바퀴가 이보다 길면 잡힘</td></tr>
     <tr><td>조형물 장식</td><td class="n">≥ 16</td><td class="n ok">20</td><td>탈출자가 섞이려면 진짜가 더 많아야 함</td></tr>
-    <tr><td>첫 탈출 시각 (봇)</td><td class="n">5–8분</td><td class="n">측정 전</td><td>12분 판, 막판 3분 단축이 의미 있게</td></tr>
-    <tr><td>봇 내비 그리드</td><td class="n">3층 이하</td><td class="n ok">3</td><td>NavGrid는 한 칸에 4층까지 (지하·지상·옥상)</td></tr>
+    <tr><td>첫 탈출 시각 (봇)</td><td class="n">5–8분</td><td class="n warn">3.3분</td><td>봇 8판 중간값 (그레이박스 3.7분). 평균 3.6/6명 탈출. 사람 플레이로 다시 잼</td></tr>
+    <tr><td>벽 두께</td><td class="n">≥ 0.5m</td><td class="n ok">0.6m</td><td>봇 길찾기 격자(0.5m)보다 얇으면 벽이 격자에서 사라져 봇이 벽에 박힘</td></tr>
+    <tr><td>봇 내비 그리드</td><td class="n">4층 이하</td><td class="n ok">3</td><td>NavGrid는 한 칸에 4층까지 (지하·지상·옥상)</td></tr>
   </table></div>
 </section>
 

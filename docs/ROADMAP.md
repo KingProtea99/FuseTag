@@ -230,7 +230,7 @@ Graybox art still; a muted video of a match reads clearly.
 
 ## M9. Map 1: Magic Academy at Night
 
-- [ ] Layout: halls and courtyard around a central tower; the six source rooms (observatory roof, alchemy lab, underground storeroom, greenhouse, garden fountain, library restricted section); 2–3 cauldrons placed so no source is next to one. Graybox first, play with bots, then art.
+- [ ] Layout: graybox built 2026-12-08 as `assets/scenes/academy.scene`, written by `art/maps/make_academy_scene.py` from the plan in `art/maps/academy_draft.html` (64 m, cloister ring, tower roof +6 m, basement -3 m). Bot matches (8 seeds): 3.6 of 6 escape, first escape median 3.3 min (graybox: 2.1, 3.7 min); grabs are rare (0-4 per match). Left: make it the start scene after a human playtest, tune the first escape toward 5-8 min, then art.
 - [ ] Windows, cabinets and barriers placed for loops between rooms; statue decorations in every hall so escaped players can blend in.
 - [ ] Atmosphere: moonlight, floating candles (view-side lights), glowing herbs (emissive), cool LUT.
 
