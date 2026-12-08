@@ -120,6 +120,15 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(Color, barrierColor, (Color::rgb(190, 110, 255)), "세운 마법 장벽 색");
     MEALKIT_FIELD(Color, barrierRuneColor, (Color::rgb(120, 70, 170)), "세우기 전 장벽 바닥 무늬 색");
     MEALKIT_FIELD(f32, barrierGlow, 0.45f, "세운 장벽 빛 (0~1)");
+    // Information, perks, abilities (graybox look until M7/M8)
+    MEALKIT_FIELD(Color, footprintColor, (Color::rgb(255, 80, 60)), "발자국 색 (술래에게만)");
+    MEALKIT_FIELD(Vec3, footprintSize, (Vec3{0.25f, 0.03f, 0.35f}), "발자국 크기 (m)");
+    MEALKIT_FIELD(Color, firewallColor, (Color::rgb(255, 120, 30)), "화염벽 색");
+    MEALKIT_FIELD(Color, frostColor, (Color::rgb(150, 220, 255)), "서리 장판 색");
+    MEALKIT_FIELD(Color, vineColor, (Color::rgb(80, 200, 70)), "덩굴 색");
+    MEALKIT_FIELD(Color, sealColor, (Color::rgb(220, 40, 40)), "봉인된 창틀 표시 색");
+    MEALKIT_FIELD(Color, revealColor, (Color::rgb(255, 60, 40)), "끓어넘친 가마솥 표시 색 (술래에게만)");
+    MEALKIT_FIELD(Vec3, beaconSize, (Vec3{0.2f, 12.0f, 0.2f}), "약초 감각 기둥 크기 (m)");
 };
 
 using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;

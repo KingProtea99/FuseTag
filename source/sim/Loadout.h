@@ -10,9 +10,9 @@ namespace fusetag {
 
 MEALKIT_STRUCT(Loadout) {
     MEALKIT_FIELD(mealkit::u32, set, 0, "캐릭터 세트 (tables/sets.table 행 번호)");
-    MEALKIT_FIELD(mealkit::u32, taggerPerk, 0, "술래 퍽 (M4)");
-    MEALKIT_FIELD(mealkit::u32, mobilityPerk, 0, "기동력 퍽 (M4)");
-    MEALKIT_FIELD(mealkit::u32, wildcardPerk, 0, "변수 퍽 (M4)");
+    MEALKIT_FIELD(mealkit::u32, taggerPerk, 0, "술래 퍽 (tables/perks.table 행 번호; 다른 종류면 그 종류의 첫 행)");
+    MEALKIT_FIELD(mealkit::u32, mobilityPerk, 0, "기동력 퍽");
+    MEALKIT_FIELD(mealkit::u32, wildcardPerk, 0, "변수 퍽");
 };
 
 } // namespace fusetag

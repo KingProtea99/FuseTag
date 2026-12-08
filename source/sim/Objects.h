@@ -51,6 +51,21 @@ MEALKIT_OBJECT(Barrier) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
+// Test loadout (marker): in this scene, seat `slot` (bot or person) plays with this set and these perks, and may be made to start as a tagger or a
+// survivor. For test arenas (scenarios); empty fields keep the bot's random choice
+MEALKIT_ENUM(StartRole, mealkit::u8, Random, Tagger, Survivor);
+MEALKIT_OBJECT(TestLoadout) {
+    static constexpr const char* kObjectLabel = "Test loadout";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
+    MEALKIT_FIELD(mealkit::u32, slot, 1, "Seat (player slot)");
+    MEALKIT_FIELD(StartRole, start, StartRole::Random, "Starts as");
+    MEALKIT_FIELD(mealkit::RowRef<CharacterSet>, set, {}, "Character set");
+    MEALKIT_FIELD(mealkit::RowRef<PerkKind>, taggerPerk, {}, "Tagger perk");
+    MEALKIT_FIELD(mealkit::RowRef<PerkKind>, mobilityPerk, {}, "Mobility perk");
+    MEALKIT_FIELD(mealkit::RowRef<PerkKind>, wildcardPerk, {}, "Wildcard perk");
+    MEALKIT_FIELD(bool, plain, false, "Plain: no perks and no ability (base rule tests)");
+};
+
 // Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)
 MEALKIT_OBJECT(RuleZone) {
     static constexpr const char* kObjectLabel = "Rule zone";

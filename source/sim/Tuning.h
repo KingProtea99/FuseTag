@@ -84,6 +84,11 @@ MEALKIT_STRUCT(Tuning) {
     // Escape and statues
     MEALKIT_FIELD(mealkit::Ticks, statueChoiceTime, mealkit::Ticks::seconds(5.0f), "조형물 고르는 시간 (초, 지나면 첫 번째)");
     MEALKIT_FIELD(mealkit::f32, statueMass, 30.0f, "조형물 질량 (kg, 가벼워서 밀린다)");
+    // Information and perks (sim/Info.cpp, sim/Perks.cpp)
+    MEALKIT_FIELD(mealkit::f32, terrorRadius, 24.0f, "공포 반경 (m, 생존자에게 심장 박동)");
+    MEALKIT_FIELD(mealkit::Ticks, footprintLife, mealkit::Ticks::seconds(7.0f), "발자국이 보이는 시간 (초, 술래만)");
+    MEALKIT_FIELD(mealkit::Ticks, footprintEvery, mealkit::Ticks::seconds(0.3f), "달리는 생존자가 발자국을 남기는 간격 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, exhaustTime, mealkit::Ticks::seconds(40.0f), "탈진 (초, 달리는 동안 안 줄어듦)");
     // Speeds (m/s; move.speed is only the engine's reference, these are what characters run at)
     MEALKIT_FIELD(mealkit::f32, survivorRun, 4.0f, "생존자 달리기 (m/s, 기본 이동)");
     MEALKIT_FIELD(mealkit::f32, walk, 2.26f, "걷기 (m/s)");

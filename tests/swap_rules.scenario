@@ -1,35 +1,32 @@
-# Role swaps in the cage test arena (eight bots in a 10 m box). Play starts at 3 s with slots 2 and 3 as taggers.
-# Slot 7 is downed at tick 287 (its body becomes a ghost: no physics body, nobody is blocked). Slot 3 holds interact next to it
-# from tick 292; slot 2 joins at 304. After swapHoldTime (1 s, 30 ticks) slot 3 and slot 7 swap on one tick (322):
-# slot 7 stands up as a healthy tagger held for tagHold (3 s) with its ability ready when the hold ends; slot 3 is a healthy
-# survivor with the escape boost (3 s) and tag-back immunity from slot 7 (10 s). Slot 2's grab on the same survivor is cancelled.
+# Role swaps in the cage test arena (eight plain bots). Play starts at 3 s with slots 0 and 1 as taggers. Slot 4 is downed at tick 195
+# (its body becomes a ghost: no physics body, nobody is blocked). Slots 0 and 1 both hold interact next to it from 203. After
+# swapHoldTime (1 s, 30 ticks) slot 0 and slot 4 swap on one tick (233): slot 4 stands up as a healthy tagger held for tagHold (3 s)
+# with its ability ready when the hold ends; slot 0 is a healthy survivor with the escape boost (3 s) and tag-back immunity from
+# slot 4 (10 s). Slot 1's grab on the same survivor is cancelled.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 7
 scene scenes/tests/cage.scene
-tick 90 slots[2].role == Tagger
-tick 90 slots[3].role == Tagger
-tick 90 slots[7].role == Survivor
-tick 287 slots[7].health == Downed
-tick 287 pawns[7].ghost == true
-tick 292 slots[3].action == Grab
-tick 292 slots[3].actionTarget == 7
-tick 304 slots[2].action == Grab
-tick 321 swaps == 0
-tick 321 slots[3].actionTicks == 29
-tick 322 swaps == 1
-tick 322 slots[7].role == Tagger
-tick 322 slots[7].health == Healthy
-tick 322 pawns[7].ghost == false
-tick 322 slots[7].hold.readyTick == 412
-tick 322 slots[7].abilityReady.readyTick == 412
-tick 322 slots[3].role == Survivor
-tick 322 slots[3].health == Healthy
-tick 322 slots[3].boost.readyTick == 412
-tick 322 slots[3].immune.readyTick == 622
-tick 322 slots[3].immuneFrom == 7
-tick 322 slots[3].swaps == 1
-tick 323 slots[2].action == None
-# Later swaps keep the two taggers: 6 by 899
-tick 899 swaps == 6
-tick 899 slots[1].role == Tagger
-tick 899 slots[5].role == Tagger
+tick 195 slots[4].health == Downed
+tick 195 pawns[4].ghost == true
+tick 203 slots[0].action == Grab
+tick 203 slots[0].actionTarget == 4
+tick 203 slots[1].action == Grab
+tick 232 swaps == 0
+tick 232 slots[0].actionTicks == 29
+tick 233 swaps == 1
+tick 233 slots[4].role == Tagger
+tick 233 slots[4].health == Healthy
+tick 233 pawns[4].ghost == false
+tick 233 slots[4].hold.readyTick == 323
+tick 233 slots[4].abilityReady.readyTick == 323
+tick 233 slots[0].role == Survivor
+tick 233 slots[0].health == Healthy
+tick 233 slots[0].boost.readyTick == 323
+tick 233 slots[0].immune.readyTick == 533
+tick 233 slots[0].immuneFrom == 4
+tick 233 slots[0].swaps == 1
+tick 233 slots[1].action == None
+# Later swaps keep the two taggers: 4 by 677
+tick 677 swaps == 4
+tick 677 slots[5].role == Tagger
+tick 677 slots[6].role == Survivor

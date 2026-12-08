@@ -78,6 +78,38 @@ MEALKIT_ENUM(Health, u8, Healthy, Vulnerable, Downed);
 MEALKIT_ENUM(Action, u8, None, Heal, Grab, Gather, Stir, Kick, Vault, Enter, Leave, Open, Raise, Pass, Break);
 MEALKIT_ENUM(BarrierState, u8, Down, Raised, Broken);
 
+// A glowing footprint left by a running survivor (sim/Info.cpp). Taggers see it for `life` ticks (Hunter's Eye: longer)
+MEALKIT_STRUCT(Footprint) {
+    MEALKIT_FIELD(Vec3, position, {}, "위치 (바닥)");
+    MEALKIT_FIELD(u32, owner, kNoSlot, "남긴 생존자");
+    MEALKIT_FIELD(u32, born, 0, "남긴 틱");
+    MEALKIT_FIELD(u32, life, 0, "보이는 틱 (Lightweight면 짧음)");
+};
+
+// Tagger abilities in the world (sim/Abilities.cpp)
+MEALKIT_STRUCT(FireWall) {
+    MEALKIT_FIELD(Vec3, center, {}, "가운데");
+    MEALKIT_FIELD(Vec3, facing, (Vec3{0.0f, 0.0f, 1.0f}), "벽이 마주 보는 방향 (세운 술래가 바라본 방향)");
+    MEALKIT_FIELD(Vec3, halfExtents, {}, "반 크기 (x = 폭, y = 높이, z = 두께; facing 기준)");
+    MEALKIT_FIELD(mealkit::physics::BodyId, body, mealkit::physics::kInvalidBody, "물리 바디");
+    MEALKIT_FIELD(TickTimer, expires, {}, "사라지는 때");
+};
+MEALKIT_STRUCT(FrostZone) {
+    MEALKIT_FIELD(Vec3, center, {}, "가운데");
+    MEALKIT_FIELD(f32, radius, 0.0f, "반지름 (m)");
+    MEALKIT_FIELD(f32, slow, 0.0f, "생존자 속도 감소 비율");
+    MEALKIT_FIELD(TickTimer, expires, {}, "사라지는 때");
+};
+MEALKIT_STRUCT(Vine) {
+    MEALKIT_FIELD(Vec3, position, {}, "위치");
+    MEALKIT_FIELD(Vec3, direction, {}, "날아가는 방향 (길이 1)");
+    MEALKIT_FIELD(f32, speed, 0.0f, "속도 (m/s)");
+    MEALKIT_FIELD(f32, left, 0.0f, "남은 거리 (m)");
+    MEALKIT_FIELD(f32, radius, 0.0f, "맞는 거리 (m)");
+    MEALKIT_FIELD(u32, rootTicks, 0, "속박 시간 (틱)");
+    MEALKIT_FIELD(u32, owner, kNoSlot, "던진 술래");
+};
+
 // A window from the scene (VaultWindow object, axis-aligned): a sill that blocks, crossed only by vaulting along `axis`
 MEALKIT_STRUCT(WindowSpot) {
     MEALKIT_FIELD(Vec3, center, {}, "가운데");
@@ -86,6 +118,8 @@ MEALKIT_STRUCT(WindowSpot) {
     MEALKIT_FIELD(f32, halfDepth, 0.2f, "두께의 반 (m)");
     MEALKIT_FIELD(f32, top, 1.0f, "창틀 윗면 높이 (m)");
     MEALKIT_FIELD(u32, user, kNoSlot, "넘는 사람 (한 번에 한 명)");
+    MEALKIT_FIELD(TickTimer, sealed, {}, "봉인의 창틀: 못 넘는 동안");
+    MEALKIT_FIELD(TickTimer, sealCooldown, {}, "봉인의 창틀: 다시 봉인되기까지");
 };
 
 // A cabinet from the scene (Cabinet object, axis-aligned box that blocks): one survivor hides inside; the door faces `front`
@@ -138,6 +172,7 @@ MEALKIT_STRUCT(CauldronSpot) {
     MEALKIT_FIELD(Vec3, position, {}, "위치");
     MEALKIT_FIELD(u32, user, kNoSlot, "젓는 사람");
     MEALKIT_FIELD(TickTimer, lockout, {}, "걷어차여서 못 쓰는 동안");
+    MEALKIT_FIELD(TickTimer, revealed, {}, "끓어넘침: 술래에게 보이는 동안");
 };
 
 // A character in the world. A downed survivor's body is a ghost: no physics body, so nobody is blocked by it (sim/Players.cpp).
@@ -158,6 +193,7 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_FIELD(TickTimer, respawn, {}, "리스폰");
     // Loadout (copied at match start, sim/Loadout.h)
     MEALKIT_FIELD(u32, setId, 0, "캐릭터 세트 (tables/sets.table 행 번호)");
+    MEALKIT_FIELD(bool, plain, false, "퍽·고유 능력 없음 (테스트 좌석)");
     MEALKIT_FIELD(u32, taggerPerk, 0, "술래 퍽");
     MEALKIT_FIELD(u32, mobilityPerk, 0, "기동력 퍽");
     MEALKIT_FIELD(u32, wildcardPerk, 0, "변수 퍽");
@@ -174,6 +210,17 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_ROUND_FIELD(Vec3, moveFrom, {}, "스크립트 이동 시작 (넘기, 장벽 통과)");
     MEALKIT_ROUND_FIELD(Vec3, moveTo, {}, "스크립트 이동 끝");
     MEALKIT_ROUND_FIELD(u32, moveTicks, 0, "스크립트 이동 시간 (틱)");
+    // Information and perks (sim/Info.cpp, sim/Perks.cpp)
+    MEALKIT_ROUND_FIELD(bool, running, false, "달리는 중 (생존자: 걷기·앉기 아니고 움직임)");
+    MEALKIT_ROUND_FIELD(u32, nextFootprint, 0, "다음 발자국을 남기는 틱");
+    MEALKIT_ROUND_FIELD(u32, exhaust, 0, "남은 탈진 (틱, 달리는 동안 안 줄어듦)");
+    MEALKIT_ROUND_FIELD(TickTimer, perkBoost, {}, "퍽 가속 (질주, 낙법, 도약)");
+    MEALKIT_ROUND_FIELD(f32, perkBoostMul, 1.0f, "퍽 가속 배율");
+    MEALKIT_ROUND_FIELD(bool, leapPending, false, "도약: 착지하면 가속");
+    MEALKIT_ROUND_FIELD(u32, crouchTicks, 0, "그림자 걸음: 앉아 있은 틱");
+    MEALKIT_ROUND_FIELD(TickTimer, shadow, {}, "그림자 걸음: 앉아서 달리는 동안");
+    MEALKIT_ROUND_FIELD(TickTimer, deadHard, {}, "데드하드: 공격을 버티는 동안");
+    MEALKIT_ROUND_FIELD(TickTimer, rooted, {}, "덩굴 속박: 못 움직이는 동안");
     MEALKIT_ROUND_FIELD(TickTimer, immune, {}, "되잡기 면역");
     MEALKIT_ROUND_FIELD(u32, immuneFrom, kNoSlot, "면역 대상 (교체한 새 술래)");
     MEALKIT_ROUND_FIELD(TickTimer, boost, {}, "교체 직후 빨라짐");
@@ -228,13 +275,15 @@ MEALKIT_STRUCT(PlayerSlot) {
 //   Swap: player = old tagger (now survivor), other = new tagger. NewTagger: a starting tagger.
 //   Herb events: value = herb row. CauldronFail: heard map-wide (position = the cauldron). Kicked: player = kicker, other = stirrer.
 //   SkillCheck: a needle starts (value = success zone start, seconds). Escaped: value = escape order. StatueChosen: value = statues row.
+//   PerkUsed: value = PerkEffect. Ability: value = AbilityKind (Blink: position = where it landed). VineHit: other = the rooted.
 //   Vault: value = 1 when loud (running survivor). CabinetOpen: value = 1 when someone was inside (swap). Barrier*: position = barrier.
 MEALKIT_ENUM(EventKind, u8, Spawn, Land, Fall, Countdown, MatchStart, MatchEnd, Impact, HoldEnd, NewTagger, Attack, Miss, Hit,
              Downed, Recovered, HealStart, HealEnd, GrabStart, GrabCancel, Swap, EndgameStart, GatherStart, GatherStop,
              HerbGathered, StockBack, HerbDropped, HerbPickup, HerbReturned, StirStart, StirStop, SkillCheck, SkillHit,
              CauldronFail, KickStart, KickStop, Kicked, Escaped, StatueChosen, Vault, VaultEnd, CabinetEnter, CabinetHide,
              CabinetLeave, CabinetOpenStart, CabinetOpen, BarrierRaise, BarrierStun, BarrierPass, BarrierBreakStart, BarrierBreak,
-             StunEnd);
+             StunEnd, PerkUsed, Exhausted, ExhaustEnd, DeadHardBlock, WindowSealed, CauldronRevealed, Ability, FirewallEnd, VineHit,
+             Blink);
 inline constexpr u8 kNoPlayer = 0xFF;
 
 MEALKIT_STRUCT(GameEvent) {
@@ -290,6 +339,13 @@ MEALKIT_STRUCT(WorldState) {
     MEALKIT_FIELD(u32, vaults, 0, "이번 매치 창틀 넘은 수");
     MEALKIT_FIELD(u32, catches, 0, "이번 매치 캐비닛 적발 수");
     MEALKIT_FIELD(u32, stuns, 0, "이번 매치 장벽 기절 수");
+    MEALKIT_FIELD(mealkit::sim::Pool<Footprint>, footprints, {}, "발자국");
+    MEALKIT_FIELD(mealkit::sim::Pool<FireWall>, firewalls, {}, "화염벽");
+    MEALKIT_FIELD(mealkit::sim::Pool<FrostZone>, frostZones, {}, "서리 장판");
+    MEALKIT_FIELD(mealkit::sim::Pool<Vine>, vines, {}, "날아가는 덩굴");
+    MEALKIT_ARRAY(u32, kPerkEffects, perkUses, "퍽이 발동한 수 (PerkEffect 순서)");
+    MEALKIT_ARRAY(u32, kAbilityKinds, abilityUses, "고유 능력을 쓴 수 (AbilityKind 순서)");
+    MEALKIT_FIELD(u32, vineHits, 0, "덩굴에 속박된 수");
     MEALKIT_FIELD(mealkit::Pcg32, rng, {}, "난수 (시작 술래, 봇)");
     MEALKIT_FIELD(mealkit::systems::ComponentStore, parts, {}, "조합한 부품 (game.compose)");
 };
@@ -297,6 +353,7 @@ MEALKIT_STRUCT(WorldState) {
 // Definition tables read at match start (app/Headless.cpp startWorld; content hash)
 struct GameTables {
     mealkit::sim::Table<CharacterSet> sets;  // tables/sets.table (herb refs resolved)
+    mealkit::sim::Table<PerkKind> perks;     // tables/perks.table
     mealkit::sim::Table<HerbKind> herbs;     // tables/herbs.table
     mealkit::sim::Table<StatueLook> statues; // tables/statues.table
     mealkit::sim::Table<FlowRow> flow;       // tables/flow.table
@@ -329,6 +386,13 @@ struct World {
     GameTables tables;                      // definition tables (content hash)
     mealkit::systems::Runner systems; // runs game.compose and flow.table on state.parts (not state: same on every peer)
     u32 zoneCount = 0;                // RuleZone objects in scene order: state.parts slots of kind RuleZone
+    struct TestSeat {                  // TestLoadout objects of the scene (not state: same on every peer)
+        u32 slot = kNoSlot;
+        StartRole start = StartRole::Random;
+        u32 set = kNoSlot, taggerPerk = kNoSlot, mobilityPerk = kNoSlot, wildcardPerk = kNoSlot;
+        bool plain = false;
+    };
+    std::vector<TestSeat> testSeats;
     mealkit::sim::NavGrid nav;         // baked from the static scene at reset, same on every peer (not state)
     mealkit::sim::NavSearch navSearch; // A* scratch memory (not state)
 
@@ -356,5 +420,11 @@ bool hasAllHerbs(const World& world, u32 slot);
 bool frozen(const WorldState& state, u32 slot);           // held (new tagger, statue choice) or stunned by a barrier
 bool hidden(const PlayerSlot& slot);                       // inside a cabinet (nobody can see, hit, heal or grab them)
 bool scripted(const PlayerSlot& slot);                     // vaulting or passing a barrier: the body follows a script
+bool hasPerk(const World& world, u32 slot, PerkEffect effect); // the slot's perk of that kind is this one and works in its role
+const PerkKind* perkOf(const World& world, u32 slot, PerkEffect effect); // that perk's row (nullptr if the slot doesn't have it working)
+bool anyTaggerHas(const World& world, PerkEffect effect);  // some tagger has this tagger perk
+f32 nearestTaggerDistance(const WorldState& state, u32 slot); // flat distance to the nearest tagger (a big number if none)
+bool inTerrorRadius(const World& world, u32 slot);         // a survivor within terrorRadius of a tagger (heartbeat)
+bool footprintVisibleTo(const World& world, const Footprint& f, u32 tagger); // Hunter's Eye stretches the life for that tagger
 
 } // namespace fusetag

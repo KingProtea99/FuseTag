@@ -140,6 +140,8 @@ On the swap tick:
 
 **Exhaustion**: mobility perks and some wildcard perks (Dead Hard) cause exhaustion (40 s); while exhausted, exhaustion perks can't be used. Exhaustion doesn't recover while running.
 
+Tagger perks belong to the player and work whenever they are a tagger. Sealing Sill and Boil Over act when any tagger has them. Exhaustion runs as a timer that only counts down while not running. Dead Hard withstands a hit, but the tagger's swing still counts as a hit for their recovery.
+
 ### Tagger perks (while a tagger)
 
 | Perk | Effect |

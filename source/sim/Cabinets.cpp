@@ -36,6 +36,13 @@ u32 doorTarget(const World& world, u32 slot) {
     return best;
 }
 
+// Quick Hands: the tagger opens faster
+u32 openTicks(const World& world, u32 tagger) {
+    const u32 base = world.tuning.cabinetOpen.value;
+    const PerkKind* quick = perkOf(world, tagger, PerkEffect::QuickHands);
+    return quick ? std::max(static_cast<u32>(static_cast<f32>(base) * (1.0f - quick->amount)), 1u) : base;
+}
+
 void startAction(World& world, u32 slot, Action action, u32 cabinet) {
     PlayerSlot& p = world.state.slots[slot];
     p.action = action;
@@ -67,6 +74,7 @@ void open(World& world, u32 tagger, u32 cabinet) {
     WorldState& s = world.state;
     CabinetSpot& c = s.cabinets[cabinet];
     c.openedAt = s.tick + 1;
+    if (hasPerk(world, tagger, PerkEffect::QuickHands)) perkUsed(world, tagger, PerkEffect::QuickHands);
     const u32 inside = c.occupant;
     world.events.push(makeEvent(EventKind::CabinetOpen, static_cast<u8>(tagger), c.center, inside != kNoSlot ? 1.0f : 0.0f,
                                 inside != kNoSlot ? static_cast<u8>(inside) : kNoPlayer));
@@ -119,7 +127,7 @@ void updateCabinets(World& world) {
             continue;
         case Action::Open:
             if (!held || !tagger || !atDoor(world, slot, p.actionTarget)) cancelAction(world, slot);
-            else if (++p.actionTicks >= t.cabinetOpen.value) {
+            else if (++p.actionTicks >= openTicks(world, slot)) {
                 const u32 c = p.actionTarget;
                 endAction(world, slot);
                 open(world, slot, c);

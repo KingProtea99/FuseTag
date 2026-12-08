@@ -51,6 +51,12 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     vm.progress = 0.0f;
     vm.progressLabel.clear();
     vm.attackReady = 1.0f;
+    vm.abilityReady = 1.0f;
+    vm.abilityName.clear();
+    vm.perks.clear();
+    vm.exhaust = 0.0f;
+    vm.exhausted = false;
+    vm.terror = 0.0f;
     vm.herbsCount = 0;
     vm.showStir = false;
     vm.skill = false;
@@ -71,7 +77,25 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         vm.myState = strings.format("hud.state.escaped", {{"order", std::to_string(me->escapeOrder)}});
         return;
     }
+    // Perks that work in my role, and exhaustion
+    for (u32 index : {me->taggerPerk, me->mobilityPerk, me->wildcardPerk}) {
+        if (index >= world.tables.perks.size()) continue;
+        const PerkKind& k = world.tables.perks[index];
+        if ((k.slot == PerkSlot::Tagger) != (me->role == Role::Tagger)) continue;
+        if (!vm.perks.empty()) vm.perks += "  ";
+        vm.perks += strings.get("perk." + world.tables.perks.ids[index]);
+    }
+    vm.exhausted = me->exhaust > 0 && me->role == Role::Survivor; // exhaustion perks are survivor perks
+    vm.exhaust = static_cast<f32>(me->exhaust) / static_cast<f32>(std::max(world.tuning.exhaustTime.value, 1u));
+    if (inTerrorRadius(world, local))
+        vm.terror = 1.0f - nearestTaggerDistance(state, local) / std::max(world.tuning.terrorRadius, 0.01f);
     if (me->role == Role::Tagger) {
+        if (me->setId < world.tables.sets.size()) {
+            const CharacterSet& set = world.tables.sets[me->setId];
+            const u32 left = me->abilityReady.remaining(state.tick);
+            vm.abilityReady = 1.0f - std::min(1.0f, static_cast<f32>(left) / static_cast<f32>(std::max(set.abilityCooldown.value, 1u)));
+            vm.abilityName = strings.get("ability." + world.tables.sets.ids[me->setId]);
+        }
         if (!me->stunned.ready(state.tick)) vm.myState = strings.get("hud.state.stunned");
         else if (!me->hold.ready(state.tick)) vm.myState = strings.get("hud.state.held");
         else if (!me->attackCooldown.ready(state.tick)) vm.myState = strings.get("hud.state.cooldown");

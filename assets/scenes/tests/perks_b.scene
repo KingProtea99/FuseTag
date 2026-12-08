@@ -1,0 +1,842 @@
+# MealKit scene
+# Test map for tests/perks_b.scenario: the graybox with every seat's loadout fixed (TestLoadout objects) and the corner platform
+# raised to 2.5 m (Breakfall). Slots 2 and 3 start as taggers. Every seat has Boil Over (even slots) or Hunter's Eye (odd); survivors
+# carry Breakfall or Shadow Step, and Steady Hands (slot 7: Lightweight, slot 5: Herb Sense)
+@format scene 4
+
+sun 0.4 0.8 0.3
+sunColor 1 0.95 0.85
+sky 0.18 0.36 0.85
+groundColor 0.2 0.17 0.14
+fog 0.55 0.7 0.95 0.003
+post toneMapping true
+post punchy true
+post exposure 0
+post lut 
+post bloomIntensity 0.25
+post bloomThreshold 1
+post bloomTint 1 1 1
+post vignette 0
+post vignetteSmoothness 0.5
+post grain 0
+post chromaticAberration 0
+
+entity
+id 1
+name Ground
+kind solid
+position 0 -0.5 0
+rotation 0 0 0 1
+scale 44 1 44
+color FF609676
+flags 1
+end
+
+entity
+id 2
+name Wall N
+kind solid
+position 0 1 22.5
+rotation 0 0 0 1
+scale 46 2 1
+color FF8A9099
+flags 1
+end
+
+entity
+id 3
+name Wall S
+kind solid
+position 0 1 -22.5
+rotation 0 0 0 1
+scale 46 2 1
+color FF8A9099
+flags 1
+end
+
+entity
+id 4
+name Wall E
+kind solid
+position 22.5 1 0
+rotation 0 0 0 1
+scale 1 2 44
+color FF8A9099
+flags 1
+end
+
+entity
+id 5
+name Wall W
+kind solid
+position -22.5 1 0
+rotation 0 0 0 1
+scale 1 2 44
+color FF8A9099
+flags 1
+end
+
+entity
+id 6
+name Pillar 1
+kind solid
+position -8 1.5 -8
+rotation 0 0 0 1
+scale 2 3 2
+color FFB0A48C
+flags 1
+end
+
+entity
+id 7
+name Pillar 2
+kind solid
+position 8 1.5 -8
+rotation 0 0 0 1
+scale 2 3 2
+color FFB0A48C
+flags 1
+end
+
+entity
+id 8
+name Pillar 3
+kind solid
+position -8 1.5 8
+rotation 0 0 0 1
+scale 2 3 2
+color FFB0A48C
+flags 1
+end
+
+entity
+id 9
+name Pillar 4
+kind solid
+position 8 1.5 8
+rotation 0 0 0 1
+scale 2 3 2
+color FFB0A48C
+flags 1
+end
+
+entity
+id 10
+name Pillar 5
+kind solid
+position 0 1.5 0
+rotation 0 0 0 1
+scale 2 3 2
+color FFB0A48C
+flags 1
+end
+
+entity
+id 11
+name Low wall 1
+kind solid
+position 0 0.75 -14
+rotation 0 0 0 1
+scale 10 1.5 0.6
+color FF8A9099
+flags 1
+end
+
+entity
+id 12
+name Low wall 2
+kind solid
+position 0 0.75 14
+rotation 0 0 0 1
+scale 10 1.5 0.6
+color FF8A9099
+flags 1
+end
+
+entity
+id 13
+name Low wall 3
+kind solid
+position -14 0.75 0
+rotation 0 0 0 1
+scale 0.6 1.5 10
+color FF8A9099
+flags 1
+end
+
+entity
+id 14
+name Low wall 4
+kind solid
+position 14 0.75 0
+rotation 0 0 0 1
+scale 0.6 1.5 10
+color FF8A9099
+flags 1
+end
+
+entity
+id 15
+name Platform
+kind solid
+position 16 1.25 16
+rotation 0 0 0 1
+scale 8 2.5 8
+color FF7C8CA6
+flags 1
+end
+
+entity
+id 16
+name Ramp W
+kind solid
+position 9 1.25 16
+rotation 0 0 0.196116 0.980581
+scale 6.5 0.3 3
+color FF7C8CA6
+flags 1
+end
+
+entity
+id 17
+name Ramp S
+kind solid
+position 16 1.25 9
+rotation -0.196116 0 0 0.980581
+scale 3 0.3 6.5
+color FF7C8CA6
+flags 1
+end
+
+entity
+id 18
+name Step block
+kind solid
+position -16 0.4 -16
+rotation 0 0 0 1
+scale 6 0.8 6
+color FF7C8CA6
+flags 1
+end
+
+entity
+id 19
+name Spawn 1
+kind spawn
+position 11 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 20
+name Spawn 2
+kind spawn
+position 7.78 0.9 7.78
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 21
+name Spawn 3
+kind spawn
+position 0 0.9 11
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 22
+name Spawn 4
+kind spawn
+position -7.78 0.9 7.78
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 23
+name Spawn 5
+kind spawn
+position -11 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 24
+name Spawn 6
+kind spawn
+position -7.78 0.9 -7.78
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 25
+name Spawn 7
+kind spawn
+position 0 0.9 -11
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 26
+name Spawn 8
+kind spawn
+position 7.78 0.9 -7.78
+rotation 0 0 0 1
+scale 1 1 1
+color FF5ADCFF
+flags 0
+end
+
+entity
+id 27
+name Match area
+kind MatchArea
+position 0 4 0
+rotation 0 0 0 1
+scale 44 12 44
+color FF50C8FF
+flags 0
+end
+
+entity
+id 101
+name Moonpetal source
+kind HerbSource
+position 16 2.5 16
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb moonpetal
+field stock 3
+field respawn 45
+end
+
+entity
+id 102
+name Embermoss source
+kind HerbSource
+position -18 0 4
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb embermoss
+field stock 3
+field respawn 45
+end
+
+entity
+id 103
+name Frostroot source
+kind HerbSource
+position -16 0.8 -16
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb frostroot
+field stock 3
+field respawn 45
+end
+
+entity
+id 104
+name Starcap source
+kind HerbSource
+position 18 0 -6
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb starcap
+field stock 3
+field respawn 45
+end
+
+entity
+id 105
+name Mandrake source
+kind HerbSource
+position 0 0 18
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb mandrake
+field stock 3
+field respawn 45
+end
+
+entity
+id 106
+name Wispbloom source
+kind HerbSource
+position 2 0 -18
+rotation 0 0 0 1
+scale 1 1 1
+color FF7AD07A
+flags 0
+field herb wispbloom
+field stock 3
+field respawn 45
+end
+
+entity
+id 107
+name Cauldron 1
+kind solid
+position 5 0.5 5
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 108
+name Cauldron 1 spot
+kind Cauldron
+position 5 0.5 5
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 109
+name Cauldron 2
+kind solid
+position -11 0.5 -4
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 110
+name Cauldron 2 spot
+kind Cauldron
+position -11 0.5 -4
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 111
+name Cauldron 3
+kind solid
+position 12 0.5 -15
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FF3A3440
+flags 0
+end
+
+entity
+id 112
+name Cauldron 3 spot
+kind Cauldron
+position 12 0.5 -15
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 201
+name Hall wall N1
+kind solid
+position -19.5 1.1 11
+rotation 0 0 0 1
+scale 5 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 202
+name Barrier N
+kind Barrier
+position -16 1.1 11
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FFC070FF
+flags 0
+end
+
+entity
+id 203
+name Hall wall N2
+kind solid
+position -12 1.1 11
+rotation 0 0 0 1
+scale 6 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 204
+name Window N
+kind VaultWindow
+position -8 0.5 11
+rotation 0 0 0 1
+scale 2 1 0.4
+color FF8C6A48
+flags 0
+end
+
+entity
+id 205
+name Hall wall N3
+kind solid
+position -5 1.1 11
+rotation 0 0 0 1
+scale 4 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 206
+name Hall wall E1
+kind solid
+position 4.5 1.1 -19.5
+rotation 0 0 0 1
+scale 0.4 2.2 5
+color FF8A9099
+flags 0
+end
+
+entity
+id 207
+name Barrier E
+kind Barrier
+position 4.5 1.1 -16
+rotation 0 0 0 1
+scale 0.4 2.2 2
+color FFC070FF
+flags 0
+end
+
+entity
+id 208
+name Hall wall E2
+kind solid
+position 4.5 1.1 -12
+rotation 0 0 0 1
+scale 0.4 2.2 6
+color FF8A9099
+flags 0
+end
+
+entity
+id 209
+name Window E
+kind VaultWindow
+position 4.5 0.5 -8
+rotation 0 0 0 1
+scale 0.4 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 210
+name Hall wall E3
+kind solid
+position 4.5 1.1 -5
+rotation 0 0 0 1
+scale 0.4 2.2 4
+color FF8A9099
+flags 0
+end
+
+entity
+id 211
+name Hall wall C1
+kind solid
+position -6.5 1.1 -4.5
+rotation 0 0 0 1
+scale 3 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 212
+name Barrier C
+kind Barrier
+position -4 1.1 -4.5
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FFC070FF
+flags 0
+end
+
+entity
+id 213
+name Hall wall C2
+kind solid
+position -2 1.1 -4.5
+rotation 0 0 0 1
+scale 2 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 214
+name Window C
+kind VaultWindow
+position 0 0.5 -4.5
+rotation 0 0 0 1
+scale 2 1 0.4
+color FF8C6A48
+flags 0
+end
+
+entity
+id 215
+name Hall wall C3
+kind solid
+position 1.5 1.1 -4.5
+rotation 0 0 0 1
+scale 1 2.2 0.4
+color FF8A9099
+flags 0
+end
+
+entity
+id 216
+name Cabinet 1
+kind Cabinet
+position -21.6 1 -8
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door East
+end
+
+entity
+id 217
+name Cabinet 2
+kind Cabinet
+position 21.6 1 8
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door West
+end
+
+entity
+id 218
+name Cabinet 3
+kind Cabinet
+position -8 1 21.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door South
+end
+
+entity
+id 219
+name Cabinet 4
+kind Cabinet
+position -6 1 -21.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door North
+end
+
+entity
+id 220
+name Cabinet 5
+kind Cabinet
+position -12 1 11.6
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6E5A46
+flags 0
+field door North
+end
+
+entity
+id 221
+name Cabinet 6
+kind Cabinet
+position 5.1 1 -12
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6E5A46
+flags 0
+field door East
+end
+
+entity
+id 301
+name Test seat 0
+kind TestLoadout
+position -4 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 0
+field start Survivor
+field set shadow
+field taggerPerk boil_over
+field mobilityPerk breakfall
+field wildcardPerk steady_hands
+end
+
+entity
+id 302
+name Test seat 1
+kind TestLoadout
+position -3 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 1
+field start Survivor
+field set vine
+field taggerPerk hunters_eye
+field mobilityPerk shadow_step
+field wildcardPerk steady_hands
+end
+
+entity
+id 303
+name Test seat 2
+kind TestLoadout
+position -2 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 2
+field start Tagger
+field set flame
+field taggerPerk boil_over
+field mobilityPerk breakfall
+field wildcardPerk steady_hands
+end
+
+entity
+id 304
+name Test seat 3
+kind TestLoadout
+position -1 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 3
+field start Tagger
+field set frost
+field taggerPerk hunters_eye
+field mobilityPerk shadow_step
+field wildcardPerk steady_hands
+end
+
+entity
+id 305
+name Test seat 4
+kind TestLoadout
+position 0 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 4
+field start Survivor
+field set shadow
+field taggerPerk boil_over
+field mobilityPerk breakfall
+field wildcardPerk steady_hands
+end
+
+entity
+id 306
+name Test seat 5
+kind TestLoadout
+position 1 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 5
+field start Survivor
+field set vine
+field taggerPerk hunters_eye
+field mobilityPerk shadow_step
+field wildcardPerk herb_sense
+end
+
+entity
+id 307
+name Test seat 6
+kind TestLoadout
+position 2 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 6
+field start Survivor
+field set flame
+field taggerPerk boil_over
+field mobilityPerk breakfall
+field wildcardPerk steady_hands
+end
+
+entity
+id 308
+name Test seat 7
+kind TestLoadout
+position 3 0.9 20
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 7
+field start Survivor
+field set frost
+field taggerPerk hunters_eye
+field mobilityPerk shadow_step
+field wildcardPerk lightweight
+end

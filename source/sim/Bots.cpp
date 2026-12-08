@@ -13,6 +13,8 @@
 //             (a raised one on the tagger's side it Passes), near a window with the tagger on its side Vaults it. Any survivor whose
 //             way to its goal crosses a raised barrier nearby Passes it. A started cabinet, raise or break hold is kept to the end,
 //             and crossing a window or barrier makes the bot decide again at once
+//   abilities: a chasing tagger uses its set's ability by one rule each (abilityButton); a vulnerable runner with Dead Hard presses it
+//             when a tagger comes within reach
 //   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): stand still (M5 makes them block taggers)
 // Bots see everyone (no hidden information yet). Paths are searched in slot order, at most botPathsPerTick per tick.
 // The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
@@ -134,6 +136,16 @@ u32 nearestDropped(const World& world, u32 self, const Pawn& pawn, Vec3& at) {
     return best;
 }
 
+// Nothing but characters between the pawn and a point (else head straight for it would walk into a wall)
+bool clearLine(const World& world, const Pawn& pawn, const Vec3& to) {
+    mealkit::physics::RayHit hit;
+    const Vec3 d{to.x - pawn.position.x, 0.0f, to.z - pawn.position.z};
+    if (!world.physics.castRay(pawn.position, d, hit, pawn.mover.body)) return true;
+    for (auto [id, other] : world.state.pawns)
+        if (!other.ghost && other.mover.body == hit.body) return true;
+    return false;
+}
+
 Vec3 groundAt(const Vec3& p, const Pawn& pawn) { return {p.x, pawn.position.y - pawn.mover.halfHeight, p.z}; }
 
 // Where to stand to use a map object (on `side` of a window or barrier, in front of a cabinet door)
@@ -184,6 +196,43 @@ u32 nearCabinet(const World& world, const Pawn& pawn, f32 radius, Want want) {
         if (d2 < bestD2 && c.user == kNoSlot && want(c)) best = i, bestD2 = d2;
     }
     return best;
+}
+
+// One rule per ability (M5 tunes them): the chase target where the ability helps
+u8 abilityButton(const World& world, u32 self, const Pawn& pawn) {
+    const WorldState& s = world.state;
+    const PlayerSlot& p = s.slots[self];
+    if (!isTagger(p) || p.botTask != BotTask::Chase || !p.abilityReady.ready(s.tick) || p.setId >= world.tables.sets.size()) return 0;
+    const Pawn* prey = p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
+    if (!prey) return 0;
+    const CharacterSet& set = world.tables.sets[p.setId];
+    const Vec3 to{prey->position.x - pawn.position.x, 0.0f, prey->position.z - pawn.position.z};
+    const f32 d = std::sqrt(mealkit::lengthSq(to));
+    const f32 ahead = d > 0.01f ? (to.x * p.aim.x + to.z * p.aim.z) / d : 0.0f; // const-ok: zero length
+    bool use = false;
+    switch (set.ability) {
+    case AbilityKind::Firewall: use = d < set.abilityRange * 0.8f && ahead > 0.8f; break;             // const-ok: the wall lands past them
+    case AbilityKind::FrostField: use = d < set.abilitySize * 0.8f; break;                            // const-ok: well inside
+    case AbilityKind::Blink: use = d > set.abilityRange * 0.5f && d < set.abilityRange && ahead > 0.9f; break; // const-ok: far, straight ahead
+    case AbilityKind::VineSnare: use = d > 3.0f && d < set.abilityRange * 0.75f && ahead > 0.95f; break; // const-ok: not point blank
+    }
+    return use ? kButtonAbility : 0;
+}
+
+// Shadow Step: fleeing a tagger that isn't close yet, crouch until it kicks in, then keep crouching (that's the run)
+u8 shadowButton(const World& world, u32 self) {
+    const WorldState& s = world.state;
+    const PlayerSlot& p = s.slots[self];
+    if (p.botTask != BotTask::Flee || !hasPerk(world, self, PerkEffect::ShadowStep)) return 0;
+    if (!p.shadow.ready(s.tick)) return kButtonCrouch;
+    return p.exhaust == 0 && nearestTaggerDistance(s, self) > world.tuning.botFleeRadius * 0.5f ? kButtonCrouch : 0; // const-ok: half the flee radius
+}
+
+// Dead Hard when a tagger is about to swing at a vulnerable runner
+u8 deadHardButton(const World& world, u32 self) {
+    const PlayerSlot& p = world.state.slots[self];
+    if (!hasPerk(world, self, PerkEffect::DeadHard) || p.health != Health::Vulnerable || !p.running || p.exhaust > 0) return 0;
+    return nearestTaggerDistance(world.state, self) < world.tuning.attackRange * 1.2f ? kButtonSkill : 0; // const-ok: just outside reach
 }
 
 void think(World& world, u32 self, const Pawn& pawn) {
@@ -436,7 +485,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     default: break;
     }
     direct = (p.botTask == BotTask::Chase || p.botTask == BotTask::Grab || p.botTask == BotTask::Heal) && target &&
-             d2 < t.botChaseDirect * t.botChaseDirect;
+             d2 < t.botChaseDirect * t.botChaseDirect && clearLine(world, pawn, targetAt);
 
     if (p.botRepath && pathBudget > 0) {
         --pathBudget;
@@ -480,6 +529,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     const f32 len2 = mealkit::lengthSq(dir);
     if (len2 > 0.01f) move.wish = dir / std::sqrt(len2); // const-ok: stop distance squared
     if ((p.botTask == BotTask::Wander || p.botTask == BotTask::Flee) && mealkit::lengthSq(move.wish) > 0.0f) p.aim = move.wish;
+    p.botButtons |= abilityButton(world, self, pawn) | deadHardButton(world, self) | shadowButton(world, self);
     return move;
 }
 

@@ -41,6 +41,7 @@ u32 herbSourceOf(const World& world, u32 herb); // the first source of a herb (k
 // Cauldrons.cpp
 void updateCauldrons(World& world);         // stirring, timing checks, kicks; escape at stirTime
 void stopStirring(World& world, u32 slot);  // the cauldron is free again (called by cancelAction)
+u32 skillZoneTicks(const World& world, u32 slot); // the timing check's success zone for this stirrer (Steady Hands)
 
 // Escape.cpp
 void escape(World& world, u32 slot);        // stirTime reached: role escaped, statue look choice starts
@@ -61,6 +62,21 @@ void updateBarriers(World& world);         // raise (stuns taggers there), pass 
 f32 barrierSide(const BarrierSpot& b, const Vec3& p);
 
 mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents);
+
+// Info.cpp
+void updateInfo(World& world);   // who runs, footprints left and fading, exhaustion running down (not while running)
+void exhaust(World& world, u32 slot); // an exhaustion perk was used
+
+// Perks.cpp
+void updatePerks(World& world);  // Dash, Shadow Step, Dead Hard (Breakfall in sensePawns, Leap in Windows, the rest where they act)
+void perkUsed(World& world, u32 slot, PerkEffect effect); // counts it and tells the view
+void startedRunning(World& world, u32 slot);              // Dash (from updateInfo)
+void landed(World& world, u32 slot, f32 fallSpeed);       // Breakfall
+f32 perkSpeed(const World& world, u32 slot);              // speed multiplier from perks (boost, Shadow Step while crouched)
+
+// Abilities.cpp
+void updateAbilities(World& world); // ability button → the set's ability; firewalls, frost fields and vines over time
+f32 frostSlow(const WorldState& state, u32 slot);          // survivors' speed multiplier inside frost fields
 
 // Tag.cpp
 void updateGrabs(World& world);           // taggers holding interact next to a downed survivor → swap

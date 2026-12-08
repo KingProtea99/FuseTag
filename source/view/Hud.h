@@ -49,6 +49,12 @@ MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(bool, showProgress, false, "진행 링 보임");
     MEALKIT_FIELD(std::string, progressLabel, {}, "진행 링 이름");
     MEALKIT_FIELD(mealkit::f32, attackReady, 1.0f, "술래 공격 준비 (0~1)");
+    MEALKIT_FIELD(mealkit::f32, abilityReady, 1.0f, "술래 고유 능력 준비 (0~1)");
+    MEALKIT_FIELD(std::string, abilityName, {}, "고유 능력 이름");
+    MEALKIT_FIELD(std::string, perks, {}, "지금 작동하는 퍽 이름들");
+    MEALKIT_FIELD(mealkit::f32, exhaust, 0.0f, "남은 탈진 (0~1, 0이면 없음)");
+    MEALKIT_FIELD(bool, exhausted, false, "탈진 중");
+    MEALKIT_FIELD(mealkit::f32, terror, 0.0f, "공포 (0~1: 가장 가까운 술래가 공포 반경 안에서 가까울수록)");
     MEALKIT_FIELD(std::string, setName, {}, "내 캐릭터 세트 폼 이름");
     MEALKIT_LIST(HerbSlotVm, herbs, 3, "내 약초 3칸 (생존자)");
     MEALKIT_FIELD(mealkit::f32, stir, 0.0f, "가마솥 개인 진행 (0~1)");

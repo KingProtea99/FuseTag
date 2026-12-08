@@ -175,6 +175,7 @@ void movePawns(World& world) {
         // Standing still: held or stunned players, and hold interactions except grabbing and kicking (those may move: keeping up
         // with a crawler; leaving the range cancels)
         if (frozen(s, slot) || (p.action != Action::None && p.action != Action::Grab && p.action != Action::Kick)) intent.wish = {};
+        if (!p.rooted.ready(s.tick)) intent.wish = {}; // Vine Snare
 
         f32 speed = t.survivorRun;
         if (p.role == Role::Tagger) {
@@ -190,8 +191,9 @@ void movePawns(World& world) {
         } else if (p.health == Health::Downed) {
             speed = t.crawl;
         } else {
-            if (p.crouching) speed = t.crouch;
+            if (p.crouching) speed = p.shadow.ready(s.tick) ? t.crouch : t.survivorRun; // Shadow Step: crouched at run speed
             else if (p.walking) speed = t.walk;
+            speed *= perkSpeed(world, slot) * frostSlow(s, slot);
             if (!p.hitBoost.ready(s.tick)) speed *= t.hitBoostMul;
             if (!p.boost.ready(s.tick)) speed *= t.escapeBoost;
         }
@@ -231,6 +233,7 @@ void sensePawns(World& world) {
         }
         if (wasAir && pawn.fallSpeed >= t.landSpeed)
             world.events.push(makeEvent(EventKind::Land, static_cast<u8>(pawn.player), pawn.position, pawn.fallSpeed));
+        if (wasAir && pawn.fallSpeed > 0.0f) landed(world, pawn.player, pawn.fallSpeed); // Breakfall
         pawn.fallSpeed = 0.0f;
     }
 }

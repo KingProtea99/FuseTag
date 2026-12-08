@@ -16,6 +16,7 @@ void Headless::startWorld(World& world, const game::MatchInfo& match, const Tuni
     GameTables tables;
     data::loadTable(tables.sets);
     data::loadTable(tables.herbs);
+    data::loadTable(tables.perks);
     data::loadTable(tables.statues);
     data::loadTable(tables.flow);
     // Row references (sets → herbs): ids to row indices; a missing id is an error in the table, the herb stays unset

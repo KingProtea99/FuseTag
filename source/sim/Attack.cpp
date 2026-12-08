@@ -49,6 +49,11 @@ void hitSurvivor(World& world, u32 tagger, u32 survivor) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[survivor];
     if (!isSurvivor(p) || p.health == Health::Downed) return;
+    if (!p.deadHard.ready(s.tick)) { // Dead Hard: the hit is withstood (the tagger's recovery still counts it as a hit)
+        world.events.push(makeEvent(EventKind::DeadHardBlock, static_cast<u8>(survivor), pawnAt(s, survivor), 0.0f,
+                                    tagger < s.playerCount ? static_cast<u8>(tagger) : kNoPlayer));
+        return;
+    }
     const Health next = p.health == Health::Healthy ? Health::Vulnerable : Health::Downed;
     p.hitBoost.start(s.tick, world.tuning.hitBoostTime);
     cancelAction(world, survivor); // a hit stops stirring, gathering and healing (progress kept)

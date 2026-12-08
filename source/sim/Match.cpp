@@ -6,6 +6,8 @@
 // All peers reach the same phase on the same tick (state field). The screen flow (app/) only reads the phase.
 #include "sim/Systems.h"
 
+#include <algorithm>
+
 namespace fusetag {
 namespace {
 
@@ -25,13 +27,23 @@ std::array<matchflow::MatchPlayer, mealkit::session::kMaxPlayers> matchPlayers(c
 void pickTaggers(World& world) {
     WorldState& s = world.state;
     const Tuning& t = world.tuning;
+    // Test arenas may say who starts as what (TestLoadout objects); the rest are drawn at random
+    auto forced = [&](u32 slot) {
+        for (const World::TestSeat& seat : world.testSeats)
+            if (seat.slot == slot) return seat.start;
+        return StartRole::Random;
+    };
     u32 pool[mealkit::session::kMaxPlayers];
-    u32 count = 0;
+    u32 count = 0, fixed = 0;
     for (u32 slot = 0; slot < s.playerCount; ++slot)
-        if (isSurvivor(s.slots[slot])) pool[count++] = slot;
-    const u32 taggers = count > 1 ? std::min(t.taggerCount, count - 1) : 0u; // at least one survivor
+        if (isSurvivor(s.slots[slot]) && forced(slot) == StartRole::Tagger) pool[count++] = slot, ++fixed;
+    for (u32 slot = 0; slot < s.playerCount; ++slot)
+        if (isSurvivor(s.slots[slot]) && forced(slot) == StartRole::Random) pool[count++] = slot;
+    u32 everyone = 0;
+    for (u32 slot = 0; slot < s.playerCount; ++slot) everyone += isSurvivor(s.slots[slot]) ? 1u : 0u;
+    const u32 taggers = everyone > 1 ? std::min({t.taggerCount, everyone - 1, count}) : 0u; // at least one survivor
     for (u32 i = 0; i < taggers; ++i) {
-        const u32 k = i + s.rng.below(count - i);
+        const u32 k = i < fixed ? i : i + s.rng.below(count - i);
         std::swap(pool[i], pool[k]);
         PlayerSlot& p = s.slots[pool[i]];
         p.role = Role::Tagger;
@@ -103,7 +115,16 @@ void resetRound(World& world) {
     }
     for (u32 slot = 0; slot < s.playerCount; ++slot)
         for (u32& c : s.slots[slot].statueChoices) c = kNoSlot;
-    for (u32 i = 0; i < s.windowCount; ++i) s.windows[i].user = kNoSlot;
+    for (u32 i = 0; i < s.windowCount; ++i) {
+        s.windows[i].user = kNoSlot;
+        s.windows[i].sealed = {};
+        s.windows[i].sealCooldown = {};
+    }
+    for (u32 i = 0; i < s.cauldronCount; ++i) s.cauldrons[i].revealed = {};
+    for (auto [id, f] : s.footprints) s.footprints.destroy(id);
+    for (auto [id, w] : s.firewalls) s.firewalls.destroy(id);
+    for (auto [id, z] : s.frostZones) s.frostZones.destroy(id);
+    for (auto [id, v] : s.vines) s.vines.destroy(id);
     for (u32 i = 0; i < s.cabinetCount; ++i) {
         s.cabinets[i].occupant = kNoSlot;
         s.cabinets[i].user = kNoSlot;

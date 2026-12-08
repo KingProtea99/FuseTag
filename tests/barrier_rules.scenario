@@ -1,22 +1,23 @@
-# Magic barriers on the graybox. Survivor slot 0 raises the east barrier (barriers[1]) holding interact from tick 490: after
-# barrierRaise (0.3 s, 9 ticks) at 499 it is a wall (a static body). Tagger slot 2 holds interact at it from 526 and breaks it after
-# barrierBreak (2.5 s, 75 ticks) at 601: the body is gone and it stays broken. Slot 4, a survivor again after a swap, passes a raised
-# barrier from tick 831 in barrierPass (1.2 s, 36 ticks).
+# Magic barriers on scenes/tests/plain.scene (eight plain bots). Survivor slot 6 raises the east barrier (barriers[1]) holding interact
+# from tick 2573: after barrierRaise (0.3 s, 9 ticks) at 2582 it is a wall (a static body). Tagger slot 4 holds interact at it from
+# 2602 and breaks it after barrierBreak (2.5 s, 75 ticks) at 2677: the body is gone and it stays broken. Survivor slot 1 passes the
+# raised north barrier (barriers[0]) from tick 3271 in barrierPass (1.2 s, 36 ticks).
 # Not covered yet: a tagger standing in the barrier when it's raised (stun) - no bot match here gets one.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 7
+scene scenes/tests/plain.scene
 tick 0 barrierCount == 3
-tick 0 barriers[1].state == Down
-tick 490 slots[0].action == Raise
-tick 490 barriers[1].user == 0
-tick 498 barriers[1].state == Down
-tick 499 barriers[1].state == Raised
-tick 499 slots[0].action == None
-tick 526 slots[2].action == Break
-tick 526 barriers[1].user == 2
-tick 600 barriers[1].state == Raised
-tick 601 barriers[1].state == Broken
-tick 601 barriers[1].body == 4294967295
-tick 831 slots[4].role == Survivor
-tick 831 slots[4].action == Pass
-tick 831 slots[4].moveTicks == 36
+tick 2573 slots[6].action == Raise
+tick 2573 barriers[1].user == 6
+tick 2581 barriers[1].state == Down
+tick 2582 barriers[1].state == Raised
+tick 2582 slots[6].action == None
+tick 2602 slots[4].role == Tagger
+tick 2602 slots[4].action == Break
+tick 2602 barriers[1].user == 4
+tick 2676 barriers[1].state == Raised
+tick 2677 barriers[1].state == Broken
+tick 2677 barriers[1].body == 4294967295
+tick 3271 slots[1].role == Survivor
+tick 3271 slots[1].action == Pass
+tick 3271 slots[1].moveTicks == 36

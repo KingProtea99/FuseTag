@@ -1,0 +1,75 @@
+# MealKit table (PerkKind). Edit it in the editor's [Tables] panel or import a CSV there.
+@format table 1
+
+row quick_hands
+slot Tagger
+effect QuickHands
+amount 0.5
+
+row sealing_sill
+slot Tagger
+effect SealingSill
+time 15
+time2 60
+
+row boil_over
+slot Tagger
+effect BoilOver
+time 5
+time2 6
+
+row hunters_eye
+slot Tagger
+effect HuntersEye
+amount 1.5
+
+row dash
+slot Mobility
+effect Dash
+amount 1.5
+time 3
+exhausts true
+
+row breakfall
+slot Mobility
+effect Breakfall
+amount 1.5
+amount2 2
+time 3
+exhausts true
+
+row leap
+slot Mobility
+effect Leap
+amount 1.5
+amount2 0.3
+time 2
+exhausts true
+
+row shadow_step
+slot Mobility
+effect ShadowStep
+time 2
+time2 4
+exhausts true
+
+row lightweight
+slot Wildcard
+effect Lightweight
+amount 0.5
+
+row dead_hard
+slot Wildcard
+effect DeadHard
+time 0.5
+exhausts true
+
+row herb_sense
+slot Wildcard
+effect HerbSense
+
+row steady_hands
+slot Wildcard
+effect SteadyHands
+amount 1.5
+amount2 0.5

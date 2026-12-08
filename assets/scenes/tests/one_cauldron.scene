@@ -30,7 +30,6 @@ scale 44 1 44
 color FF609676
 flags 1
 end
-
 entity
 id 2
 name Wall N
@@ -41,7 +40,6 @@ scale 46 2 1
 color FF8A9099
 flags 1
 end
-
 entity
 id 3
 name Wall S
@@ -52,7 +50,6 @@ scale 46 2 1
 color FF8A9099
 flags 1
 end
-
 entity
 id 4
 name Wall E
@@ -63,7 +60,6 @@ scale 1 2 44
 color FF8A9099
 flags 1
 end
-
 entity
 id 5
 name Wall W
@@ -74,7 +70,6 @@ scale 1 2 44
 color FF8A9099
 flags 1
 end
-
 entity
 id 6
 name Pillar 1
@@ -85,7 +80,6 @@ scale 2 3 2
 color FFB0A48C
 flags 1
 end
-
 entity
 id 7
 name Pillar 2
@@ -96,7 +90,6 @@ scale 2 3 2
 color FFB0A48C
 flags 1
 end
-
 entity
 id 8
 name Pillar 3
@@ -107,7 +100,6 @@ scale 2 3 2
 color FFB0A48C
 flags 1
 end
-
 entity
 id 9
 name Pillar 4
@@ -118,7 +110,6 @@ scale 2 3 2
 color FFB0A48C
 flags 1
 end
-
 entity
 id 10
 name Pillar 5
@@ -129,7 +120,6 @@ scale 2 3 2
 color FFB0A48C
 flags 1
 end
-
 entity
 id 11
 name Low wall 1
@@ -140,7 +130,6 @@ scale 10 1.5 0.6
 color FF8A9099
 flags 1
 end
-
 entity
 id 12
 name Low wall 2
@@ -151,7 +140,6 @@ scale 10 1.5 0.6
 color FF8A9099
 flags 1
 end
-
 entity
 id 13
 name Low wall 3
@@ -162,7 +150,6 @@ scale 0.6 1.5 10
 color FF8A9099
 flags 1
 end
-
 entity
 id 14
 name Low wall 4
@@ -173,7 +160,6 @@ scale 0.6 1.5 10
 color FF8A9099
 flags 1
 end
-
 entity
 id 15
 name Platform
@@ -184,7 +170,6 @@ scale 8 1.5 8
 color FF7C8CA6
 flags 1
 end
-
 entity
 id 16
 name Ramp W
@@ -195,7 +180,6 @@ scale 6.18466 0.3 3
 color FF7C8CA6
 flags 1
 end
-
 entity
 id 17
 name Ramp S
@@ -206,7 +190,6 @@ scale 3 0.3 6.18466
 color FF7C8CA6
 flags 1
 end
-
 entity
 id 18
 name Step block
@@ -217,7 +200,6 @@ scale 6 0.8 6
 color FF7C8CA6
 flags 1
 end
-
 entity
 id 19
 name Spawn 1
@@ -228,7 +210,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 20
 name Spawn 2
@@ -239,7 +220,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 21
 name Spawn 3
@@ -250,7 +230,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 22
 name Spawn 4
@@ -261,7 +240,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 23
 name Spawn 5
@@ -272,7 +250,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 24
 name Spawn 6
@@ -283,7 +260,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 25
 name Spawn 7
@@ -294,7 +270,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 26
 name Spawn 8
@@ -305,7 +280,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 27
 name Match area
@@ -316,7 +290,6 @@ scale 44 12 44
 color FF50C8FF
 flags 0
 end
-
 entity
 id 101
 name Moonpetal source
@@ -330,7 +303,6 @@ field herb moonpetal
 field stock 3
 field respawn 45
 end
-
 entity
 id 102
 name Embermoss source
@@ -344,7 +316,6 @@ field herb embermoss
 field stock 3
 field respawn 45
 end
-
 entity
 id 103
 name Frostroot source
@@ -358,7 +329,6 @@ field herb frostroot
 field stock 3
 field respawn 45
 end
-
 entity
 id 104
 name Starcap source
@@ -372,7 +342,6 @@ field herb starcap
 field stock 3
 field respawn 45
 end
-
 entity
 id 105
 name Mandrake source
@@ -386,7 +355,6 @@ field herb mandrake
 field stock 3
 field respawn 45
 end
-
 entity
 id 106
 name Wispbloom source
@@ -400,7 +368,6 @@ field herb wispbloom
 field stock 3
 field respawn 45
 end
-
 entity
 id 107
 name Cauldron 1
@@ -411,7 +378,6 @@ scale 1.2 1 1.2
 color FF3A3440
 flags 0
 end
-
 entity
 id 108
 name Cauldron 1 spot
@@ -421,4 +387,116 @@ rotation 0 0 0 1
 scale 1 1 1
 color FFB070FF
 flags 0
+end
+entity
+id 109
+name Test seat 0
+kind TestLoadout
+position -4 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 0
+field start Random
+field set flame
+field plain true
+end
+entity
+id 110
+name Test seat 1
+kind TestLoadout
+position -3 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 1
+field start Random
+field set frost
+field plain true
+end
+entity
+id 111
+name Test seat 2
+kind TestLoadout
+position -2 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 2
+field start Random
+field set shadow
+field plain true
+end
+entity
+id 112
+name Test seat 3
+kind TestLoadout
+position -1 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 3
+field start Random
+field set vine
+field plain true
+end
+entity
+id 113
+name Test seat 4
+kind TestLoadout
+position 0 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 4
+field start Random
+field set flame
+field plain true
+end
+entity
+id 114
+name Test seat 5
+kind TestLoadout
+position 1 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 5
+field start Random
+field set frost
+field plain true
+end
+entity
+id 115
+name Test seat 6
+kind TestLoadout
+position 2 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 6
+field start Random
+field set shadow
+field plain true
+end
+entity
+id 116
+name Test seat 7
+kind TestLoadout
+position 3 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 7
+field start Random
+field set vine
+field plain true
 end

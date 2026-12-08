@@ -21,14 +21,46 @@ MEALKIT_STRUCT(StatueLook) {
 };
 MEALKIT_TABLE(StatueLook, "tables/statues.table", 0);
 
-// Tagger ability of a character set (M4)
+// Perks (docs/DESIGN.md "Perks"): each player picks one of each kind. Tagger perks work while a tagger, the others while a survivor.
+// The row id names the perk: string key "perk.<id>". The numbers per effect (sim/Perks.cpp):
+//   QuickHands: amount = cabinet opening time saved (0.5 = 50%)          SealingSill: time = sealed, time2 = cooldown per window
+//   BoilOver: time = cauldron shown to taggers, time2 = fail pause         HuntersEye: amount = footprint life multiplier (taggers' view)
+//   Dash: amount = speed ×, time = how long                               Breakfall: amount = speed ×, time, amount2 = fall height (m)
+//   Leap: amount = speed ×, time, amount2 = vault time saved (0.3 = 30%)  ShadowStep: time = crouched before, time2 = how long
+//   Lightweight: amount = footprint life multiplier                       DeadHard: time = how long attacks are withstood
+//   HerbSense: (view only)                                                SteadyHands: amount = success zone ×, amount2 = fail pause ×
+MEALKIT_ENUM(PerkSlot, mealkit::u8, Tagger, Mobility, Wildcard);
+MEALKIT_ENUM(PerkEffect, mealkit::u8, QuickHands, SealingSill, BoilOver, HuntersEye, Dash, Breakfall, Leap, ShadowStep, Lightweight,
+             DeadHard, HerbSense, SteadyHands);
+inline constexpr mealkit::u32 kPerkEffects = 12;
+MEALKIT_STRUCT(PerkKind) {
+    MEALKIT_FIELD(PerkSlot, slot, PerkSlot::Tagger, "종류 (술래 / 기동력 / 변수)");
+    MEALKIT_FIELD(PerkEffect, effect, PerkEffect::QuickHands, "효과");
+    MEALKIT_FIELD(mealkit::f32, amount, 1.0f, "수치 1 (배율, 비율)");
+    MEALKIT_FIELD(mealkit::f32, amount2, 0.0f, "수치 2");
+    MEALKIT_FIELD(mealkit::Ticks, time, mealkit::Ticks::seconds(0.0f), "시간 1 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, time2, mealkit::Ticks::seconds(0.0f), "시간 2 (초)");
+    MEALKIT_FIELD(bool, exhausts, false, "쓰면 탈진");
+};
+MEALKIT_TABLE(PerkKind, "tables/perks.table", 0);
+
+// Tagger ability of a character set (sim/Abilities.cpp). Numbers in the set's row:
+//   Firewall: range = distance ahead (m), size = wall width (m), time = how long it stands
+//   FrostField: size = radius (m), time = how long, amount = survivors' slowdown (0.3 = 30% slower)
+//   Blink: range = distance (m, stops before walls)
+//   VineSnare: range = how far it flies (m), amount = speed (m/s), size = hit radius (m), time = root time
 MEALKIT_ENUM(AbilityKind, mealkit::u8, Firewall, FrostField, Blink, VineSnare);
+inline constexpr mealkit::u32 kAbilityKinds = 4;
 
 // Character sets: a tagger form + a survivor form. The row id names the set: string keys "set.<id>", "set.<id>.tagger",
 // "set.<id>.survivor" on the view side. The survivor form needs its three herbs to stir a cauldron
 MEALKIT_STRUCT(CharacterSet) {
     MEALKIT_FIELD(AbilityKind, ability, AbilityKind::Firewall, "술래 고유 능력");
     MEALKIT_FIELD(mealkit::Ticks, abilityCooldown, mealkit::Ticks::seconds(30.0f), "고유 능력 쿨타임 (초)");
+    MEALKIT_FIELD(mealkit::f32, abilityRange, 0.0f, "능력 거리 (m)");
+    MEALKIT_FIELD(mealkit::f32, abilitySize, 0.0f, "능력 크기 (m: 벽 폭, 장판 반지름, 투사체 판정)");
+    MEALKIT_FIELD(mealkit::Ticks, abilityTime, mealkit::Ticks::seconds(0.0f), "능력 지속 (초: 벽, 장판, 속박)");
+    MEALKIT_FIELD(mealkit::f32, abilityAmount, 0.0f, "능력 수치 (장판: 느려지는 비율, 투사체: 속도 m/s)");
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb1, {}, "생존자 폼이 필요한 약초 1");
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb2, {}, "약초 2");
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb3, {}, "약초 3");

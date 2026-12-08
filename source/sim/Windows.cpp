@@ -28,7 +28,7 @@ u32 vaultTarget(const World& world, const Vec3& at) {
     f32 bestGap = 0.0f;
     for (u32 i = 0; i < s.windowCount; ++i) {
         const WindowSpot& w = s.windows[i];
-        if (w.user != kNoSlot) continue;
+        if (w.user != kNoSlot || !w.sealed.ready(s.tick)) continue; // one user; Sealing Sill
         const Vec3 d = at - w.center;
         const f32 along = std::fabs(d.x * w.axis.x + d.z * w.axis.z) - w.halfDepth;
         const Vec3 perp = flatPerp(w.axis);
@@ -56,6 +56,25 @@ void startVault(World& world, u32 slot, u32 window) {
     p.moveTo.y = pawn->position.y;
     const bool loud = isSurvivor(p) && !p.walking && !p.crouching;
     p.moveTicks = std::max(isTagger(p) ? t.vaultTagger.value : loud ? t.vaultRun.value : t.vaultWalk.value, 1u);
+    // Leap: a running vault is shorter and ends with a speed boost (exhaustion)
+    if (const PerkKind* leap = perkOf(world, slot, PerkEffect::Leap); leap && loud && p.running && p.exhaust == 0) {
+        p.moveTicks = std::max(static_cast<u32>(static_cast<f32>(p.moveTicks) * (1.0f - leap->amount2)), 1u);
+        p.leapPending = true;
+        exhaust(world, slot);
+        perkUsed(world, slot, PerkEffect::Leap);
+    }
+    // Sealing Sill (a tagger's perk): a window a survivor vaults is sealed after the vault, once per cooldown
+    if (isSurvivor(p) && w.sealCooldown.ready(s.tick)) {
+        for (u32 tagger = 0; tagger < s.playerCount; ++tagger) {
+            const PerkKind* sill = perkOf(world, tagger, PerkEffect::SealingSill);
+            if (!sill) continue;
+            w.sealed.start(s.tick, p.moveTicks + sill->time.value);
+            w.sealCooldown.start(s.tick, sill->time2);
+            perkUsed(world, tagger, PerkEffect::SealingSill);
+            world.events.push(makeEvent(EventKind::WindowSealed, static_cast<u8>(tagger), w.center, 0.0f));
+            break;
+        }
+    }
     p.action = Action::Vault;
     p.actionTarget = window;
     p.actionTicks = 0;
@@ -82,6 +101,13 @@ void finishScriptedMove(World& world, u32 slot) {
         pawn->velocity = {};
     }
     if (vault && p.actionTarget < s.windowCount && s.windows[p.actionTarget].user == slot) s.windows[p.actionTarget].user = kNoSlot;
+    if (p.leapPending) { // Leap: the boost after landing
+        p.leapPending = false;
+        if (const PerkKind* leap = perkOf(world, slot, PerkEffect::Leap)) {
+            p.perkBoost.start(s.tick, leap->time);
+            p.perkBoostMul = leap->amount;
+        }
+    }
     p.action = Action::None;
     p.actionTarget = kNoSlot;
     p.actionTicks = 0;

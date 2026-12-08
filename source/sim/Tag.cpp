@@ -58,6 +58,12 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
         p->stir = 0;
         p->stirPause = {};
         p->skillStart = 0;
+        p->perkBoost = {};
+        p->shadow = {};
+        p->deadHard = {};
+        p->rooted = {};
+        p->crouchTicks = 0;
+        p->leapPending = false;
     }
     // The grabbed survivor stands up as the new tagger
     to.role = Role::Tagger;

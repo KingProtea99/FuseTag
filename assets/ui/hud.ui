@@ -374,6 +374,80 @@ board hud 1920 1080
       color $textDim
     end
   end
+  frame abilityBox
+    pos 1300 990
+    size 260 hug
+    constraints center bottom
+    layout column
+    gap 4
+    visible meTagger
+    text label
+      content {abilityName}
+      fontSize 16
+      color $textDim
+    end
+    frame track
+      size fill 10
+      fill #FFFFFF20
+      radius 5
+      clip
+      frame fill
+        size fill fill
+        widthRatio abilityReady
+        fill #C070FF
+        radius 5
+      end
+    end
+  end
+  frame exhaustBox
+    pos 360 990
+    size 260 hug
+    constraints center bottom
+    layout column
+    gap 4
+    visible exhausted
+    text label
+      key hud.exhausted
+      fontSize 16
+      color $textDim
+    end
+    frame track
+      size fill 10
+      fill #FFFFFF20
+      radius 5
+      clip
+      frame fill
+        size fill fill
+        widthRatio exhaust
+        fill #FF9050
+        radius 5
+      end
+    end
+  end
+  text perks
+    pos 560 1040
+    size 800 hug
+    constraints center bottom
+    content {perks}
+    fontSize 16
+    color $textDim
+    textAlign center
+  end
+  frame terrorTrack
+    pos 760 230
+    size 400 6
+    constraints center top
+    fill #FFFFFF10
+    radius 3
+    visible meSurvivor
+    clip
+    frame fill
+      size fill fill
+      widthRatio terror
+      fill #E0404A
+      radius 3
+    end
+  end
   text countdown
     pos 760 360
     size 400 hug

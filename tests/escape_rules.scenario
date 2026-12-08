@@ -1,23 +1,23 @@
-# Escapes on the one-cauldron test map (the M2 graybox, seed 8). Slot 5 stirs to stirTime (14 s) and escapes on tick 10693: role
-# Escaped, escape order 1, three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets the first one,
-# and it stays put until then (hold). Three survivors escape in the 12-minute match; the match ends on time and escaped players
-# score by escape order (8 for the first of eight seats, 7 for the second).
+# Escapes on the one-cauldron test map (the M2 graybox with eight plain bots; seed 16). Slot 2 stirs to stirTime (14 s) and escapes on
+# tick 4626: role Escaped, escape order 1, three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets
+# the first one, and it stays put until then (hold). Two survivors escape in the 12-minute match; the match ends on time and escaped
+# players score by escape order (8 for the first of eight seats, 7 for the second).
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 8
+seed 16
 scene scenes/tests/one_cauldron.scene
-tick 10692 slots[5].role == Survivor
-tick 10693 slots[5].role == Escaped
-tick 10693 slots[5].escapeOrder == 1
-tick 10693 slots[5].escapeTick == 10693
-tick 10693 escapedCount == 1
-tick 10693 slots[5].statueLook == 4294967295
-tick 10693 slots[5].statueChoices[0] == 2
-tick 10693 slots[5].statueDeadline.readyTick == 10843
-tick 10693 slots[5].hold.readyTick == 10843
-tick 10693 cauldrons[0].user == 4294967295
-tick 10842 slots[5].statueLook == 4294967295
-tick 10843 slots[5].statueLook == 2
-tick 723s escapedCount == 3
+tick 4625 slots[2].role == Survivor
+tick 4626 slots[2].role == Escaped
+tick 4626 slots[2].escapeOrder == 1
+tick 4626 slots[2].escapeTick == 4626
+tick 4626 escapedCount == 1
+tick 4626 slots[2].statueLook == 4294967295
+tick 4626 slots[2].statueChoices[0] == 2
+tick 4626 slots[2].statueDeadline.readyTick == 4776
+tick 4626 slots[2].hold.readyTick == 4776
+tick 4626 cauldrons[0].user == 4294967295
+tick 4775 slots[2].statueLook == 4294967295
+tick 4776 slots[2].statueLook == 2
+tick 723s escapedCount == 2
 tick 723s flow.phase == RoundEnd
-tick 723s slots[5].score == 8
-tick 723s slots[0].score == 7
+tick 723s slots[2].score == 8
+tick 723s slots[6].score == 7

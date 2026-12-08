@@ -17,7 +17,6 @@ scale 10 1 10
 color FF609676
 flags 1
 end
-
 entity
 id 2
 name Wall N
@@ -28,7 +27,6 @@ scale 12 2 1
 color FF8A9099
 flags 1
 end
-
 entity
 id 3
 name Wall S
@@ -39,7 +37,6 @@ scale 12 2 1
 color FF8A9099
 flags 1
 end
-
 entity
 id 4
 name Wall E
@@ -50,7 +47,6 @@ scale 1 2 10
 color FF8A9099
 flags 1
 end
-
 entity
 id 5
 name Wall W
@@ -61,7 +57,6 @@ scale 1 2 10
 color FF8A9099
 flags 1
 end
-
 entity
 id 6
 name Spawn 1
@@ -72,7 +67,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 7
 name Spawn 2
@@ -83,7 +77,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 8
 name Spawn 3
@@ -94,7 +87,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 9
 name Spawn 4
@@ -105,7 +97,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 10
 name Spawn 5
@@ -116,7 +107,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 11
 name Spawn 6
@@ -127,7 +117,6 @@ scale 1 1 1
 color FF5ADCFF
 flags 0
 end
-
 entity
 id 12
 name Match area
@@ -138,7 +127,6 @@ scale 10 6 10
 color FF50C8FF
 flags 0
 end
-
 entity
 id 13
 name Mud
@@ -150,7 +138,6 @@ color FF7A5A3A
 flags 0
 field rule mud
 end
-
 entity
 id 14
 name Cold snap
@@ -164,4 +151,116 @@ field period 20
 field onTime 5
 field start 10
 field rule cold_snap
+end
+entity
+id 15
+name Test seat 0
+kind TestLoadout
+position -4 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 0
+field start Random
+field set flame
+field plain true
+end
+entity
+id 16
+name Test seat 1
+kind TestLoadout
+position -3 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 1
+field start Random
+field set frost
+field plain true
+end
+entity
+id 17
+name Test seat 2
+kind TestLoadout
+position -2 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 2
+field start Random
+field set shadow
+field plain true
+end
+entity
+id 18
+name Test seat 3
+kind TestLoadout
+position -1 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 3
+field start Random
+field set vine
+field plain true
+end
+entity
+id 19
+name Test seat 4
+kind TestLoadout
+position 0 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 4
+field start Random
+field set flame
+field plain true
+end
+entity
+id 20
+name Test seat 5
+kind TestLoadout
+position 1 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 5
+field start Random
+field set frost
+field plain true
+end
+entity
+id 21
+name Test seat 6
+kind TestLoadout
+position 2 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 6
+field start Random
+field set shadow
+field plain true
+end
+entity
+id 22
+name Test seat 7
+kind TestLoadout
+position 3 0.9 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+field slot 7
+field start Random
+field set vine
+field plain true
 end

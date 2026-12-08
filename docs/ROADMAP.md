@@ -123,11 +123,32 @@ broken, 1 escape, 66 swaps (51 downs). Hiding is a big gamble as designed, maybe
 
 ## M4. Information, perks and abilities
 
-- [ ] Terror radius check in `sim/` (for bots and perks); footprints as a `Pool` of positions left by running survivors with a lifetime.
-- [ ] Exhaustion state shared by the exhaustion perks.
-- [ ] `tables/perks.table` (kind, role, values) and the 12 perks: Quick Hands, Sealing Sill, Boil Over, Hunter's Eye; Dash, Breakfall, Leap, Shadow Step; Lightweight, Dead Hard, Herb Sense, Steady Hands.
-- [ ] The 4 tagger abilities (Firewall, Frost Field, Blink, Vine Snare) on the `ability` action, values in `sets.table`.
-- [ ] Scenarios: one per perk and ability (cage arena, scripted inputs).
+Done 2026-12-08 (one commit).
+- Perks are rows of `tables/perks.table` (slot kind, effect, two amounts, two times, exhausts); a loadout perk of the wrong kind becomes the
+  first of its kind, bots pick one of each kind at random. Tagger perks follow the player and work only while they are a tagger; Sealing
+  Sill and Boil Over act when *any* tagger has them. Herb Sense is view-only (beacons over the sources of my missing herbs).
+- Ability numbers are columns of `sets.table` (`abilityRange/Size/Time/Amount`). Firewall is a static box turned to the tagger's aim
+  (pushes people out like a barrier), Frost Field a radius, Blink a ray that stops before walls and bodies, Vine Snare a projectile
+  rooting the first survivor in reach (`PlayerSlot::rooted`: no moving).
+- Footprints are a `Pool` with a per-footprint life (Lightweight); Hunter's Eye stretches the life for that tagger's view, and the pool
+  keeps a footprint until the longest eye in play stops seeing it. Exhaustion is a tick counter that doesn't run down while running.
+- Scenarios: instead of one per perk on the cage with scripted inputs (no input recordings for bot-driven seats), two graybox test maps
+  pin every seat's loadout with the new `TestLoadout` object (`perks_a`: Quick Hands, Sealing Sill, Dash, Leap, Shadow Step, Dead Hard,
+  all four abilities; `perks_b`: Boil Over, Hunter's Eye, Breakfall (corner platform raised to 2.5 m), Shadow Step, Lightweight,
+  Steady Hands, all four abilities). Each checks the first trigger's numbers against DESIGN.md.
+- The base rule scenarios now run on maps whose seats are `plain` (fixed set, no perks, no ability): cage, rules, one_cauldron and
+  `scenes/tests/plain.scene` (the graybox), so perk and ability work no longer moves them. They were re-baselined once
+  (one_cauldron: seed 16).
+- Fixed on the way: starting taggers were capped by the random pool, not by all survivors (a map forcing everyone else to start as a
+  survivor got one tagger); bots heading straight at a close target now check the line of sight (one stood against a wall for 12 minutes).
+
+- [x] Terror radius check in `sim/` (for bots and perks); footprints as a `Pool` of positions left by running survivors with a lifetime.
+- [x] Exhaustion state shared by the exhaustion perks.
+- [x] `tables/perks.table` (kind, role, values) and the 12 perks: Quick Hands, Sealing Sill, Boil Over, Hunter's Eye; Dash, Breakfall, Leap, Shadow Step; Lightweight, Dead Hard, Herb Sense, Steady Hands.
+- [x] The 4 tagger abilities (Firewall, Frost Field, Blink, Vine Snare) on the `ability` action, values in `sets.table`.
+- [x] Scenarios: `perks_a`, `perks_b` (every perk but view-only Herb Sense, every ability); base rule scenarios on plain test seats.
+- [x] Bots: random perks, one rule per ability, Dead Hard when a tagger is in reach, Shadow Step when fleeing; HUD ability cooldown,
+  exhaustion, active perks, terror bar; footprints (taggers only), firewalls, frost fields, vines, sealed windows, revealed cauldrons drawn.
 
 ## M5. Bots v2
 

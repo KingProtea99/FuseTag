@@ -4,6 +4,9 @@
 row flame
 ability Firewall
 abilityCooldown 30
+abilityRange 2.5
+abilitySize 4
+abilityTime 5
 herb1 embermoss
 herb2 moonpetal
 herb3 mandrake
@@ -11,6 +14,9 @@ herb3 mandrake
 row frost
 ability FrostField
 abilityCooldown 25
+abilitySize 4
+abilityTime 8
+abilityAmount 0.3
 herb1 frostroot
 herb2 moonpetal
 herb3 wispbloom
@@ -18,6 +24,7 @@ herb3 wispbloom
 row shadow
 ability Blink
 abilityCooldown 20
+abilityRange 12
 herb1 wispbloom
 herb2 starcap
 herb3 embermoss
@@ -25,6 +32,10 @@ herb3 embermoss
 row vine
 ability VineSnare
 abilityCooldown 25
+abilityRange 20
+abilitySize 0.6
+abilityTime 1
+abilityAmount 9
 herb1 mandrake
 herb2 frostroot
 herb3 starcap

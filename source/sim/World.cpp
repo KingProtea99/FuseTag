@@ -8,6 +8,7 @@
 #include "mealkit/scene/SceneParts.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace fusetag {
@@ -121,6 +122,18 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             g.center = (b.min + b.max) * 0.5f;
             g.halfExtents = (b.max - b.min) * 0.5f;
             g.axis = g.halfExtents.x < g.halfExtents.z ? Vec3{1.0f, 0.0f, 0.0f} : Vec3{0.0f, 0.0f, 1.0f};
+        } else if (e.is<TestLoadout>()) {
+            const TestLoadout o = scene::readObject<TestLoadout>(e);
+            World::TestSeat seat;
+            seat.slot = o.slot;
+            seat.start = o.start;
+            auto find = [](const auto& table, const std::string& id) { return id.empty() ? kNoSlot : table.find(id); };
+            seat.set = find(world.tables.sets, o.set.id);
+            seat.taggerPerk = find(world.tables.perks, o.taggerPerk.id);
+            seat.mobilityPerk = find(world.tables.perks, o.mobilityPerk.id);
+            seat.wildcardPerk = find(world.tables.perks, o.wildcardPerk.id);
+            seat.plain = o.plain;
+            world.testSeats.push_back(seat);
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -137,6 +150,26 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
     world.physics.optimize();
 }
 
+u32 firstPerk(const World& world, PerkSlot kind) {
+    for (u32 i = 0; i < world.tables.perks.size(); ++i)
+        if (world.tables.perks[i].slot == kind) return i;
+    return kNoSlot;
+}
+
+u32 randomPerk(World& world, PerkSlot kind) {
+    u32 count = 0;
+    for (u32 i = 0; i < world.tables.perks.size(); ++i) count += world.tables.perks[i].slot == kind ? 1u : 0u;
+    if (count == 0) return kNoSlot;
+    u32 pick = world.state.rng.below(count);
+    for (u32 i = 0; i < world.tables.perks.size(); ++i)
+        if (world.tables.perks[i].slot == kind && pick-- == 0) return i;
+    return kNoSlot;
+}
+
+u32 validPerk(const World& world, u32 index, PerkSlot kind) {
+    return index < world.tables.perks.size() && world.tables.perks[index].slot == kind ? index : firstPerk(world, kind);
+}
+
 } // namespace
 
 void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTables& tableData, const std::vector<Loadout>& loadouts,
@@ -151,6 +184,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     physics.setGravity(tuning.gravity);
     physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
     spawns.clear();
+    testSeats.clear();
     zoneCount = 0;
     state = WorldState{};
     events.clear();
@@ -162,6 +196,10 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
 
     // Fixed body creation order: scene → characters (slot order). Herb sources and cauldrons in scene order
     state.dropped.init(mealkit::session::kMaxPlayers * 3 * 2); // const-ok: three herbs per player, twice over
+    state.footprints.init(512);   // const-ok: six runners, a footprint every 0.3 s for up to ~10 s
+    state.firewalls.init(mealkit::session::kMaxPlayers);
+    state.frostZones.init(mealkit::session::kMaxPlayers);
+    state.vines.init(mealkit::session::kMaxPlayers * 2); // const-ok: a couple in flight per player
     loadScene(*this, scene, models);
     nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, tuning.nav); // only static scene bodies exist now
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
@@ -172,14 +210,35 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
         PlayerSlot& p = state.slots[i];
         p.connected = true;
         p.bot = i >= state.humanCount;
-        // Loadout copy: people send theirs; bots pick a set at random (perks come in M4)
+        // Loadout copy: people send theirs; bots pick a set and a perk of each kind at random. A perk of the wrong kind becomes
+        // the first perk of the right kind
         Loadout l;
-        if (i < loadouts.size() && !p.bot) l = loadouts[i];
-        else l.set = state.rng.below(setCount);
+        bool pinned = false; // a plain test seat with a set draws nothing at random
+        for (const TestSeat& seat : testSeats) pinned |= seat.slot == i && seat.plain && seat.set != kNoSlot;
+        if (i < loadouts.size() && !p.bot) {
+            l = loadouts[i];
+        } else if (!pinned) {
+            l.set = state.rng.below(setCount);
+            l.taggerPerk = randomPerk(*this, PerkSlot::Tagger);
+            l.mobilityPerk = randomPerk(*this, PerkSlot::Mobility);
+            l.wildcardPerk = randomPerk(*this, PerkSlot::Wildcard);
+        }
+        for (const TestSeat& seat : testSeats) {
+            if (seat.slot != i) continue; // test arenas: any seat, people too
+            if (seat.set != kNoSlot) l.set = seat.set;
+            if (seat.taggerPerk != kNoSlot) l.taggerPerk = seat.taggerPerk;
+            if (seat.mobilityPerk != kNoSlot) l.mobilityPerk = seat.mobilityPerk;
+            if (seat.wildcardPerk != kNoSlot) l.wildcardPerk = seat.wildcardPerk;
+        }
         p.setId = l.set < setCount ? l.set : 0u;
-        p.taggerPerk = l.taggerPerk;
-        p.mobilityPerk = l.mobilityPerk;
-        p.wildcardPerk = l.wildcardPerk;
+        p.taggerPerk = validPerk(*this, l.taggerPerk, PerkSlot::Tagger);
+        p.mobilityPerk = validPerk(*this, l.mobilityPerk, PerkSlot::Mobility);
+        p.wildcardPerk = validPerk(*this, l.wildcardPerk, PerkSlot::Wildcard);
+        for (const TestSeat& seat : testSeats)
+            if (seat.slot == i && seat.plain) { // base rule tests: no perks, no ability
+                p.plain = true;
+                p.taggerPerk = p.mobilityPerk = p.wildcardPerk = kNoSlot;
+            }
         systems.place(state.parts, "Player", i, 0);
     }
     state.pawns.init(mealkit::session::kMaxPlayers * 2); // a removed character and its replacement can coexist within one tick
@@ -225,10 +284,17 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     updateBarriers(*this);  // raise → stun, pass, break
     updateStatues(*this);   // escaped players pick their look
     updateHealth(*this);    // recovery timers
+    updateInfo(*this);      // running, footprints, exhaustion
+    updatePerks(*this);     // perk triggers (Dash, Shadow Step, Dead Hard, ...)
+    updateAbilities(*this); // tagger abilities and what they left in the world
     checkMatchEnd(*this);
     // End of tick: delete bodies of characters removed this tick, and put ones created this tick into iteration from the next tick
     state.pawns.endTick([this](Pawn& pawn) { mealkit::sim::destroyMover(physics, pawn.mover); });
     state.dropped.endTick();
+    state.footprints.endTick();
+    state.firewalls.endTick([this](FireWall& wall) { physics.destroy(wall.body); });
+    state.frostZones.endTick();
+    state.vines.endTick();
     ++state.tick;
 }
 
@@ -312,6 +378,49 @@ u8 neededHerbs(const World& world, u32 slot) {
 bool hasAllHerbs(const World& world, u32 slot) {
     const u8 need = neededHerbs(world, slot);
     return need != 0 && (world.state.slots[slot].herbs & need) == need;
+}
+
+bool hasPerk(const World& world, u32 slot, PerkEffect effect) { return perkOf(world, slot, effect) != nullptr; }
+
+const PerkKind* perkOf(const World& world, u32 slot, PerkEffect effect) {
+    const PlayerSlot& p = world.state.slots[slot];
+    for (u32 index : {p.taggerPerk, p.mobilityPerk, p.wildcardPerk}) {
+        if (index >= world.tables.perks.size()) continue;
+        const PerkKind& k = world.tables.perks[index];
+        if (k.effect != effect) continue;
+        const bool works = k.slot == PerkSlot::Tagger ? isTagger(p) : isSurvivor(p);
+        return works ? &k : nullptr;
+    }
+    return nullptr;
+}
+
+bool anyTaggerHas(const World& world, PerkEffect effect) {
+    for (u32 slot = 0; slot < world.state.playerCount; ++slot)
+        if (hasPerk(world, slot, effect)) return true;
+    return false;
+}
+
+f32 nearestTaggerDistance(const WorldState& state, u32 slot) {
+    const Pawn* me = playerPawn(state, slot);
+    f32 best2 = 1e12f; // const-ok: "none"
+    if (!me) return 1e6f; // const-ok: "none"
+    for (u32 other = 0; other < state.playerCount; ++other) {
+        if (other == slot || !isTagger(state.slots[other])) continue;
+        const Pawn* t = playerPawn(state, other);
+        if (t) best2 = std::min(best2, (t->position.x - me->position.x) * (t->position.x - me->position.x) +
+                                           (t->position.z - me->position.z) * (t->position.z - me->position.z));
+    }
+    return std::sqrt(best2);
+}
+
+bool inTerrorRadius(const World& world, u32 slot) {
+    return isSurvivor(world.state.slots[slot]) && nearestTaggerDistance(world.state, slot) < world.tuning.terrorRadius;
+}
+
+bool footprintVisibleTo(const World& world, const Footprint& f, u32 tagger) {
+    const PerkKind* eye = perkOf(world, tagger, PerkEffect::HuntersEye);
+    const u32 life = eye ? static_cast<u32>(static_cast<f32>(f.life) * eye->amount) : f.life;
+    return world.state.tick < f.born + life;
 }
 
 bool frozen(const WorldState& state, u32 slot) {

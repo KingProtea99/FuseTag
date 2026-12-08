@@ -124,6 +124,52 @@ void drawMapObjects(const WorldState& current, const ViewTuning& look, f64 viewT
     }
 }
 
+void drawEffects(const World& world, const WorldState& current, u32 local, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
+                 render::DrawList& out) {
+    const render::MeshId box = models.boxMesh();
+    const JuiceTuning& j = look.juice;
+    const bool mine = local < current.playerCount;
+    const bool tagger = mine && current.slots[local].role == Role::Tagger;
+    const f32 pulse = 0.5f + 0.5f * std::sin(static_cast<f32>(viewTime) * 5.0f); // const-ok: glow pulse rate
+    if (tagger) { // footprints and Boil Over: hidden information drawn only for taggers (lockstep: a rendering rule)
+        for (auto [id, f] : current.footprints) {
+            if (!footprintVisibleTo(world, f, local)) continue;
+            out.add(box, {f.position + Vec3{0.0f, j.footprintSize.y * 0.5f, 0.0f}, j.footprintColor.value, Quat{}, j.footprintSize,
+                          render::instanceFlash(0, 0.5f)}); // const-ok: glowing
+        }
+        for (u32 i = 0; i < current.cauldronCount; ++i)
+            if (!current.cauldrons[i].revealed.ready(current.tick))
+                out.add(box, {current.cauldrons[i].position + Vec3{0.0f, 4.0f, 0.0f}, j.revealColor.value, Quat{}, Vec3{0.4f, 8.0f, 0.4f}, // const-ok: a tall marker
+                              render::instanceFlash(0, 0.4f + 0.4f * pulse)}); // const-ok: pulse range
+    }
+    for (auto [id, w] : current.firewalls) {
+        const Quat rot = quatFromAxisAngle({0, 1, 0}, std::atan2(w.facing.x, w.facing.z));
+        out.add(box, {w.center, j.firewallColor.value, rot, w.halfExtents * 2.0f, render::instanceFlash(0, 0.4f + 0.3f * pulse)}); // const-ok: flicker
+    }
+    for (auto [id, z] : current.frostZones)
+        out.add(box, {z.center - Vec3{0.0f, 0.85f, 0.0f}, j.frostColor.value, quatFromAxisAngle({0, 1, 0}, 0.785398f), // const-ok: at the feet, a diamond
+                      Vec3{z.radius * 1.41f, 0.04f, z.radius * 1.41f}, render::instanceFlash(0, 0.3f)}); // const-ok: the square covering the circle
+    for (auto [id, v] : current.vines)
+        out.add(box, {v.position, j.vineColor.value, quatFromAxisAngle({0, 1, 0}, std::atan2(v.direction.x, v.direction.z)),
+                      Vec3{0.2f, 0.2f, 0.8f}, render::instanceFlash(0, 0.3f)}); // const-ok: a dart
+    for (u32 i = 0; i < current.windowCount; ++i) {
+        const WindowSpot& w = current.windows[i];
+        if (w.sealed.ready(current.tick)) continue;
+        const Vec3 bar = w.axis.x != 0.0f ? Vec3{0.1f, 0.1f, w.halfWidth * 2.0f} : Vec3{w.halfWidth * 2.0f, 0.1f, 0.1f}; // const-ok: a thin bar
+        out.add(box, {Vec3{w.center.x, w.top + 0.4f, w.center.z}, j.sealColor.value, Quat{}, bar, render::instanceFlash(0, 0.5f)}); // const-ok: above the sill
+    }
+    // Herb Sense: beacons over the sources of my missing herbs, seen through walls in spirit (always drawn)
+    if (mine && hasPerk(world, local, PerkEffect::HerbSense)) {
+        const u8 missing = static_cast<u8>(neededHerbs(world, local) & ~current.slots[local].herbs);
+        for (u32 i = 0; i < current.herbSpotCount; ++i) {
+            const HerbSpot& spot = current.herbSpots[i];
+            if ((missing & (1u << spot.herb)) == 0 || spot.stock == 0) continue;
+            const u32 color = spot.herb < world.tables.herbs.size() ? world.tables.herbs[spot.herb].color.value : 0xFFFFFFFFu;
+            out.add(box, {spot.position + Vec3{0.0f, j.beaconSize.y * 0.5f, 0.0f}, color, Quat{}, j.beaconSize, render::instanceFlash(0, 0.6f)}); // const-ok: bright
+        }
+    }
+}
+
 void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
                  render::DrawList& out) {
     const render::MeshId box = models.boxMesh();

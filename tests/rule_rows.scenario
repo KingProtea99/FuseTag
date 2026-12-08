@@ -1,29 +1,30 @@
 # Rule rows (tables/flow.table, assets/game.compose) in the cage arena with a mud RuleZone over the west half and a cold snap RuleTimer
 # (on 10~15 s, then every 20 s). Mud (Inside, speed x0.6) holds while a player's feet are in the zone and goes when they leave;
 # the cold snap (Timer, speed x0.8) reaches everyone in the round while the timer is on and ends with it. An effect keeps its
-# list position, so a player who leaves the mud keeps an empty list[0].
+# list position, so a player who leaves the mud keeps an empty list[0]. Eight plain bots (fixed sets, no perks or abilities).
 # Players are parts[slot] (eight seats), the zone parts[8] (components in game.compose order). A rule id is the hash of its
 # flow.table `from`: mud = 3817136361, cold_snap = 809949796, none = 4294967295. `inside` is a bit per slot.
 seed 7
 scene scenes/tests/rules.scene
-# 11 s: slots 1, 2, 4, 5 in the mud, and the cold snap is on for everyone
-tick 11s parts[8].inside == 54
-tick 11s parts[1].list[0].rule == 3817136361
-tick 11s parts[1].list[0].amount == 0.6
-tick 11s parts[1].list[1].rule == 809949796
-tick 11s parts[1].list[1].amount == 0.8
-tick 11s parts[3].list[0].rule == 809949796
-# 14 s: slot 1 left the mud and keeps the cold snap; slots 2, 4, 5 are still in it
-tick 14s parts[8].inside == 52
-tick 14s parts[1].list[0].rule == 4294967295
-tick 14s parts[1].list[1].rule == 809949796
+# 11 s: slots 0, 3, 4, 5, 6 in the mud, and the cold snap is on for everyone
+tick 11s parts[8].inside == 121
+tick 11s parts[0].list[0].rule == 3817136361
+tick 11s parts[0].list[0].amount == 0.6
+tick 11s parts[0].list[1].rule == 809949796
+tick 11s parts[0].list[1].amount == 0.8
+tick 11s parts[1].list[0].rule == 809949796
+# 14 s: slots 3, 5, 6 left the mud and keep the cold snap; slots 0 and 4 are still in it
+tick 14s parts[8].inside == 17
+tick 14s parts[3].list[0].rule == 4294967295
+tick 14s parts[3].list[1].rule == 809949796
 tick 14s parts[4].list[0].rule == 3817136361
-# 16 s: the cold snap ended; slot 2 is still in the mud, slot 1 has nothing
-tick 16s parts[3].list[0].rule == 4294967295
-tick 16s parts[2].list[0].rule == 3817136361
+# 16 s: the cold snap ended; slot 3 walked back into the mud, slot 2 has nothing
 tick 16s parts[1].list[0].rule == 4294967295
-tick 16s parts[1].list[1].rule == 4294967295
-# 31 s: the second cold snap reaches everyone, and nobody is in the mud
-tick 31s parts[8].inside == 0
+tick 16s parts[3].list[0].rule == 3817136361
+tick 16s parts[2].list[0].rule == 4294967295
+tick 16s parts[2].list[1].rule == 4294967295
+# 31 s: the second cold snap; slot 1 is the only one in the mud and has both (the snap first: its mud slot was taken)
+tick 31s parts[8].inside == 2
 tick 31s parts[0].list[0].rule == 809949796
-tick 31s parts[7].list[1].rule == 809949796
+tick 31s parts[1].list[0].rule == 809949796
+tick 31s parts[1].list[1].rule == 3817136361

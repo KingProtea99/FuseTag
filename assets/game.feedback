@@ -192,6 +192,42 @@ reaction BarrierBreak
   shake 0.12
   shakeRange 15
 
+reaction PerkUsed
+  sound sprint
+
+reaction Exhausted.local
+  players local
+  sound winded
+
+reaction DeadHardBlock
+  sound found
+  effect star
+
+reaction WindowSealed
+  sound snareSet
+  effect spark
+
+reaction CauldronRevealed
+  sound alarm
+
+reaction Ability
+  sound itemUse
+  effect spark
+  shake 0.06
+  shakeRange 12
+
+reaction Blink
+  effect smoke
+
+reaction VineHit
+  sound snareSnap
+  effect leaves
+
+reaction VineRooted
+  flash 0.2
+  flashSeconds 0.2
+  flashColor #50C846
+
 reaction Land
   sound land
   soundParam speed

@@ -1,0 +1,45 @@
+# Perks and abilities on scenes/tests/perks_a.scene (the graybox with every seat's loadout fixed; seed 7). Slots 2 (Shadow) and 3 (Vine)
+# start as taggers. Tagger perks follow the player and work only while they are a tagger.
+#   Dash: slots 0 and 6 start running at tick 92: 1.5x for 3 s (perkBoost until 182) and exhausted for 40 s (1200 ticks).
+#   Vine Snare: slot 3 throws at 180 (25 s cooldown → 930); the first root lands at 1455 on slot 6 (1 s → 1485).
+#   Blink: slot 2 at 187 (20 s cooldown → 787). Firewall: slot 4 (Flame), a tagger by then, at 621 (30 s → 1521).
+#   Frost Field: slot 5 (Frost) at 2096 (25 s → 2846).
+#   Dead Hard: slot 7, vulnerable and running, presses it at 595: attacks withstood for 0.5 s (→ 610), exhausted.
+#   Shadow Step: slot 5 crouched 2 s → 4 s of crouched running (→ 1412) at 1292, exhausted.
+#   Quick Hands: tagger slot 6 opens a cabinet in 1 s instead of 2 (the open ends at 1299 with a catch).
+#   Leap: slot 1 vaults while running at 3776 in 18 ticks instead of 27, exhausted.
+#   Sealing Sill: a survivor vaults window 0 at 4786 while a tagger has the perk: sealed until the vault ends + 15 s (5263).
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+scene scenes/tests/perks_a.scene
+tick 91 perkUses[4] == 0
+tick 92 perkUses[4] == 2
+tick 92 slots[0].perkBoost.readyTick == 182
+tick 92 slots[0].perkBoostMul == 1.5
+tick 92 slots[0].exhaust == 1200
+tick 180 abilityUses[3] == 1
+tick 180 slots[3].abilityReady.readyTick == 930
+tick 187 abilityUses[2] == 1
+tick 187 slots[2].abilityReady.readyTick == 787
+tick 595 perkUses[9] == 1
+tick 595 slots[7].deadHard.readyTick == 610
+tick 595 slots[7].exhaust == 1200
+tick 621 abilityUses[0] == 1
+tick 621 slots[4].abilityReady.readyTick == 1521
+tick 1292 perkUses[7] == 1
+tick 1292 slots[5].shadow.readyTick == 1412
+tick 1292 slots[5].exhaust == 1200
+tick 1292 slots[6].action == Open
+tick 1298 perkUses[0] == 0
+tick 1299 perkUses[0] == 1
+tick 1299 slots[6].role == Survivor
+tick 1454 vineHits == 0
+tick 1455 vineHits == 1
+tick 1455 slots[6].rooted.readyTick == 1485
+tick 2096 abilityUses[1] == 1
+tick 2096 slots[5].abilityReady.readyTick == 2846
+tick 3776 perkUses[6] == 1
+tick 3776 slots[1].action == Vault
+tick 3776 slots[1].moveTicks == 18
+tick 4786 perkUses[1] == 1
+tick 4786 windows[0].sealed.readyTick == 5263

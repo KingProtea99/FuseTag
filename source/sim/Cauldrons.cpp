@@ -42,6 +42,17 @@ bool canKick(const World& world, u32 slot) {
     return (isTagger(p) && !frozen(world.state, slot) && p.lunge == 0) || (isSurvivor(p) && p.health != Health::Downed && !hidden(p));
 }
 
+} // namespace
+
+// Steady Hands: a wider success zone
+u32 skillZoneTicks(const World& world, u32 slot) {
+    const u32 base = world.tuning.skillZone.value;
+    const PerkKind* steady = perkOf(world, slot, PerkEffect::SteadyHands);
+    return steady ? static_cast<u32>(static_cast<f32>(base) * steady->amount) : base;
+}
+
+namespace {
+
 u32 nextCheckDelay(World& world) {
     const Tuning& t = world.tuning;
     const u32 lo = t.skillCheckMin.value, hi = std::max(t.skillCheckMax.value, lo);
@@ -58,7 +69,19 @@ void endSkillCheck(World& world, u32 slot, bool success) {
         world.events.push(makeEvent(EventKind::SkillHit, static_cast<u8>(slot), at, 0.0f));
         return;
     }
-    p.stirPause.start(s.tick, world.tuning.skillFailPause);
+    // Boil Over (a tagger's perk): a longer pause and the cauldron shown to taggers. Steady Hands: the pause shorter
+    u32 pause = world.tuning.skillFailPause.value;
+    for (u32 tagger = 0; tagger < s.playerCount; ++tagger) {
+        const PerkKind* boil = perkOf(world, tagger, PerkEffect::BoilOver);
+        if (!boil) continue;
+        pause = boil->time2.value;
+        if (p.actionTarget < s.cauldronCount) s.cauldrons[p.actionTarget].revealed.start(s.tick, boil->time);
+        perkUsed(world, tagger, PerkEffect::BoilOver);
+        world.events.push(makeEvent(EventKind::CauldronRevealed, static_cast<u8>(tagger), at, 0.0f));
+        break;
+    }
+    if (const PerkKind* steady = perkOf(world, slot, PerkEffect::SteadyHands)) pause = static_cast<u32>(static_cast<f32>(pause) * steady->amount2);
+    p.stirPause.start(s.tick, pause);
     ++s.skillFails;
     world.events.push(makeEvent(EventKind::CauldronFail, static_cast<u8>(slot), at, 0.0f));
 }
@@ -71,16 +94,17 @@ void stir(World& world, u32 slot) {
     if (p.stirPause.ready(s.tick)) ++p.stir;
     // The timing check: a needle starts, then the first press (or the needle running out) decides it
     if (p.skillStart == 0 && p.skillNext.ready(s.tick)) {
-        const u32 needle = std::max(t.skillNeedle.value, 1u), zone = std::min(t.skillZone.value, needle);
+        const u32 needle = std::max(t.skillNeedle.value, 1u), zone = std::min(skillZoneTicks(world, slot), needle);
         const u32 lo = needle / 3, hi = needle - zone; // the zone never starts in the first third
         p.skillStart = s.tick + 1;
+        if (hasPerk(world, slot, PerkEffect::SteadyHands)) perkUsed(world, slot, PerkEffect::SteadyHands);
         p.skillZone = lo + s.rng.below(hi > lo ? hi - lo + 1 : 1u);
         world.events.push(makeEvent(EventKind::SkillCheck, static_cast<u8>(slot), s.cauldrons[p.actionTarget].position,
                                     static_cast<f32>(p.skillZone) / static_cast<f32>(world.tickRate)));
     } else if (p.skillStart != 0) {
         const u32 elapsed = s.tick + 1 - p.skillStart;
         if ((heldButtons(world, slot) & kButtonSkill) != 0)
-            endSkillCheck(world, slot, elapsed >= p.skillZone && elapsed <= p.skillZone + t.skillZone.value);
+            endSkillCheck(world, slot, elapsed >= p.skillZone && elapsed <= p.skillZone + skillZoneTicks(world, slot));
         else if (elapsed >= t.skillNeedle.value)
             endSkillCheck(world, slot, false);
     }
