@@ -98,6 +98,9 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     vm.abilityReady = 1.0f;
     vm.abilityName.clear();
     vm.perks.clear();
+    vm.perkChipsCount = 0;
+    vm.objective.clear();
+    vm.survivorsLeft.clear();
     vm.exhaust = 0.0f;
     vm.exhausted = false;
     vm.terror = 0.0f;
@@ -122,11 +125,23 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         vm.myState = strings.format("hud.state.escaped", {{"order", std::to_string(me->escapeOrder)}});
         return;
     }
-    // Perks that work in my role, and exhaustion
+    // Remaining survivors and the goal of my role
+    u32 survivorsLeft = 0;
+    for (u32 i = 0; i < state.playerCount; ++i) survivorsLeft += state.slots[i].connected && state.slots[i].role == Role::Survivor ? 1u : 0u;
+    vm.survivorsLeft = strings.format("hud.survivorsLeft", {{"n", std::to_string(survivorsLeft)}});
+    vm.objective = strings.get(me->role == Role::Tagger ? "hud.objective.tagger" : "hud.objective.survivor");
+    // All three of my perks (gray while they don't work in my role), and the ones that do work by name
+    static const Color kKindColors[] = {Color::rgb(200, 16, 46), Color::rgb(46, 196, 182), Color::rgb(233, 196, 106)}; // tagger / mobility / wildcard
     for (u32 index : {me->taggerPerk, me->mobilityPerk, me->wildcardPerk}) {
         if (index >= world.tables.perks.size()) continue;
         const PerkKind& k = world.tables.perks[index];
-        if ((k.slot == PerkSlot::Tagger) != (me->role == Role::Tagger)) continue;
+        const bool works = (k.slot == PerkSlot::Tagger) == (me->role == Role::Tagger);
+        PerkChipVm& chip = vm.perkChips[vm.perkChipsCount++];
+        chip.name = strings.get("perk." + world.tables.perks.ids[index]);
+        chip.color = kKindColors[static_cast<u32>(k.slot) % 3u]; // const-ok: three kinds
+        chip.working = works;
+        chip.notWorking = !works;
+        if (!works) continue;
         if (!vm.perks.empty()) vm.perks += "  ";
         vm.perks += strings.get("perk." + world.tables.perks.ids[index]);
     }

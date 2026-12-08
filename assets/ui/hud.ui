@@ -1,41 +1,40 @@
-# MealKit UI (hand-written): HUD during a match (rules v2): time left, the player bar (taggers, survivors, escaped), my state,
-# the hold progress (grab, heal, gather, stir, kick, my recovery), the tagger's attack readiness, my herbs and cauldron progress,
-# the timing check bar, and the statue choice after escaping. View model: HudVm (source/view/Hud.h). Text: assets/strings.
-# Chat lines and the chat input are filled by the screen flow (source/app/Flow.cpp). M6 replaces this with the Deadlock-style layout.
+# MealKit UI (hand-written): HUD during a match, laid out like Dead by Daylight (docs/DBD_OVERHAUL.md 7.2): top left the goal, my herbs and
+# cauldron progress; top right the time; bottom left everyone's state; bottom right my perks and the tagger's ability; right middle the
+# event feed; bottom center the interaction prompts and hold progress; center the timing check and a small crosshair dot; the role
+# banner in the top third for a moment. View model: HudVm (source/view/Hud.h). Text: assets/strings.
+# Chat lines and the chat input are filled by the screen flow (source/app/Flow.cpp).
 @format ui 1
 board hud 1920 1080
-  frame topBar
-    pos 360 16
-    size 1200 hug
-    constraints center top
-    layout row
-    justify center
-    align center
-    gap 10
-    padding 8 16
+  frame statusList
+    pos 24 640
+    size 320 hug
+    constraints left bottom
+    layout column
+    gap 2
+    padding 8 10
     fill $panel
     radius $radius
+    visible playing
     list players
     frame portrait
-      size 130 hug
-      layout column
+      size fill hug
+      layout row
       align center
-      gap 2
-      padding 4 6
+      gap 8
+      padding 3 6
       radius 8
       frame swatch
-        size 36 36
-        radius 18
+        size 22 22
+        radius 11
         colorField color
       end
       text name
         size fill hug
         content {name}
-        fontSize 16
+        fontSize 18
         color $text
         maxLines 1
         overflow ellipsis
-        textAlign center
       end
       text tagger
         key hud.tag.tagger
@@ -64,36 +63,36 @@ board hud 1920 1080
     end
   end
   text time
-    pos 810 132
-    size 300 hug
-    constraints center top
+    pos 1560 24
+    size 336 hug
+    constraints right top
     content {timeLeft:time}
     visible playing
     fontSize 40
     color $text
-    textAlign center
+    textAlign right
   end
   text endgame
-    pos 710 182
+    pos 1396 78
     size 500 hug
-    constraints center top
+    constraints right top
     key hud.endgame
     visible endgame
     fontSize 22
     color #E0404A
-    textAlign center
+    textAlign right
   end
   frame taggerBanner
-    pos 660 870
+    pos 660 250
     size 600 hug
-    constraints center bottom
+    constraints center top
     layout column
     align center
     gap 4
     padding 8 20
     fill #8C1E28D0
     radius $radius
-    visible meTagger
+    visible bannerTagger
     text role
       key hud.role.tagger
       fontSize 30
@@ -106,16 +105,16 @@ board hud 1920 1080
     end
   end
   frame survivorBanner
-    pos 660 870
+    pos 660 250
     size 600 hug
-    constraints center bottom
+    constraints center top
     layout column
     align center
     gap 4
     padding 8 20
     fill #1E6E6ED0
     radius $radius
-    visible meSurvivor
+    visible bannerSurvivor
     text role
       key hud.role.survivor
       fontSize 30
@@ -128,7 +127,7 @@ board hud 1920 1080
     end
   end
   text myState
-    pos 610 820
+    pos 610 925
     size 700 hug
     constraints center bottom
     content {myState}
@@ -246,18 +245,41 @@ board hud 1920 1080
       end
     end
   end
+  frame objectiveBox
+    pos 24 24
+    size 380 hug
+    constraints left top
+    layout column
+    gap 4
+    padding 10 14
+    fill $panel
+    radius $radius
+    visible playing
+    text objective
+      size fill hug
+      content {objective}
+      fontSize 18
+      color $text
+    end
+    text left
+      size fill hug
+      content {survivorsLeft}
+      fontSize 18
+      color $textDim
+    end
+  end
   frame herbBar
-    pos 660 960
-    size 600 hug
-    constraints center bottom
-    layout row
-    justify center
-    align center
-    gap 12
+    pos 24 150
+    size 380 hug
+    constraints left top
+    layout column
+    justify start
+    align start
+    gap 6
     visible meSurvivor
     list herbs
     frame herb
-      size 180 40
+      size 380 36
       layout row
       align center
       gap 8
@@ -287,9 +309,9 @@ board hud 1920 1080
     end
   end
   frame stirBox
-    pos 1300 960
-    size 260 hug
-    constraints center bottom
+    pos 24 310
+    size 380 hug
+    constraints left top
     layout column
     gap 4
     visible showStir
@@ -458,9 +480,9 @@ board hud 1920 1080
     end
   end
   frame abilityBox
-    pos 1300 990
-    size 260 hug
-    constraints center bottom
+    pos 1536 890
+    size 360 hug
+    constraints right bottom
     layout column
     gap 4
     visible meTagger
@@ -483,9 +505,9 @@ board hud 1920 1080
     end
   end
   frame exhaustBox
-    pos 360 990
-    size 260 hug
-    constraints center bottom
+    pos 1536 890
+    size 360 hug
+    constraints right bottom
     layout column
     gap 4
     visible exhausted
@@ -507,17 +529,78 @@ board hud 1920 1080
       end
     end
   end
-  text perks
-    pos 560 1040
-    size 800 hug
-    constraints center bottom
-    content {perks}
-    fontSize 16
-    color $textDim
-    textAlign center
+  frame perkRow
+    pos 1496 940
+    size 400 hug
+    constraints right bottom
+    layout row
+    justify end
+    gap 10
+    visible playing
+    list perkChips
+    frame chip
+      size 124 56
+      layout column
+      gap 4
+      padding 0 4
+      fill #0A0D14C0
+      radius 8
+      clip
+      frame kind
+        size fill 6
+        colorField color
+      end
+      text name
+        size fill hug
+        content {name}
+        fontSize 17
+        color $text
+        textAlign center
+        visible working
+      end
+      text nameDim
+        size fill hug
+        content {name}
+        fontSize 17
+        color #FFFFFF50
+        textAlign center
+        visible notWorking
+      end
+    end
+  end
+  frame feedBox
+    pos 1296 420
+    size 600 hug
+    constraints right center
+    layout column
+    align end
+    gap 4
+    visible playing
+    list feed
+    frame line
+      size hug hug
+      layout row
+      align center
+      padding 4 12
+      fill #0A0D14A0
+      radius 8
+      text said
+        content {text}
+        fontSize 22
+        color $text
+      end
+    end
+  end
+  frame crosshair
+    pos 957 537
+    size 6 6
+    constraints center center
+    fill #FFFFFFB0
+    radius 3
+    visible meSurvivor
   end
   frame terrorTrack
-    pos 760 230
+    pos 760 24
     size 400 6
     constraints center top
     fill #FFFFFF10
@@ -552,8 +635,8 @@ board hud 1920 1080
     textAlign center
   end
   frame chat
-    pos 32 600
-    size 620 hug
+    pos 360 640
+    size 420 hug
     constraints left bottom
     layout column
     gap 8

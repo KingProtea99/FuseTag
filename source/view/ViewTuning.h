@@ -158,6 +158,8 @@ MEALKIT_STRUCT(ViewTuning) {
                                 Color::rgb(20, 184, 166), Color::rgb(249, 115, 22)}),
                   "플레이어 색");
     MEALKIT_FIELD(JuiceTuning, juice, {}, "손맛 (스쿼시, 빛, 화면 효과)");
+    MEALKIT_FIELD(f32, bannerSeconds, 2.5f, "역할 배너가 보이는 시간 (초, 매치 시작과 역할 교체 때)");
+    MEALKIT_FIELD(f32, feedSeconds, 4.0f, "이벤트 피드 한 줄이 보이는 시간 (초)");
     MEALKIT_FIELD(f32, resultsSeconds, 20.0f, "결과 화면 뒤 방장이 자동으로 로비로 돌아가기까지 (초)");
     MEALKIT_FIELD(f32, chatShowSeconds, 8.0f, "매치 중 새 채팅 줄을 보여 주는 시간 (초)");
 };

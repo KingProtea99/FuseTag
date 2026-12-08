@@ -199,10 +199,30 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         std::memcpy(pi.bytes, &gi, sizeof(gi));
         return pi;
     };
+    for (u32 i = 0; i < sim().world().state.playerCount; ++i) m_names[i] = Flow::seatName(ctx, flow, i);
     auto onTick = [&](const World& world) {
         const u8 local = static_cast<u8>(session.localPlayer());
         for (const GameEvent& e : world.events) {
             ctx.feedback.trigger(e, local);
+            // Event feed (right middle): what I did and what happened to others
+            const auto name = [&](u8 slot) { return slot < m_names.size() ? m_names[slot] : std::string{}; };
+            switch (e.kind) {
+            case EventKind::HerbGathered:
+                if (e.player == local) addFeed(ctx.strings.get("feed.herb"), m_viewTime, look);
+                break;
+            case EventKind::SkillGreat:
+                if (e.player == local) addFeed(ctx.strings.get("feed.great"), m_viewTime, look);
+                break;
+            case EventKind::CauldronFail:
+                if (e.player == local) addFeed(ctx.strings.get("feed.fail"), m_viewTime, look);
+                break;
+            case EventKind::Downed: addFeed(ctx.strings.format("feed.downed", {{"name", name(e.player)}}), m_viewTime, look); break;
+            case EventKind::Escaped: addFeed(ctx.strings.format("feed.escaped", {{"name", name(e.player)}}), m_viewTime, look); break;
+            case EventKind::Swap:
+                addFeed(ctx.strings.format("feed.swap", {{"from", name(e.player)}, {"to", name(e.other)}}), m_viewTime, look);
+                break;
+            default: break;
+            }
             // rows match only "player": the other side of a swap or a hit gets its own reaction
             if (e.kind == EventKind::Swap && e.other == local) ctx.feedback.play("SwapNewTagger", e.position);
             if (e.kind == EventKind::Hit && e.other == local) ctx.feedback.play("HitVictim", e.position);
@@ -211,9 +231,28 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         }
     };
     if (!m_flow.pausesSimulation()) sim().update(session, dt, sample, onTick); // pause in solo play halts the match
-    SeatNames names;
-    for (u32 i = 0; i < sim().world().state.playerCount; ++i) names[i] = Flow::seatName(ctx, flow, i);
-    fillHud(sim().world(), session.localPlayer(), names, look.playerColors, ctx.strings, ctx.actions, m_hudVm);
+    fillHud(sim().world(), session.localPlayer(), m_names, look.playerColors, ctx.strings, ctx.actions, m_hudVm);
+    // Event feed lines still showing (oldest first)
+    m_feed.erase(std::remove_if(m_feed.begin(), m_feed.end(), [&](const FeedLine& l) { return l.until <= m_viewTime; }), m_feed.end());
+    m_hudVm.feedCount = 0;
+    for (const FeedLine& l : m_feed) m_hudVm.feed[m_hudVm.feedCount++].text = l.text;
+    // Role banner: for a moment when the match starts and whenever my role changes (a swap)
+    const WorldState& ws = sim().world().state;
+    const u32 localSlot = session.localPlayer();
+    const int role = ws.flow.phase == MatchPhase::Playing && localSlot < ws.playerCount ? static_cast<int>(ws.slots[localSlot].role) : -1;
+    if (role != m_bannerRole) {
+        m_bannerRole = role;
+        if (role >= 0) m_bannerUntil = m_viewTime + look.bannerSeconds;
+    }
+    const bool banner = m_viewTime < m_bannerUntil;
+    m_hudVm.bannerTagger = banner && m_hudVm.meTagger;
+    m_hudVm.bannerSurvivor = banner && m_hudVm.meSurvivor;
+}
+
+void GameSession::addFeed(std::string text, f64 now, const ViewTuning& look) {
+    if (text.empty()) return;
+    m_feed.push_back({std::move(text), now + look.feedSeconds});
+    while (m_feed.size() > 5) m_feed.erase(m_feed.begin()); // const-ok: the HUD list holds five
 }
 
 void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParams& frame, render::DrawList& out) {

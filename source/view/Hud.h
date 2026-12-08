@@ -36,6 +36,19 @@ MEALKIT_STRUCT(HerbSlotVm) {
     MEALKIT_FIELD(bool, have, false, "가짐");
 };
 
+// One activated or passive perk of mine (bottom right, like DbD's perk row)
+MEALKIT_STRUCT(PerkChipVm) {
+    MEALKIT_FIELD(std::string, name, {}, "퍽 이름");
+    MEALKIT_FIELD(mealkit::Color, color, {}, "종류 색 (술래 / 기동력 / 변수)");
+    MEALKIT_FIELD(bool, working, false, "지금 내 역할에서 작동함");
+    MEALKIT_FIELD(bool, notWorking, true, "작동하지 않음 (회색)");
+};
+
+// One line of the event feed (right middle, like DbD's score popups)
+MEALKIT_STRUCT(FeedLineVm) {
+    MEALKIT_FIELD(std::string, text, {}, "내용");
+};
+
 // assets/ui/hud.ui. The chat fields are filled by the screen flow (app/Flow.cpp)
 MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(mealkit::f32, timeLeft, 0.0f, "남은 시간 (초)");
@@ -53,6 +66,12 @@ MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(mealkit::f32, abilityReady, 1.0f, "술래 고유 능력 준비 (0~1)");
     MEALKIT_FIELD(std::string, abilityName, {}, "고유 능력 이름");
     MEALKIT_FIELD(std::string, perks, {}, "지금 작동하는 퍽 이름들");
+    MEALKIT_LIST(PerkChipVm, perkChips, 3, "내 퍽 3개 (술래, 기동력, 변수 순)");
+    MEALKIT_LIST(FeedLineVm, feed, 5, "이벤트 피드 (오래된 것이 위)");
+    MEALKIT_FIELD(std::string, objective, {}, "목표 문구");
+    MEALKIT_FIELD(std::string, survivorsLeft, {}, "남은 생존자 문구");
+    MEALKIT_FIELD(bool, bannerTagger, false, "술래 배너 보임 (역할이 정해진 직후 잠깐)");
+    MEALKIT_FIELD(bool, bannerSurvivor, false, "생존자 배너 보임 (역할이 정해진 직후 잠깐)");
     MEALKIT_FIELD(mealkit::f32, exhaust, 0.0f, "남은 탈진 (0~1, 0이면 없음)");
     MEALKIT_FIELD(bool, exhausted, false, "탈진 중");
     MEALKIT_FIELD(mealkit::f32, terror, 0.0f, "공포 (0~1: 가장 가까운 술래가 공포 반경 안에서 가까울수록)");

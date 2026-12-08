@@ -72,6 +72,16 @@ private:
     bool m_saveLoaded = false;
     mealkit::sim::Table<PerkKind> m_perks; // the loadout screen reads the perk rows (the match reads its own copy)
     bool m_perksLoaded = false;
+    // HUD extras that live in view time: the event feed (right middle) and the role banner (top third, a moment after a role is set)
+    struct FeedLine {
+        std::string text;
+        mealkit::f64 until = 0.0;
+    };
+    std::vector<FeedLine> m_feed;
+    mealkit::f64 m_bannerUntil = 0.0;
+    int m_bannerRole = -1; // the local role the banner was last shown for (-1 none)
+    SeatNames m_names;     // player names this frame (the feed names people)
+    void addFeed(std::string text, mealkit::f64 now, const ViewTuning& look);
 };
 
 } // namespace fusetag
