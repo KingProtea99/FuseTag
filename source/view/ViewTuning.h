@@ -17,9 +17,17 @@ using mealkit::Color;
 // Third-person camera when the scene has no active virtual camera (scene virtual_camera objects override it)
 inline mealkit::scene::VirtualCameraFields defaultFollowCamera() {
     mealkit::scene::VirtualCameraFields f;
+    // Over-the-shoulder, close (docs/DBD_OVERHAUL.md 6.1). The wheel zoom is off (zoomStep 0) and the range is narrow.
+    f.height = 1.55f;
+    f.distance = 3.2f;
+    f.minDistance = 2.6f;
+    f.maxDistance = 4.0f;
     f.yaw = 45.0f;
-    f.pitch = 30.0f;
-    f.collisionRadius = 0.3f;
+    f.pitch = 10.0f;
+    f.minPitch = -40.0f;
+    f.maxPitch = 60.0f;
+    f.damping = 0.05f;
+    f.collisionRadius = 0.25f;
     return f;
 }
 
@@ -36,7 +44,7 @@ inline mealkit::scene::VirtualCameraFields defaultMenuCamera() {
 
 MEALKIT_STRUCT(CameraTuning) {
     MEALKIT_FIELD(f32, orbitSensitivity, 0.005f, "회전 감도 (rad/픽셀)");
-    MEALKIT_FIELD(f32, zoomStep, 2.0f, "휠 한 칸 줌 (m)");
+    MEALKIT_FIELD(f32, zoomStep, 0.0f, "휠 한 칸 줌 (m, 0 = 줌 끔)");
     MEALKIT_FIELD(f32, nearPlane, 0.1f, "가까운 자르기 면 (m)");
     MEALKIT_FIELD(f32, farPlane, 1000.0f, "먼 자르기 면 (m)");
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, fallback, defaultFollowCamera(), "기본 카메라 (씬에 가상 카메라가 없을 때)");
