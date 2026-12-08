@@ -15,7 +15,7 @@ Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same conte
 | Match | One round of 12 minutes (`MatchFlow`, 1 round) |
 | Starting taggers | 2 random players (`Pcg32`, match seed) |
 | Collision | Taggers, survivors and statues all block each other (no passing through). **Except downed survivors**: they block no one |
-| Telling players apart | Sets can be picked more than once, so two players can look the same: the lobby player color tints cloak/robe trim, plus a name tag. Top portraits use the same color |
+| Telling players apart | Sets can be picked more than once, so two players can look the same: the body wears the set color; the lobby player color is a band around the chest (view only). The status list uses the same color |
 
 Removed from the fuse version: fuse and elimination, item crates and items, `HideSpot` (→ cabinets), knocking over physics props (→ magic barriers). **Bots stay**.
 
@@ -208,7 +208,9 @@ Ability key: right click.
 
 The input carries these buttons as they are (`GameInput.buttons`, `sim/World.h`); `sim/` decides what each means for a survivor or a tagger, so a role swap on a tick can't cross the inputs. Bots press the same bits (`interactButtons` in `sim/Bots.cpp`) and always run.
 
-## Screens and UI (Deadlock layout, magic fantasy style)
+## Screens and UI (Dead by Daylight layout: `docs/DBD_OVERHAUL.md` 7; this section still describes the older Deadlock layout where it differs)
+
+HUD today: top left the goal, remaining survivors, my herbs and cauldron progress; top right the time; bottom left everyone's state; bottom right my three perks (gray while they don't work in my role) and the tagger's ability or my exhaustion; right middle the event feed; bottom center the interaction prompts (key + action, from `sim/Interact.h`) and hold progress; center the timing check and a crosshair dot; the role banner shows in the top third for 2.5 s at match start and after a swap.
 
 Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: dark base with parchment and brass frames, muted colors with accents (tagger = crimson, survivor = teal, escaped = gold).
 

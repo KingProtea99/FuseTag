@@ -174,7 +174,27 @@ one survivor escapes and taggers make 60-70 swaps, as in M3/M4.
 
 ---
 
+## DbD overhaul (`docs/DBD_OVERHAUL.md`, started 2026-12-08)
+
+Done 2026-12-08 (one commit each): the details and what was left out are in the progress table of that document.
+- [x] 1 Camera values: over the shoulder 3.2 m, wheel zoom off (`ViewTuning`).
+- [x] 2 Mouse held at the window center (engine `platform`: Win32 `ClipCursor` 1x1, X11 warp); the click that recaptures after Alt+Tab is dropped. Linux compiled only.
+- [x] 3 Timing check: warning, slower needle, later zone, great hit.
+- [x] 4 DbD keys: LMB work or attack, Space quick actions and timing check, E perk, Shift run (walk by default; bots always run).
+- [x] 5 Interaction prompts (`sim/Interact.h`) and a floor ring on the target.
+- [x] 6 Perk selection in the lobby, saved as the next loadout.
+- [x] 7 HUD layout like DbD, event feed, transient role banner.
+- [x] 8 `art/blender/import_pack.py` (shared palette atlas, target heights, triangle budget, glTF export) and `art/atlas/palette.png`.
+- [x] 9 (part) Shoulder offset camera, tagger camera profile, set colors and silhouettes, player color as a chest band.
+- [ ] Download the KayKit packs (and Quaternius/Kenney for gaps), run `import_pack.py`, replace props, then the eight set forms on one shared rig (`sets.table` model columns, `Draw.cpp`); credits in `ASSETS.md`.
+- [ ] Lobby 3D stage (`scenes/lobby.scene`), perk icon grid and icons, results screen in the DbD structure.
+- [ ] Prompt target chosen with the camera direction (cos > 0.5) in the same function the systems use; outline highlight when models exist.
+- [ ] A ring for the timing check (the UI has no arcs yet), swap slide animation in the status list.
+- [ ] Re-tune `footprintLife` and the bots' walk/run split after playtests (walking is the default now).
+
 ## M6. Loadout, HUD and screens (Deadlock layout)
+
+The first two lines and the HUD/crosshair lines below were done as part of the DbD overhaul above (functional versions): a DbD-style screen replaces the layout described here.
 
 - [ ] Lobby / loadout screen: player color, 4 set cards, 3 perk slots, last choice as default.
 - [ ] Top portrait bar: 2 taggers left, 6 survivors right, state icons, time left.
