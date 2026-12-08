@@ -1,30 +1,27 @@
-# Herbs on the one-cauldron test map (the M2 graybox with eight plain bots: fixed sets, no perks or abilities; seed 3). Slot 7
-# holds interact at the starcap source (herbSpots[3]) from tick 177; the source's progress grows one per tick and after gatherTime
-# (4 s, 120 ticks) slot 7 has starcap (bit 3), the stock drops and that herb comes back 45 s later (refillAt).
-# At tick 4843 a tagger grabs slot 7 carrying starcap, mandrake: they drop on the floor (back to their sources after 60 s), and
-# slot 2, which needs only starcap of them, picks that up at 4844 and leaves the rest.
+# Herbs on the one-cauldron test map (the M2 graybox with eight plain bots: fixed sets, no perks or abilities; seed 4). Slot 1
+# holds interact at the moonpetal source (herbSpots[0]) from tick 348; the source's progress grows one per tick and after gatherTime
+# (4 s, 120 ticks) slot 1 has moonpetal (bit 0), the stock drops and that herb comes back 45 s later (refillAt).
+# At tick 1486 a tagger grabs slot 3 carrying starcap, mandrake: they drop on the floor (back to their sources after 60 s), and
+# slot 4, which needs only mandrake of them, picks that up at 1487 and leaves the rest.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 3
+seed 4
 scene scenes/tests/one_cauldron.scene
 tick 0 herbSpotCount == 6
-tick 0 herbSpots[3].herb == 3
-tick 0 herbSpots[3].stock == 3
-tick 177 slots[7].action == Gather
-tick 177 slots[7].actionTarget == 3
-tick 237 herbSpots[3].progress == 60
-tick 297 slots[7].action == None
-tick 297 slots[7].herbs == 8
-tick 297 herbSpots[3].progress == 0
-tick 297 herbSpots[3].stock == 2
-tick 297 herbSpots[3].refillAt[0] == 1647
-tick 4842 slots[7].herbs == 24
-tick 4843 slots[7].role == Tagger
-tick 4843 slots[7].herbs == 0
-tick 4843 dropped[0].herb == 3
-tick 4843 dropped[1].herb == 4
-tick 4843 dropped[2].herb == 3
-tick 4843 dropped[3].herb == 4
-tick 4843 dropped[4].herb == 5
-tick 4843 dropped[0].expires.readyTick == 5077
-tick 4843 slots[2].herbs == 0
-tick 4844 slots[2].herbs == 8
+tick 0 herbSpots[0].herb == 0
+tick 0 herbSpots[0].stock == 3
+tick 348 slots[1].action == Gather
+tick 348 slots[1].actionTarget == 0
+tick 408 herbSpots[0].progress == 60
+tick 468 slots[1].action == None
+tick 468 slots[1].herbs == 1
+tick 468 herbSpots[0].progress == 0
+tick 468 herbSpots[0].stock == 2
+tick 468 herbSpots[0].refillAt[0] == 1818
+tick 1485 slots[3].herbs == 24
+tick 1486 slots[3].role == Tagger
+tick 1486 slots[3].herbs == 0
+tick 1486 dropped[0].herb == 3
+tick 1486 dropped[1].herb == 4
+tick 1486 dropped[0].expires.readyTick == 3286
+tick 1486 slots[4].herbs == 0
+tick 1487 slots[4].herbs == 16

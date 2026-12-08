@@ -535,6 +535,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
                     p.botSkillFor = p.skillStart;
                     p.botSkillMiss = s.rng.below(100) < t.botSkillMiss; // const-ok: percent
                 }
+                if (s.tick + 1 < p.skillStart) return {}; // the warning: the needle hasn't started
                 const u32 elapsed = s.tick + 1 - p.skillStart;
                 const u32 pressAt = p.botSkillMiss ? p.skillZone / 2 : p.skillZone + std::min(t.botReaction.value, t.skillZone.value);
                 if (elapsed >= pressAt) p.botButtons |= kButtonSkill;

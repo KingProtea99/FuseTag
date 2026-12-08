@@ -56,10 +56,15 @@ MEALKIT_STRUCT(Tuning) {
     // Cauldrons
     MEALKIT_FIELD(mealkit::Ticks, stirTime, mealkit::Ticks::seconds(14.0f), "혼자 저어서 탈출하는 시간 (초)");
     MEALKIT_FIELD(mealkit::f32, cauldronRange, 1.8f, "가마솥을 젓고 걷어차는 거리 (m)");
-    MEALKIT_FIELD(mealkit::Ticks, skillCheckMin, mealkit::Ticks::seconds(3.0f), "타이밍 입력 간격 최소 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, skillCheckMax, mealkit::Ticks::seconds(5.0f), "타이밍 입력 간격 최대 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, skillNeedle, mealkit::Ticks::seconds(1.2f), "바늘이 한 바퀴 도는 시간 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, skillZone, mealkit::Ticks::seconds(0.2f), "성공 구역 길이 (초, 바늘 기준)");
+    MEALKIT_FIELD(mealkit::Ticks, skillCheckMin, mealkit::Ticks::seconds(5.0f), "타이밍 입력 간격 최소 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, skillCheckMax, mealkit::Ticks::seconds(9.0f), "타이밍 입력 간격 최대 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, skillWarn, mealkit::Ticks::seconds(0.6f), "타이밍 입력 예고: 링이 뜨고 바늘이 출발하기까지 (초, 이 동안 누른 키는 무시)");
+    MEALKIT_FIELD(mealkit::Ticks, skillNeedle, mealkit::Ticks::seconds(1.6f), "바늘이 한 바퀴 도는 시간 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, skillZone, mealkit::Ticks::seconds(0.26f), "성공 구역 길이 (초, 바늘 기준)");
+    MEALKIT_FIELD(mealkit::u32, skillZoneFrom, 40, "성공 구역이 시작할 수 있는 가장 이른 위치 (바늘 한 바퀴의 %)");
+    MEALKIT_FIELD(mealkit::u32, skillZoneTo, 85, "성공 구역이 시작할 수 있는 가장 늦은 위치 (바늘 한 바퀴의 %)");
+    MEALKIT_FIELD(mealkit::Ticks, skillGreat, mealkit::Ticks::seconds(0.06f), "대성공 구간 길이 (초, 성공 구역 앞쪽)");
+    MEALKIT_FIELD(mealkit::u32, skillGreatBonus, 2, "대성공 보너스 진행도 (stirTime의 %)");
     MEALKIT_FIELD(mealkit::Ticks, skillFailPause, mealkit::Ticks::seconds(3.0f), "타이밍 실패: 진행이 멈추는 시간 (초)");
     MEALKIT_FIELD(mealkit::Ticks, kickTime, mealkit::Ticks::seconds(1.0f), "걷어차기: 누르고 있는 시간 (초)");
     MEALKIT_FIELD(mealkit::f32, kickPenalty, 0.15f, "걷어차인 사람 진행 감소 (stirTime 비율)");

@@ -60,6 +60,7 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     vm.herbsCount = 0;
     vm.showStir = false;
     vm.skill = false;
+    vm.skillWarn = false;
     vm.stirPaused = false;
     vm.meEscaped = playing && me && me->role == Role::Escaped;
     vm.choosingStatue = vm.meEscaped && me->statueLook == kNoSlot;
@@ -124,10 +125,14 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         vm.stirPaused = me->action == Action::Stir && !me->stirPause.ready(state.tick);
         if (me->skillStart != 0) {
             const f32 needle = static_cast<f32>(std::max(world.tuning.skillNeedle.value, 1u));
+            const u32 zone = std::min(skillZoneTicks(world, local), static_cast<u32>(needle));
+            const u32 great = std::min(world.tuning.skillGreat.value, zone);
             vm.skill = true;
-            vm.skillNeedle = std::min(1.0f, static_cast<f32>(state.tick + 1 - me->skillStart) / needle);
+            vm.skillWarn = state.tick + 1 < me->skillStart; // announced, the needle hasn't started
+            vm.skillNeedle = vm.skillWarn ? 0.0f : std::min(1.0f, static_cast<f32>(state.tick + 1 - me->skillStart) / needle);
             vm.skillBefore = static_cast<f32>(me->skillZone) / needle;
-            vm.skillZone = static_cast<f32>(world.tuning.skillZone.value) / needle;
+            vm.skillGreat = static_cast<f32>(great) / needle;
+            vm.skillZone = static_cast<f32>(zone - great) / needle; // the rest of the zone after the great part
         }
     }
     if (me->action != Action::None) {

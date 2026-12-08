@@ -1,7 +1,7 @@
 import subprocess, re, collections, os, sys
 GAME=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXE=os.path.join(GAME, 'build', 'linux', 'Release', 'bin', 'FuseTag_headless' + ('.exe' if sys.platform == 'win32' else ''))
-TMP=os.path.join(GAME, 'build', 'regen.scenario')
+TMP=os.path.join(GAME, 'build', f'regen.{os.getpid()}.scenario') # one file per process: searches can run side by side
 def trace(scene, seed, ticks, fields):
     L=[f'seed {seed}']
     if scene: L.append(f'scene {scene}')

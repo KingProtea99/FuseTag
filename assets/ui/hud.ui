@@ -255,6 +255,15 @@ board hud 1920 1080
       fontSize 22
       color $text
       textAlign center
+      visible !skillWarn
+    end
+    text warnLabel
+      size fill hug
+      key hud.skillWarn
+      fontSize 22
+      color #E9C46A
+      textAlign center
+      visible skillWarn
     end
     frame zoneTrack
       size fill 16
@@ -265,6 +274,11 @@ board hud 1920 1080
       frame before
         size fill fill
         widthRatio skillBefore
+      end
+      frame great
+        size fill fill
+        widthRatio skillGreat
+        fill #E9C46A
       end
       frame zone
         size fill fill

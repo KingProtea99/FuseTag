@@ -62,7 +62,9 @@ MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_FIELD(bool, skill, false, "타이밍 입력 중");
     MEALKIT_FIELD(mealkit::f32, skillNeedle, 0.0f, "바늘 위치 (0~1)");
     MEALKIT_FIELD(mealkit::f32, skillBefore, 0.0f, "성공 구역 앞 (0~1)");
-    MEALKIT_FIELD(mealkit::f32, skillZone, 0.0f, "성공 구역 길이 (0~1)");
+    MEALKIT_FIELD(mealkit::f32, skillGreat, 0.0f, "대성공 구간 길이 (0~1, 성공 구역 앞쪽)");
+    MEALKIT_FIELD(mealkit::f32, skillZone, 0.0f, "성공 구역 나머지 길이 (0~1)");
+    MEALKIT_FIELD(bool, skillWarn, false, "타이밍 입력 예고 중 (바늘 출발 전)");
     MEALKIT_FIELD(bool, stirPaused, false, "타이밍 실패로 멈춤");
     MEALKIT_FIELD(bool, meEscaped, false, "나는 탈출함");
     MEALKIT_FIELD(bool, choosingStatue, false, "조형물 고르는 중");

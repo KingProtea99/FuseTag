@@ -249,7 +249,7 @@
 | `terrorRadius` / `footprintLife` | 24 / 7 | 정보 |
 | `gatherTime` / `sourceStock` / `stockRespawn` | 4 / 3 / 45 | 약초 수급 |
 | `droppedHerbLife` | 60 | 떨어진 약초 복귀 |
-| `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 3~5 / 3 | 가마솥 |
+| `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 5~9 / 3 | 가마솥 (`skillWarn` 0.6, `skillNeedle` 1.6, `skillZone` 0.26, `skillGreat` 0.06) |
 | `kickPenalty` / `kickLockout` | 0.15 / 5 | 걷어차기 |
 | `exhaustTime` | 40 | 탈진 |
 

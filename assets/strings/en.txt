@@ -29,7 +29,8 @@ hud.action.heal = Healing
 hud.action.recover = Getting up
 hud.matchOver = Match over!
 hud.stir = Cauldron
-hud.skill = Space in the green zone!
+hud.skill = Space in the green zone! (gold = great)
+hud.skillWarn = Get ready...
 hud.stirPaused = Boom! Paused
 hud.statueChoose = Escaped! Pick your statue
 hud.state.escaped = Escaped (#{order}) - block them as a statue

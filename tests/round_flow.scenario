@@ -2,20 +2,20 @@
 # swaps happen (grabs and cabinet catches, so more swaps than downs), survivors gather herbs, vault windows, raise barriers and hide,
 # one escapes at a cauldron, bots use their random perks and abilities, and the match ends when matchTime (12 min) runs out.
 # Update with FuseTag_headless --test <file> --update-expected after rule changes, and check the values still say this.
-seed 7
+seed 1
 tick 0 flow.phase == Countdown
 tick 0 playerCount == 8
 tick 0 humanCount == 1
 tick 0 slots[7].bot == true
 tick 3.1s flow.phase == Playing
 tick 3.1s matchEnd == 21690
-tick 3.1s slots[1].role == Tagger
+tick 3.1s slots[1].role == Survivor
 tick 3.1s slots[4].role == Tagger
-tick 60s hits == 7
-tick 60s swaps == 4
+tick 60s hits == 8
+tick 60s swaps == 3
 tick 723s flow.phase == RoundEnd
-tick 723s escapedCount == 1
-tick 723s hits == 121
-tick 723s downs == 48
-tick 723s swaps == 62
-tick 723s heals == 111
+tick 723s escapedCount == 3
+tick 723s hits == 132
+tick 723s downs == 57
+tick 723s swaps == 69
+tick 723s heals == 109

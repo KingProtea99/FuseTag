@@ -1,8 +1,10 @@
 // Cauldrons: a survivor holding all three of their herbs holds interact within cauldronRange of a free cauldron to stir. One user
 // at a time. Progress is personal (PlayerSlot::stir): it stays when they stop and carries over to any cauldron; only a role swap
 // resets it. stirTime of stirring escapes (Escape.cpp).
-// Timing check: every skillCheckMin..Max ticks of stirring (Pcg32) a needle sweeps for skillNeedle ticks with a success zone of
-// skillZone ticks at a random place. Pressing skill inside the zone passes; pressing outside it or never pressing fails: a
+// Timing check: every skillCheckMin..Max ticks of stirring (Pcg32) the check is announced (SkillCheck event), skillWarn ticks later a
+// needle sweeps for skillNeedle ticks with a success zone of skillZone ticks that starts skillZoneFrom..To percent into the sweep
+// (Pcg32). Presses during the warning are ignored. Pressing skill inside the zone passes (the first skillGreat ticks of it are a
+// great: SkillGreat and skillGreatBonus percent of stirTime of extra progress); pressing outside it or never pressing fails: a
 // CauldronFail event (heard map-wide) and no progress for skillFailPause.
 // Interference: letting go, being pushed out of range or hit stops stirring (progress kept). Anyone else (survivor or tagger)
 // holding interact at a cauldron in use for kickTime kicks it: the stirrer stops and loses kickPenalty of stirTime, and the
@@ -59,14 +61,19 @@ u32 nextCheckDelay(World& world) {
     return lo + world.state.rng.below(hi - lo + 1);
 }
 
-void endSkillCheck(World& world, u32 slot, bool success) {
+void endSkillCheck(World& world, u32 slot, bool success, bool great) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[slot];
     p.skillStart = 0;
     p.skillNext.start(s.tick, nextCheckDelay(world));
     const Vec3 at = p.actionTarget < s.cauldronCount ? s.cauldrons[p.actionTarget].position : pawnAt(s, slot);
     if (success) {
-        world.events.push(makeEvent(EventKind::SkillHit, static_cast<u8>(slot), at, 0.0f));
+        if (great) {
+            p.stir += world.tuning.stirTime.value * world.tuning.skillGreatBonus / 100; // const-ok: percent
+            world.events.push(makeEvent(EventKind::SkillGreat, static_cast<u8>(slot), at, 0.0f));
+        } else {
+            world.events.push(makeEvent(EventKind::SkillHit, static_cast<u8>(slot), at, 0.0f));
+        }
         return;
     }
     // Boil Over (a tagger's perk): a longer pause and the cauldron shown to taggers. Steady Hands: the pause shorter
@@ -96,18 +103,21 @@ void stir(World& world, u32 slot) {
     // The timing check: a needle starts, then the first press (or the needle running out) decides it
     if (p.skillStart == 0 && p.skillNext.ready(s.tick)) {
         const u32 needle = std::max(t.skillNeedle.value, 1u), zone = std::min(skillZoneTicks(world, slot), needle);
-        const u32 lo = needle / 3, hi = needle - zone; // the zone never starts in the first third
-        p.skillStart = s.tick + 1;
+        const u32 lo = std::min(needle * t.skillZoneFrom / 100, needle - zone); // const-ok: percent. Never right after the needle starts
+        const u32 hi = std::min(needle * std::max(t.skillZoneTo, t.skillZoneFrom) / 100, needle - zone); // const-ok: percent
+        p.skillStart = s.tick + 1 + t.skillWarn.value; // the needle starts after the warning
         if (hasPerk(world, slot, PerkEffect::SteadyHands)) perkUsed(world, slot, PerkEffect::SteadyHands);
         p.skillZone = lo + s.rng.below(hi > lo ? hi - lo + 1 : 1u);
         world.events.push(makeEvent(EventKind::SkillCheck, static_cast<u8>(slot), s.cauldrons[p.actionTarget].position,
                                     static_cast<f32>(p.skillZone) / static_cast<f32>(world.tickRate)));
-    } else if (p.skillStart != 0) {
+    } else if (p.skillStart != 0 && s.tick + 1 >= p.skillStart) { // before that it is the warning: presses are ignored
         const u32 elapsed = s.tick + 1 - p.skillStart;
-        if ((heldButtons(world, slot) & kButtonSkill) != 0)
-            endSkillCheck(world, slot, elapsed >= p.skillZone && elapsed <= p.skillZone + skillZoneTicks(world, slot));
-        else if (elapsed >= t.skillNeedle.value)
-            endSkillCheck(world, slot, false);
+        if ((heldButtons(world, slot) & kButtonSkill) != 0) {
+            const bool hit = elapsed >= p.skillZone && elapsed <= p.skillZone + skillZoneTicks(world, slot);
+            endSkillCheck(world, slot, hit, hit && elapsed <= p.skillZone + t.skillGreat.value);
+        } else if (elapsed >= t.skillNeedle.value) {
+            endSkillCheck(world, slot, false, false);
+        }
     }
     if (p.stir >= t.stirTime.value) escape(world, slot);
 }

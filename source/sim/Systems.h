@@ -41,7 +41,6 @@ u32 herbSourceOf(const World& world, u32 herb); // the first source of a herb (k
 // Cauldrons.cpp
 void updateCauldrons(World& world);         // stirring, timing checks, kicks; escape at stirTime
 void stopStirring(World& world, u32 slot);  // the cauldron is free again (called by cancelAction)
-u32 skillZoneTicks(const World& world, u32 slot); // the timing check's success zone for this stirrer (Steady Hands)
 
 // Escape.cpp
 void escape(World& world, u32 slot);        // stirTime reached: role escaped, statue look choice starts

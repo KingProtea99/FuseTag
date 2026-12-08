@@ -1,26 +1,26 @@
-# Cabinets on scenes/tests/plain.scene (eight plain bots; seed 8). Survivor slot 5 holds interact at cabinet 5's door from tick 708 and is
-# hidden after cabinetEnter (1 s) at 738 (no body, the cabinet's occupant); slot 5 comes back out of cabinet 5 after cabinetExit
-# (1 s, holding from 979) at 1009. Tagger slot 6 holds interact at cabinet 1's door from 987 while slot 3 hides in it, and
-# after cabinetOpen (2 s) at 1047 the two swap roles on the spot: slot 3 comes out as a tagger, slot 6 is a survivor.
+# Cabinets on scenes/tests/plain.scene (eight plain bots; seed 1). Survivor slot 1 holds interact at cabinet 4's door from tick 454 and is
+# hidden after cabinetEnter (1 s) at 484 (no body, the cabinet's occupant); slot 0 comes back out of cabinet 4 after cabinetExit
+# (1 s, holding from 1038) at 1068. Tagger slot 0 holds interact at cabinet 4's door from 706 while slot 1 hides in it, and
+# after cabinetOpen (2 s) at 766 the two swap roles on the spot: slot 1 comes out as a tagger, slot 0 is a survivor.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 8
+seed 1
 scene scenes/tests/plain.scene
 tick 0 cabinetCount == 6
-tick 708 slots[5].action == Enter
-tick 737 slots[5].cabinet == 4294967295
-tick 738 slots[5].cabinet == 5
-tick 738 cabinets[5].occupant == 5
-tick 738 pawns[5].ghost == true
-tick 979 slots[5].action == Leave
-tick 1008 slots[5].cabinet == 5
-tick 1009 slots[5].cabinet == 4294967295
-tick 1009 cabinets[5].occupant == 4294967295
-tick 1009 pawns[5].ghost == false
-tick 987 slots[6].action == Open
-tick 1046 cabinets[1].occupant == 3
-tick 1046 slots[6].role == Tagger
-tick 1047 slots[3].role == Tagger
-tick 1047 slots[3].cabinet == 4294967295
-tick 1047 slots[6].role == Survivor
-tick 1047 cabinets[1].occupant == 4294967295
-tick 1047 cabinets[1].openedAt == 1048
+tick 454 slots[1].action == Enter
+tick 483 slots[1].cabinet == 4294967295
+tick 484 slots[1].cabinet == 4
+tick 484 cabinets[4].occupant == 1
+tick 484 pawns[1].ghost == true
+tick 1038 slots[0].action == Leave
+tick 1067 slots[0].cabinet == 4
+tick 1068 slots[0].cabinet == 4294967295
+tick 1068 cabinets[4].occupant == 4294967295
+tick 1068 pawns[0].ghost == false
+tick 706 slots[0].action == Open
+tick 765 cabinets[4].occupant == 1
+tick 765 slots[0].role == Tagger
+tick 766 slots[1].role == Tagger
+tick 766 slots[1].cabinet == 4294967295
+tick 766 slots[0].role == Survivor
+tick 766 cabinets[4].occupant == 4294967295
+tick 766 cabinets[4].openedAt == 767

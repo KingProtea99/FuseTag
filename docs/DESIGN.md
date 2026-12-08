@@ -109,7 +109,7 @@ On the swap tick:
 - Only a survivor holding all three herbs can stir. Stirring **alone for 14 s** escapes.
 - **Progress is personal**: it stays when you let go and carries over to any cauldron (reset only by a role swap).
 - While stirring, the cauldron shows a light pillar and bubbling sound: the position is given away.
-- **Timing check**: every 3–5 s a needle sweeps the ring around the crosshair (`skillNeedle`, 1.2 s); press Space in the success zone (`skillZone`, 0.2 s, never in the first third). Pressing early or not at all fails.
+- **Timing check**: every 5–9 s the check is announced (ring and a chime), `skillWarn` (0.6 s) later a needle sweeps (`skillNeedle`, 1.6 s); press Space in the success zone (`skillZone`, 0.26 s, starting 40–85% into the sweep). Presses during the warning are ignored. The first 0.06 s of the zone (`skillGreat`) is a great: +2% progress and a different sound. Pressing early or not at all fails.
   - Fail: explosion sound heard map-wide + progress paused for 3 s.
 - **Interference**: another survivor or a tagger can body-push the stirrer away, or **kick** the cauldron (hold E 1 s) → forced stop + the stirrer loses 15% progress. A kicked cauldron can't be used for 5 s.
 - A tagger hitting the stirrer stops them (progress kept). The stirrer stands still while holding E (`cauldronRange`, 1.8 m); a kicker may move.
@@ -259,10 +259,10 @@ Built on the nav grid like the coop sample's chasers:
 | `terrorRadius` / `footprintLife` | 24 / 7 | Information |
 | `gatherTime` / `sourceStock` / `stockRespawn` | 4 / 3 / 45 | Herb gathering |
 | `droppedHerbLife` | 60 | Dropped herb returns to its source |
-| `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 3–5 / 3 | Cauldron |
+| `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 5–9 / 3 | Cauldron |
 | `kickPenalty` / `kickLockout` | 0.15 / 5 | Kicking |
 | `gatherRange` / `pickupRange` / `cauldronRange` | 1.6 / 1.0 / 1.8 | Reach (m) |
-| `skillNeedle` / `skillZone` | 1.2 / 0.2 | Timing check needle sweep and success zone (s) |
+| `skillWarn` / `skillNeedle` / `skillZone` / `skillGreat` | 0.6 / 1.6 / 0.26 / 0.06 | Timing check warning, needle sweep, success zone and great part (s); `skillZoneFrom`/`To` 40/85 (%), `skillGreatBonus` 2 (% of stirTime) |
 | `statueMass` | 30 | Statue weight (kg; characters are 80) |
 | `statueChoiceTime` | 5 | Statue look choice |
 | `cabinetEnter` / `cabinetOpen` | 1 / 2 | Cabinet |

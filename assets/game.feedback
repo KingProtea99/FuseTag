@@ -112,6 +112,11 @@ reaction SkillHit.local
   players local
   sound go
 
+reaction SkillGreat.local
+  players local
+  sound go
+  effect spark
+
 reaction CauldronFail
   sound blast
   effect smoke

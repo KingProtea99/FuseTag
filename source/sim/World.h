@@ -275,7 +275,7 @@ MEALKIT_STRUCT(PlayerSlot) {
 //   Downed: player = survivor, other = tagger. Recovered: value = new Health. Heal*/Grab*: player = actor, other = target.
 //   Swap: player = old tagger (now survivor), other = new tagger. NewTagger: a starting tagger.
 //   Herb events: value = herb row. CauldronFail: heard map-wide (position = the cauldron). Kicked: player = kicker, other = stirrer.
-//   SkillCheck: a needle starts (value = success zone start, seconds). Escaped: value = escape order. StatueChosen: value = statues row.
+//   SkillCheck: a check is announced (the needle starts skillWarn later; value = success zone start, seconds after the needle starts). SkillGreat: the press hit the front of the zone. Escaped: value = escape order. StatueChosen: value = statues row.
 //   PerkUsed: value = PerkEffect. Ability: value = AbilityKind (Blink: position = where it landed). VineHit: other = the rooted.
 //   Vault: value = 1 when loud (running survivor). CabinetOpen: value = 1 when someone was inside (swap). Barrier*: position = barrier.
 MEALKIT_ENUM(EventKind, u8, Spawn, Land, Fall, Countdown, MatchStart, MatchEnd, Impact, HoldEnd, NewTagger, Attack, Miss, Hit,
@@ -284,7 +284,7 @@ MEALKIT_ENUM(EventKind, u8, Spawn, Land, Fall, Countdown, MatchStart, MatchEnd, 
              CauldronFail, KickStart, KickStop, Kicked, Escaped, StatueChosen, Vault, VaultEnd, CabinetEnter, CabinetHide,
              CabinetLeave, CabinetOpenStart, CabinetOpen, BarrierRaise, BarrierStun, BarrierPass, BarrierBreakStart, BarrierBreak,
              StunEnd, PerkUsed, Exhausted, ExhaustEnd, DeadHardBlock, WindowSealed, CauldronRevealed, Ability, FirewallEnd, VineHit,
-             Blink);
+             Blink, SkillGreat);
 inline constexpr u8 kNoPlayer = 0xFF;
 
 MEALKIT_STRUCT(GameEvent) {
@@ -418,6 +418,7 @@ f32 recoverFraction(const World& world, u32 slot);         // 0..1 of the curren
 f32 actionFraction(const World& world, u32 slot);          // 0..1 of a hold in progress (heal: the target's recovery, stir: my progress)
 u8 neededHerbs(const World& world, u32 slot);              // bits of the herbs the slot's survivor form needs
 bool hasAllHerbs(const World& world, u32 slot);
+u32 skillZoneTicks(const World& world, u32 slot); // the timing check's success zone for this stirrer (Steady Hands)
 bool frozen(const WorldState& state, u32 slot);           // held (new tagger, statue choice) or stunned by a barrier
 bool hidden(const PlayerSlot& slot);                       // inside a cabinet (nobody can see, hit, heal or grab them)
 bool scripted(const PlayerSlot& slot);                     // vaulting or passing a barrier: the body follows a script
