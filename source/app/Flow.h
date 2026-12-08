@@ -28,6 +28,8 @@ struct FlowGame {
     // Lobby choice (match start data): option string keys, the same keys as the select box in ui/lobby.ui. Empty = no choice (hidden)
     std::span<const char* const> choices;
     mealkit::u32 (*memberChoice)(const mealkit::session::LobbyMember& member) = nullptr; // another player's choice (from their loadout)
+    // Descriptions of the three perks the save has chosen (tagger, mobility, wildcard), filled by the game for the loadout screen
+    std::array<std::string, 3> perkDesc;
     // The match (only while the simulation runs)
     bool inMatch = false;
     bool results = false; // the simulation reached its results phase (same tick for everyone)
@@ -82,6 +84,7 @@ private:
     MessageVm m_message;
     std::string m_version; // "v0.1.0 (commit)"
     bool m_nameLoaded = false;
+    bool m_choicesLoaded = false; // the lobby choices (set, perks) were read from the save
     bool m_saveChanged = false;
     bool m_paused = false;
     bool m_chatOpen = false;

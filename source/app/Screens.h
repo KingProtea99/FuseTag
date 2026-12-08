@@ -56,6 +56,12 @@ MEALKIT_VIEWMODEL(LobbyVm) {
     MEALKIT_FIELD(bool, ready, false, "내 준비 (토글)");
     MEALKIT_FIELD(bool, hasChoice, false, "로비에서 고를 것이 있다 (FlowGame::choices)");
     MEALKIT_FIELD(mealkit::u32, choice, 0, "내가 고른 것 (선택, FlowGame::choices 번호)");
+    MEALKIT_FIELD(mealkit::u32, perk1, 0, "내가 고른 술래 퍽 (술래 퍽 4개 중 번호)");
+    MEALKIT_FIELD(mealkit::u32, perk2, 0, "내가 고른 기동력 퍽 (4개 중 번호)");
+    MEALKIT_FIELD(mealkit::u32, perk3, 0, "내가 고른 변수 퍽 (4개 중 번호)");
+    MEALKIT_FIELD(std::string, perk1Desc, {}, "고른 술래 퍽 설명");
+    MEALKIT_FIELD(std::string, perk2Desc, {}, "고른 기동력 퍽 설명");
+    MEALKIT_FIELD(std::string, perk3Desc, {}, "고른 변수 퍽 설명");
     MEALKIT_FIELD(bool, canStart, false, "시작할 수 있다 (모두 준비)");
     MEALKIT_FIELD(bool, waiting, false, "방장이 시작하기를 기다린다");
     MEALKIT_FIELD(bool, needReady, false, "방장: 모두 준비하기를 기다린다");

@@ -45,6 +45,7 @@ public:
 
 private:
     void loadSave(const std::string& userFolder);
+    void loadPerks(); // tables/perks.table for the loadout screen (rows of each kind, descriptions)
 
     Flow m_flow;                                          // screen flow (menu, lobby, pause, results)
     mealkit::scene::Scene m_scene;                        // the flattened match scene (also drawn behind menus)
@@ -69,6 +70,8 @@ private:
     HudVm m_hudVm;
     SaveData m_save; // saves/progress.save
     bool m_saveLoaded = false;
+    mealkit::sim::Table<PerkKind> m_perks; // the loadout screen reads the perk rows (the match reads its own copy)
+    bool m_perksLoaded = false;
 };
 
 } // namespace fusetag

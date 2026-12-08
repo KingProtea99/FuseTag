@@ -167,6 +167,150 @@ board lobby 1920 1080
           end
         end
       end
+      frame perkRow1
+        size fill hug
+        layout row
+        align center
+        gap 12
+        visible !connecting
+        text perkLabel1
+          size 160 hug
+          key lobby.perk1
+          fontSize 22
+          color $textDim
+        end
+        frame perkSelect1
+          size 260 52
+          layout row
+          justify center
+          align center
+          gap 12
+          fill $button
+          stroke 1 $panelStroke
+          radius 10
+          select perk1 perk.quick_hands,perk.sealing_sill,perk.boil_over,perk.hunters_eye
+          on hover fill $buttonHover
+          text arrowLeft
+            content <
+            fontSize 22
+            color $textDim
+          end
+          text value
+            size 150 hug
+            content {option}
+            fontSize 24
+            color $text
+            textAlign center
+          end
+          text arrowRight
+            content >
+            fontSize 22
+            color $textDim
+          end
+        end
+        text perkDesc1
+          size fill hug
+          content {perk1Desc}
+          fontSize 18
+          color $textDim
+        end
+      end
+      frame perkRow2
+        size fill hug
+        layout row
+        align center
+        gap 12
+        visible !connecting
+        text perkLabel2
+          size 160 hug
+          key lobby.perk2
+          fontSize 22
+          color $textDim
+        end
+        frame perkSelect2
+          size 260 52
+          layout row
+          justify center
+          align center
+          gap 12
+          fill $button
+          stroke 1 $panelStroke
+          radius 10
+          select perk2 perk.dash,perk.breakfall,perk.leap,perk.shadow_step
+          on hover fill $buttonHover
+          text arrowLeft
+            content <
+            fontSize 22
+            color $textDim
+          end
+          text value
+            size 150 hug
+            content {option}
+            fontSize 24
+            color $text
+            textAlign center
+          end
+          text arrowRight
+            content >
+            fontSize 22
+            color $textDim
+          end
+        end
+        text perkDesc2
+          size fill hug
+          content {perk2Desc}
+          fontSize 18
+          color $textDim
+        end
+      end
+      frame perkRow3
+        size fill hug
+        layout row
+        align center
+        gap 12
+        visible !connecting
+        text perkLabel3
+          size 160 hug
+          key lobby.perk3
+          fontSize 22
+          color $textDim
+        end
+        frame perkSelect3
+          size 260 52
+          layout row
+          justify center
+          align center
+          gap 12
+          fill $button
+          stroke 1 $panelStroke
+          radius 10
+          select perk3 perk.lightweight,perk.dead_hard,perk.herb_sense,perk.steady_hands
+          on hover fill $buttonHover
+          text arrowLeft
+            content <
+            fontSize 22
+            color $textDim
+          end
+          text value
+            size 150 hug
+            content {option}
+            fontSize 24
+            color $text
+            textAlign center
+          end
+          text arrowRight
+            content >
+            fontSize 22
+            color $textDim
+          end
+        end
+        text perkDesc3
+          size fill hug
+          content {perk3Desc}
+          fontSize 18
+          color $textDim
+        end
+      end
       text status
         size fill hug
         key lobby.waitHost

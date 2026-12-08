@@ -5,6 +5,7 @@
 #include "mealkit/sim/Commands.h"
 
 #include "mealkit/audio/Audio.h"
+#include "mealkit/data/Tables.h"
 #include "mealkit/feedback/Feedback.h"
 #include "mealkit/game/GameData.h"
 #include "mealkit/game/Loadout.h"
@@ -14,6 +15,7 @@
 #include "mealkit/ui/Ui.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 #if MEALKIT_DEBUG_UI
@@ -25,7 +27,7 @@ using namespace mealkit;
 namespace fusetag {
 namespace {
 
-// Lobby choice = character set, in tables/sets.table row order (strings "set.<id>"); the loadout screen replaces it in M6
+// Lobby choice = character set, in tables/sets.table row order (strings "set.<id>"); the perks are chosen beside it (ui/lobby.ui)
 constexpr const char* kSetKeys[] = {"set.flame", "set.frost", "set.shadow", "set.vine"};
 
 u32 memberSet(const session::LobbyMember& member) {
@@ -34,7 +36,48 @@ u32 memberSet(const session::LobbyMember& member) {
     return l.set;
 }
 
+// The choice-th perk row of a kind (the loadout screen lists each kind's perks in table order)
+u32 perkRow(const mealkit::sim::Table<PerkKind>& table, PerkSlot kind, u32 choice) {
+    u32 n = 0;
+    for (u32 i = 0; i < table.size(); ++i) {
+        if (table[i].slot != kind) continue;
+        if (n++ == choice) return i;
+    }
+    return 0; // none: the match falls back to the kind's first perk
+}
+
+std::string number(f32 v) { // 1.5 → "1.5", 15 → "15"
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(v));
+    std::string s = text;
+    if (s.size() > 2 && s.compare(s.size() - 2, 2, ".0") == 0) s.resize(s.size() - 2); // const-ok: drop ".0"
+    return s;
+}
+
+// "perk.<id>.desc" with the numbers of the perk's table row filled in
+std::string perkDescription(const loc::Strings& strings, const mealkit::sim::Table<PerkKind>& table, u32 row) {
+    if (row >= table.size()) return {};
+    const PerkKind& p = table[row];
+    const f32 rate = static_cast<f32>(reflect::tickRate());
+    return strings.format("perk." + table.ids[row] + ".desc",
+                          {{"amount", number(p.amount)},
+                           {"amount2", number(p.amount2)},
+                           {"time", number(static_cast<f32>(p.time.value) / rate)},
+                           {"time2", number(static_cast<f32>(p.time2.value) / rate)},
+                           {"pct", number(p.amount * 100.0f)},         // const-ok: percent
+                           {"pctMore", number((p.amount - 1.0f) * 100.0f)}, // const-ok: percent
+                           {"pctLess", number((1.0f - p.amount) * 100.0f)}, // const-ok: percent
+                           {"pct2", number(p.amount2 * 100.0f)},        // const-ok: percent
+                           {"pct2Less", number((1.0f - p.amount2) * 100.0f)}}); // const-ok: percent
+}
+
 } // namespace
+
+void GameSession::loadPerks() {
+    if (m_perksLoaded) return;
+    data::loadTable(m_perks);
+    m_perksLoaded = true;
+}
 
 void GameSession::loadSave(const std::string& userFolder) {
     if (m_saveLoaded) return;
@@ -42,12 +85,16 @@ void GameSession::loadSave(const std::string& userFolder) {
     m_saveLoaded = true;
 }
 
-// Before the match: the loadout (mealkit/game/Loadout.h). The lobby choice picks the character set until the loadout screen (M6)
+// Before the match: the loadout (mealkit/game/Loadout.h): the character set and one perk of each kind from the lobby screen (saved)
 void GameSession::lobby(session::Session& session, const game::PlayOptions& options, const std::string& userFolder) {
     loadSave(userFolder);
     if (options.bot) return; // the simulation picks a set for bot-driven players' seats like for bots
+    loadPerks();
     Loadout l;
     l.set = m_save.lobbyChoice;
+    l.taggerPerk = perkRow(m_perks, PerkSlot::Tagger, m_save.perkTagger);
+    l.mobilityPerk = perkRow(m_perks, PerkSlot::Mobility, m_save.perkMobility);
+    l.wildcardPerk = perkRow(m_perks, PerkSlot::Wildcard, m_save.perkWildcard);
     game::setLoadout(session, l);
 }
 
@@ -97,6 +144,10 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
     flow.resultsSeconds = look.resultsSeconds;
     flow.chatShowSeconds = look.chatShowSeconds;
     flow.choices = kSetKeys;
+    loadPerks();
+    flow.perkDesc[0] = perkDescription(ctx.strings, m_perks, perkRow(m_perks, PerkSlot::Tagger, m_save.perkTagger));
+    flow.perkDesc[1] = perkDescription(ctx.strings, m_perks, perkRow(m_perks, PerkSlot::Mobility, m_save.perkMobility));
+    flow.perkDesc[2] = perkDescription(ctx.strings, m_perks, perkRow(m_perks, PerkSlot::Wildcard, m_save.perkWildcard));
     flow.memberChoice = memberSet;
     if (sim().started()) {
         const WorldState& s = sim().world().state;

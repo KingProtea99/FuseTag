@@ -249,11 +249,30 @@ void Flow::updateLobby(game::GameContext& ctx, const FlowGame& game, SaveData& s
     session.setLocalReady(m_lobby.ready);
     const u32 choices = static_cast<u32>(game.choices.size());
     m_lobby.hasChoice = choices > 0;
+    if (!m_choicesLoaded) { // the first time: the screen starts from what the save has, not from the view model's zeros
+        m_lobby.choice = save.lobbyChoice;
+        m_lobby.perk1 = save.perkTagger;
+        m_lobby.perk2 = save.perkMobility;
+        m_lobby.perk3 = save.perkWildcard;
+        m_choicesLoaded = true;
+    }
     if (choices > 0 && m_lobby.choice != save.lobbyChoice) {
         save.lobbyChoice = std::min<u32>(m_lobby.choice, choices - 1);
         m_saveChanged = true;
     }
     m_lobby.choice = save.lobbyChoice;
+    // The three perks: like the set, the choice stays in the save and becomes the next match's loadout
+    for (auto [vm, saved] : {std::pair<u32*, u32*>{&m_lobby.perk1, &save.perkTagger}, {&m_lobby.perk2, &save.perkMobility},
+                             {&m_lobby.perk3, &save.perkWildcard}}) {
+        if (*vm != *saved) {
+            *saved = std::min<u32>(*vm, 3u); // const-ok: four perks of each kind
+            m_saveChanged = true;
+        }
+        *vm = *saved;
+    }
+    m_lobby.perk1Desc = game.perkDesc[0];
+    m_lobby.perk2Desc = game.perkDesc[1];
+    m_lobby.perk3Desc = game.perkDesc[2];
 
     const std::vector<session::LobbyMember>& members = session.lobbyMembers();
     m_lobby.playersCount = std::min<u32>(static_cast<u32>(members.size()), session::kMaxPlayers);
