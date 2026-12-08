@@ -400,6 +400,6 @@ DbD 관례: **좌클릭 = 오래 하는 일(수리·치료·상자)**, **Space =
 | 5 | 상호작용 프롬프트 | 완료 (부분) | `sim/Interact.h`. 대상 하이라이트는 바닥 링으로 대신함 (그레이박스라 외곽선 없음). 시뮬의 대상 선택은 거리 기준 그대로이고 카메라 각도 기준(cos>0.5)은 아직 안 넣음 (봇 동작이 바뀜) |
 | 6 | 로드아웃·퍽 선택·저장 | 완료 (기능만) | 로비에 세트 + 퍽 3종 선택(`select`)과 표에서 채운 설명. DbD식 3D 무대·퍽 아이콘 그리드는 10번 |
 | 7 | HUD 재배치 | 완료 (부분) | 목표/약초/시간/상태 목록/퍽/이벤트 피드/전환 배너. 퍽은 아이콘 대신 이름 칩, 교체 시 목록 슬라이드 애니메이션은 아직 |
-| 8 | 에셋 파이프라인 | 스크립트 완료, 실행 대기 | `art/blender/import_pack.py` (Blender 5.3으로 샘플 모델로 확인), `art/atlas/palette.png` |
-| 9 | 세트별 캐릭터 | 부분 | 어깨 오프셋(따라가는 점을 옮겨 엔진 수정 없이), 술래 카메라 프로필, 세트 주색·실루엣 크기·가슴 띠. 모델 8종은 KayKit 다운로드 후 |
+| 8 | 에셋 파이프라인 | 완료 (캐릭터만) | `art/blender/import_pack.py`로 KayKit 캐릭터 8종 변환 (`--keep-actions`, `--drop-meshes` 추가). 소품은 팩에 가마솥·옷장이 없어 교체 보류 (2.2 참고, 결정 필요) |
+| 9 | 세트별 캐릭터 | 완료 | `sets.table`의 `survivorModel`/`taggerModel`: flame = Barbarian/Skeleton_Warrior, frost = Mage/Skeleton_Mage, shadow = Rogue_Hooded/Skeleton_Rogue, vine = Knight/Skeleton_Minion. 41관절 리그와 `kaykit.anim` 하나를 8종이 공유. 세트 주색은 텍스처에 20%만 섞고(`formTint`), 플레이어 색은 허리 띠 |
 | 10 | 로비 3D 무대·결과 화면 | 미착수 | 모델 필요 |

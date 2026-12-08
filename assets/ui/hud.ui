@@ -173,6 +173,7 @@ board hud 1920 1080
           content {prompt1Key}
           fontSize 20
           color $text
+          maxLines 1
         end
       end
       text name
@@ -203,6 +204,7 @@ board hud 1920 1080
           content {prompt2Key}
           fontSize 20
           color $text
+          maxLines 1
         end
       end
       text name

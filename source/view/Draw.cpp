@@ -221,9 +221,9 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
                u32 local, const ViewTuning& look, const Juice& juice, CharacterView& chars, f64 viewTime, asset::ModelCache& models,
                render::DrawList& out) {
     const render::MeshId box = models.boxMesh();
-    const asset::Model* figure = look.pawnModel.empty() ? nullptr : models.get(look.pawnModel);
-    if (figure && !figure->skinned()) figure = nullptr;
-    const i32 set = figure ? chars.states.findSet(look.animSet) : -1;
+    const asset::Model* fallback = look.pawnModel.empty() ? nullptr : models.get(look.pawnModel); // used when a set names no model
+    if (fallback && !fallback->skinned()) fallback = nullptr;
+    const i32 set = chars.states.findSet(look.animSet); // one animation set for every form (they share a rig)
     // Animation advances by view time (stops during hitstop like the rest of the view)
     const f32 dt = chars.time < 0.0 ? 0.0f : static_cast<f32>(std::clamp(viewTime - chars.time, 0.0, 0.1));
     chars.time = viewTime;
@@ -258,6 +258,18 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
             l.scale = Vec3{l.scale.x * s.x, l.scale.y * s.y, l.scale.z * s.z};
         }
         if (downed) l.scale.y *= look.juice.downedHeight; // lying on the floor (M8: crawl animation)
+        const asset::Model* figure = fallback; // the set's own form (tables/sets.table), else the shared model
+        if (hasSet) {
+            const CharacterSet& form = world.tables.sets[p.setId];
+            const std::string& path = tagger ? form.taggerModel : form.survivorModel;
+            const asset::Model* own = path.empty() ? nullptr : models.get(path);
+            if (own && own->skinned()) figure = own;
+        }
+        if (figure && set < 0) figure = nullptr;
+        if (figure) { // a textured form: its own colors, only a hint of the set's color (and the tagger's crimson)
+            color.value = mixColor(Color::rgb(255, 255, 255).value, color.value, look.juice.formTint); // const-ok: white = the texture as it is
+            if (tagger) color.value = mixColor(color.value, look.juice.taggerColor.value, look.juice.taggerFormTint);
+        }
         if (!figure) { // no art: a box, squashed about the feet
             const Vec3 size{look.pawnSize.x * l.scale.x, look.pawnSize.y * l.scale.y, look.pawnSize.z * l.scale.z};
             const Vec3 center = at[slot] + l.offset + Vec3{0.0f, (size.y - look.pawnSize.y) * 0.5f, 0.0f};
@@ -295,10 +307,10 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
         const Vec3 feet = at[slot] + l.offset - Vec3{0.0f, look.footOffset, 0.0f};
         out.addSkinned(figure->lods[0], {feet, color.value, normalize(facing * l.rotation), l.scale, render::instanceFlash(0, l.flash)},
                        chars.palette.data(), static_cast<u32>(chars.palette.size()));
-        // The player's color: a band around the chest (the body wears the set's color)
-        const Vec3 band{look.pawnSize.x * l.scale.x * 0.62f, look.pawnSize.y * l.scale.y * 0.09f, look.pawnSize.z * l.scale.z * 0.62f}; // const-ok: a thin band
-        out.add(box, {at[slot] + l.offset + Vec3{0.0f, look.pawnSize.y * l.scale.y * 0.12f, 0.0f}, accent.value, normalize(facing * l.rotation), band,
-                      render::instanceFlash(0, l.flash)}); // const-ok: just above the center
+        // The player's color: a thin sash around the waist (the body wears the set's colors)
+        const Vec3 band{look.pawnSize.x * l.scale.x * 0.5f, look.pawnSize.y * l.scale.y * 0.06f, look.pawnSize.z * l.scale.z * 0.5f}; // const-ok: a thin band
+        out.add(box, {at[slot] + l.offset + Vec3{0.0f, -look.pawnSize.y * l.scale.y * 0.1f, 0.0f}, accent.value, normalize(facing * l.rotation), band,
+                      render::instanceFlash(0, l.flash)}); // const-ok: around the waist of the 1.7 m forms
     }
     // Afterimages: smaller, fading copies behind boosted survivors
     chars.ghosts.clear();

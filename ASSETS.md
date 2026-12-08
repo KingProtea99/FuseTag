@@ -10,9 +10,29 @@ Everything under `assets/` and `art/` is made for this game from code:
 
 Exception: `assets/fonts/Pretendard-Medium.otf` is [Pretendard](https://github.com/orioncactus/pretendard) under the SIL Open Font License 1.1 (`assets/fonts/Pretendard-OFL.txt`, ship it next to the font).
 
-## Import pipeline for packs (planned: docs/DBD_OVERHAUL.md 2)
+## Third-party packs (CC0)
 
-`art/blender/import_pack.py` brings CC0 packs (KayKit, Quaternius, Kenney) into one look: a shared palette-atlas material
-(`art/atlas/palette.png`, made by `blender -b -P art/blender/import_pack.py -- --make-atlas art/atlas/palette.png`), target heights,
-a triangle budget check, glTF export into `assets/models/`. Nothing from a pack is in the repository yet. When one is imported, list
-here: pack, author, version, license, source link, files used. CC-BY items (game-icons.net) also go in the game's credits screen.
+All by Kay Lousberg ([kaylousberg.com](https://www.kaylousberg.com), license CC0 1.0, no attribution required), downloaded 2026-12-08 from
+`github.com/KayKit-Game-Assets/<repository>` (each repository's `LICENSE.txt` states CC0). Converted with `art/blender/import_pack.py`
+(the packs already share one gradient-texture look, so no palette atlas is applied: `--atlas` left out); the original packs are not in the repository.
+
+| Pack (version) | Repository | Files used | Where |
+|---|---|---|---|
+| Character Pack: Adventurers (1.0) | `KayKit-Character-Pack-Adventures-1.0` | `Characters/gltf/{Barbarian,Knight,Mage,Rogue_Hooded}.glb` | `assets/models/characters/` (survivor forms) |
+| Character Pack: Skeletons (1.0) | `KayKit-Character-Pack-Skeletons-1.0` | `Characters/gltf/Skeleton_{Warrior,Mage,Rogue,Minion}.glb` | `assets/models/characters/` (tagger forms) |
+
+Also downloaded but not used yet: Dungeon Remastered 1.0, Halloween Bits 1.0, Furniture Bits 1.0 (same author, same license; none has a cauldron or a wardrobe).
+Conversion: 1.7 m tall, held weapons and shields removed (`--drop-meshes`), only the clips `assets/animation/kaykit.anim` uses kept (`--keep-actions`):
+
+```
+blender -b -P art/blender/import_pack.py -- --pack <pack>/Characters/gltf/<Name>.glb --out assets/models/characters --kind character --height <Name>=1.7 \
+  --keep-actions Idle,Walking_A,Running_A,Running_B,Jump_Idle,Lie_Idle,Cheer,Unarmed_Melee_Attack_Punch_A,Interact,Hit_A \
+  --drop-meshes 1H_,2H_,Shield,Mug,Spellbook,Wand,Staff,Crossbow,Knife,Throwable,Axe
+```
+
+## Import pipeline for packs (docs/DBD_OVERHAUL.md 2)
+
+`art/blender/import_pack.py` brings CC0 packs (KayKit, Quaternius, Kenney) into one look: target heights, a triangle budget check, glTF export into
+`assets/models/`, optionally one shared palette-atlas material (`art/atlas/palette.png`, made by
+`blender -b -P art/blender/import_pack.py -- --make-atlas art/atlas/palette.png`) for packs whose UVs don't carry their own palette.
+When a pack is imported, list it above: pack, author, version, license, source link, files used. CC-BY items (game-icons.net) also go in the game's credits screen.

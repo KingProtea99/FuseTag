@@ -184,9 +184,10 @@ Done 2026-12-08 (one commit each): the details and what was left out are in the 
 - [x] 5 Interaction prompts (`sim/Interact.h`) and a floor ring on the target.
 - [x] 6 Perk selection in the lobby, saved as the next loadout.
 - [x] 7 HUD layout like DbD, event feed, transient role banner.
-- [x] 8 `art/blender/import_pack.py` (shared palette atlas, target heights, triangle budget, glTF export) and `art/atlas/palette.png`.
-- [x] 9 (part) Shoulder offset camera, tagger camera profile, set colors and silhouettes, player color as a chest band.
-- [ ] Download the KayKit packs (and Quaternius/Kenney for gaps), run `import_pack.py`, replace props, then the eight set forms on one shared rig (`sets.table` model columns, `Draw.cpp`); credits in `ASSETS.md`.
+- [x] 8 `art/blender/import_pack.py` (target heights, triangle budget, clip filter, mesh drop, glTF export, optional palette atlas) and `art/atlas/palette.png`.
+- [x] 9 Shoulder offset camera, tagger camera profile, and the eight KayKit set forms on one shared rig (`sets.table` model columns, `kaykit.anim`); credits in `ASSETS.md`.
+- [ ] Props: the KayKit packs have no cauldron or wardrobe (Dungeon Remastered, Halloween Bits and Furniture Bits are downloaded, unused). Pick substitutes or another pack (Quaternius), then model the windows, cabinets, cauldrons and herb sources in `drawMapObjects`.
+- [ ] Characters: the eight forms are 4000-6000 triangles (budget 4000); the player-color waist sash is a box, replace it with a tinted sash mesh. Retune `taggerScale` now that forms are 1.7 m (frost 1.45 and shadow 1.55 are tall).
 - [ ] Lobby 3D stage (`scenes/lobby.scene`), perk icon grid and icons, results screen in the DbD structure.
 - [ ] Prompt target chosen with the camera direction (cos > 0.5) in the same function the systems use; outline highlight when models exist.
 - [ ] A ring for the timing check (the UI has no arcs yet), swap slide animation in the status list.

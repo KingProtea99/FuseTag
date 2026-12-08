@@ -122,6 +122,8 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(f32, taggerScale, 1.15f, "술래 크기 배율");
     MEALKIT_FIELD(f32, taggerTint, 0.6f, "술래 색을 진홍으로 섞는 비율 (0~1)");
     MEALKIT_FIELD(Color, taggerColor, (Color::rgb(200, 30, 45)), "술래 색 (진홍)");
+    MEALKIT_FIELD(f32, formTint, 0.2f, "텍스처가 있는 폼에 세트 색을 섞는 비율 (0~1, 0이면 텍스처 그대로)");
+    MEALKIT_FIELD(f32, taggerFormTint, 0.15f, "텍스처가 있는 술래 폼에 진홍을 섞는 비율 (0~1)");
     MEALKIT_FIELD(f32, swapLightRange, 6.0f, "교체 불빛 범위 (m)");
     MEALKIT_FIELD(Vec3, swapLight, (Vec3{8.0f, 1.5f, 1.8f}), "교체 불빛 (선형 색 × 세기)");
     MEALKIT_FIELD(f32, swapLightSeconds, 0.35f, "교체 불빛 시간 (초)");
@@ -161,8 +163,8 @@ using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;
 MEALKIT_STRUCT(ViewTuning) {
     MEALKIT_FIELD(CameraTuning, camera, {}, "카메라");
     MEALKIT_FIELD(Vec3, pawnSize, (Vec3{0.8f, 1.8f, 0.8f}), "캐릭터 크기 (m, 모델이 없을 때 상자로 그린다)");
-    MEALKIT_FIELD(std::string, pawnModel, "models/characters/runner.glb", "캐릭터 모델 (스킨, 비우면 상자)");
-    MEALKIT_FIELD(std::string, animSet, "runner", "애니메이션 표의 세트 (tables/animation.table)");
+    MEALKIT_FIELD(std::string, pawnModel, "models/characters/Knight.glb", "기본 캐릭터 모델 (스킨, 세트가 모델을 정하지 않을 때; 비우면 상자)");
+    MEALKIT_FIELD(std::string, animSet, "kaykit", "모든 폼의 애니메이션 세트 (assets/animation/<이름>.anim)");
     MEALKIT_FIELD(f32, footOffset, 0.9f, "캐릭터 중심에서 발까지 (m)");
     MEALKIT_FIELD(f32, turnSpeed, 14.0f, "이동 방향으로 도는 빠르기 (1/s)");
     MEALKIT_FIELD(PlayerColors, playerColors,

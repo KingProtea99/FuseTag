@@ -12,6 +12,8 @@ herb2 moonpetal
 herb3 mandrake
 color #F3722C
 taggerScale 1.2 1.4 1.2
+survivorModel models/characters/Barbarian.glb
+taggerModel models/characters/Skeleton_Warrior.glb
 
 row frost
 ability FrostField
@@ -24,6 +26,8 @@ herb2 moonpetal
 herb3 wispbloom
 color #8ECAE6
 taggerScale 1.45 1.25 1.45
+survivorModel models/characters/Mage.glb
+taggerModel models/characters/Skeleton_Mage.glb
 
 row shadow
 ability Blink
@@ -34,6 +38,8 @@ herb2 starcap
 herb3 embermoss
 color #7B2CBF
 taggerScale 1.0 1.55 1.0
+survivorModel models/characters/Rogue_Hooded.glb
+taggerModel models/characters/Skeleton_Rogue.glb
 
 row vine
 ability VineSnare
@@ -47,3 +53,5 @@ herb2 frostroot
 herb3 starcap
 color #6A994E
 taggerScale 1.3 1.3 1.3
+survivorModel models/characters/Knight.glb
+taggerModel models/characters/Skeleton_Minion.glb

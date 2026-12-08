@@ -1,0 +1,54 @@
+# Animation states of 'kaykit': the clips of the KayKit characters (Adventurers and Skeletons share one 41-joint rig, so one set serves
+# all eight forms). The clips kept in each model are chosen by art/blender/import_pack.py --keep-actions (docs/DBD_OVERHAUL.md 2.1).
+@format anim 1
+
+state idle
+  clip Idle
+  -> air if air
+  -> fume if fuming
+  -> crouch if hiding
+  -> cheer if cheer
+  -> move if speed > 0.6
+  -> shove on shove
+
+state move
+  blend speed
+    Idle 0
+    Walking_A 2.2
+    Running_A 4
+    Running_B 6
+  blendIn 0.15
+  event 0.25 Footstep
+  event 0.75 Footstep
+  -> air if air
+  -> fume if fuming
+  -> crouch if hiding
+  -> idle if speed < 0.4
+  -> shove on shove
+
+state air
+  clip Jump_Idle
+  blendIn 0.12
+  -> idle if !air
+  -> shove on shove
+
+state fume
+  clip Hit_A
+  blendIn 0.08
+  -> idle if !fuming
+
+state crouch
+  clip Lie_Idle
+  blendIn 0.2
+  -> idle if !hiding
+
+state shove
+  clip Unarmed_Melee_Attack_Punch_A
+  loop false
+  blendIn 0.05
+  -> idle if end
+
+state cheer
+  clip Cheer
+  blendIn 0.2
+  -> idle if !cheer
