@@ -1,5 +1,7 @@
 #include "view/Camera.h"
 
+#include <algorithm>
+
 using namespace mealkit;
 
 namespace fusetag {
@@ -40,13 +42,28 @@ void GameCamera::release(Window& window) {
     swallowing = window.input().mouseDown(MouseButton::Left);
 }
 
-void GameCamera::update(const World& world, const Pawn* followed, const Vec3* target, f32 dt, f32 fov, Vec3 shake) {
+void GameCamera::update(const World& world, const Pawn* followed, const Vec3* target, f32 dt, f32 fov, Vec3 shake, bool tagger,
+                        const CameraTuning& t) {
+    // Survivor and tagger profiles: the height and distances blend over profileBlend when the role changes
+    const f32 want = tagger ? 1.0f : 0.0f;
+    const f32 step = dt / std::max(t.profileBlend, 0.001f);
+    profile += std::clamp(want - profile, -step, step);
+    scene::VirtualCameraFields f = t.fallback;
+    const auto mix = [&](f32 a, f32 b) { return a + (b - a) * profile; };
+    f.height = mix(t.fallback.height, t.tagger.height);
+    f.distance = mix(t.fallback.distance, t.tagger.distance);
+    f.minDistance = mix(t.fallback.minDistance, t.tagger.minDistance);
+    f.maxDistance = mix(t.fallback.maxDistance, t.tagger.maxDistance);
+    brain.setFallback(f);
     camera::BrainInput in;
     in.dt = dt;
     in.look = look;
     in.zoom = zoom;
     in.hasTarget = target != nullptr;
-    if (target) in.target = *target;
+    if (target) {
+        const Vec3 right = cross(Vec3{0, 1, 0}, brain.flatForward()); // the camera's right: the character stands left of the center
+        in.target = *target + right * t.shoulderOffset;
+    }
     in.defaultFov = fov;
     in.shake = shake;
     const physics::BodyId ignore = followed ? followed->mover.body : physics::kInvalidBody;

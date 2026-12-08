@@ -64,6 +64,10 @@ MEALKIT_STRUCT(CharacterSet) {
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb1, {}, "생존자 폼이 필요한 약초 1");
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb2, {}, "약초 2");
     MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb3, {}, "약초 3");
+    // Looks (view only, not in the hash): the body color is the set's, the silhouette the form's size; the player's color is a small sash
+    MEALKIT_VIEW_FIELD(mealkit::Color, color, (mealkit::Color::rgb(200, 200, 200)), "세트 주색 (화면만: 두 폼의 몸 색)");
+    MEALKIT_VIEW_FIELD(mealkit::Vec3, taggerScale, (mealkit::Vec3{1.15f, 1.15f, 1.15f}), "술래 폼 크기 배율 (화면만: 실루엣)");
+    MEALKIT_VIEW_FIELD(mealkit::Vec3, survivorScale, (mealkit::Vec3{1.0f, 1.0f, 1.0f}), "생존자 폼 크기 배율 (화면만)");
 };
 MEALKIT_TABLE(CharacterSet, "tables/sets.table", 0);
 

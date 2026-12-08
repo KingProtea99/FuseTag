@@ -19,6 +19,7 @@ struct GameCamera {
     bool swallowing = false;  // that click is still held: not passed on to the controls
     mealkit::Vec2 look;
     mealkit::f32 zoom = 0.0f;
+    mealkit::f32 profile = 0.0f; // 0 = survivor camera, 1 = tagger camera (moves toward the role's value over profileBlend)
 
     void load(const mealkit::scene::Scene& flat, const CameraTuning& tuning);
     // Every frame: actions orbit (rotate with look while held), turn (rotate immediately, pad), zoom (zoom amount)
@@ -27,7 +28,9 @@ struct GameCamera {
     void release(mealkit::Window& window); // menus open: no turning
     // Moves the brain. target = my character or the one I spectate (nullptr while waiting to respawn), followed = its body (the spring arm
     // wall rays skip it), world for those rays, shake from the feedback table
-    void update(const World& world, const Pawn* followed, const mealkit::Vec3* target, mealkit::f32 dt, mealkit::f32 fov, mealkit::Vec3 shake);
+    // tagger: my role (blends the tagger camera profile in). The follow point moves to the camera's right by shoulderOffset
+    void update(const World& world, const Pawn* followed, const mealkit::Vec3* target, mealkit::f32 dt, mealkit::f32 fov, mealkit::Vec3 shake,
+                bool tagger, const CameraTuning& tuning);
     void apply(mealkit::render::Viewport viewport, const CameraTuning& tuning, mealkit::render::FrameParams& frame) const {
         brain.apply(viewport, tuning.nearPlane, tuning.farPlane, frame);
     }

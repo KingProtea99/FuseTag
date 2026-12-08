@@ -232,8 +232,11 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
         if (!has[slot]) continue;
         const PlayerSlot& p = current.slots[slot];
         if (hidden(p)) continue; // inside a cabinet: nobody sees them (lockstep: a rendering rule only)
-        Color color = look.playerColors[slot % look.playerColors.size()];
+        const Color accent = look.playerColors[slot % look.playerColors.size()]; // the player's color: a small sash only
+        Color color = accent;
         PawnLook l = juice.look(slot);
+        const bool hasSet = p.setId < world.tables.sets.size();
+        if (hasSet) color = world.tables.sets[p.setId].color; // the body wears the set's color
         if (p.role == Role::Escaped) { // a statue: no player color, the chosen look (while choosing: me, glowing)
             const u32 rows = world.tables.statues.size();
             if (p.statueLook < rows) {
@@ -245,15 +248,21 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
         }
         const bool tagger = p.role == Role::Tagger;
         const bool downed = p.role == Role::Survivor && p.health == Health::Downed;
-        if (tagger) { // M8: the set's tagger form. For now bigger and tinted crimson
-            l.scale = l.scale * look.juice.taggerScale;
+        if (tagger) { // the set's tagger form: its own silhouette, a little crimson over the set's color
+            l.scale = hasSet ? Vec3{l.scale.x * world.tables.sets[p.setId].taggerScale.x, l.scale.y * world.tables.sets[p.setId].taggerScale.y,
+                                    l.scale.z * world.tables.sets[p.setId].taggerScale.z}
+                             : l.scale * look.juice.taggerScale;
             color.value = mixColor(color.value, look.juice.taggerColor.value, look.juice.taggerTint);
+        } else if (hasSet && p.role == Role::Survivor) {
+            const Vec3& s = world.tables.sets[p.setId].survivorScale;
+            l.scale = Vec3{l.scale.x * s.x, l.scale.y * s.y, l.scale.z * s.z};
         }
         if (downed) l.scale.y *= look.juice.downedHeight; // lying on the floor (M8: crawl animation)
         if (!figure) { // no art: a box, squashed about the feet
             const Vec3 size{look.pawnSize.x * l.scale.x, look.pawnSize.y * l.scale.y, look.pawnSize.z * l.scale.z};
             const Vec3 center = at[slot] + l.offset + Vec3{0.0f, (size.y - look.pawnSize.y) * 0.5f, 0.0f};
             out.add(box, {center, color.value, l.rotation, size, render::instanceFlash(0, l.flash)});
+            out.add(box, {center + Vec3{0.0f, size.y * 0.1f, 0.0f}, accent.value, l.rotation, Vec3{size.x * 1.05f, size.y * 0.1f, size.z * 1.05f}, 0}); // const-ok: a band around the body
             continue;
         }
         // Face the way the character moves (from this frame's interpolated motion), turning smoothly
@@ -286,6 +295,10 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
         const Vec3 feet = at[slot] + l.offset - Vec3{0.0f, look.footOffset, 0.0f};
         out.addSkinned(figure->lods[0], {feet, color.value, normalize(facing * l.rotation), l.scale, render::instanceFlash(0, l.flash)},
                        chars.palette.data(), static_cast<u32>(chars.palette.size()));
+        // The player's color: a band around the chest (the body wears the set's color)
+        const Vec3 band{look.pawnSize.x * l.scale.x * 0.62f, look.pawnSize.y * l.scale.y * 0.09f, look.pawnSize.z * l.scale.z * 0.62f}; // const-ok: a thin band
+        out.add(box, {at[slot] + l.offset + Vec3{0.0f, look.pawnSize.y * l.scale.y * 0.12f, 0.0f}, accent.value, normalize(facing * l.rotation), band,
+                      render::instanceFlash(0, l.flash)}); // const-ok: just above the center
     }
     // Afterimages: smaller, fading copies behind boosted survivors
     chars.ghosts.clear();

@@ -10,6 +10,8 @@ abilityTime 5
 herb1 embermoss
 herb2 moonpetal
 herb3 mandrake
+color #F3722C
+taggerScale 1.2 1.4 1.2
 
 row frost
 ability FrostField
@@ -20,6 +22,8 @@ abilityAmount 0.3
 herb1 frostroot
 herb2 moonpetal
 herb3 wispbloom
+color #8ECAE6
+taggerScale 1.45 1.25 1.45
 
 row shadow
 ability Blink
@@ -28,6 +32,8 @@ abilityRange 12
 herb1 wispbloom
 herb2 starcap
 herb3 embermoss
+color #7B2CBF
+taggerScale 1.0 1.55 1.0
 
 row vine
 ability VineSnare
@@ -39,3 +45,5 @@ abilityAmount 9
 herb1 mandrake
 herb2 frostroot
 herb3 starcap
+color #6A994E
+taggerScale 1.3 1.3 1.3

@@ -31,6 +31,16 @@ inline mealkit::scene::VirtualCameraFields defaultFollowCamera() {
     return f;
 }
 
+// The tagger's camera (a taller body: higher and a little farther). The camera blends between the two profiles when the role changes
+inline mealkit::scene::VirtualCameraFields defaultTaggerCamera() {
+    mealkit::scene::VirtualCameraFields f = defaultFollowCamera();
+    f.height = 2.0f;
+    f.distance = 3.6f;
+    f.minDistance = 3.0f;
+    f.maxDistance = 4.4f;
+    return f;
+}
+
 // Camera behind the menu/lobby: slowly circles the scene center
 inline mealkit::scene::VirtualCameraFields defaultMenuCamera() {
     mealkit::scene::VirtualCameraFields f;
@@ -48,6 +58,9 @@ MEALKIT_STRUCT(CameraTuning) {
     MEALKIT_FIELD(f32, nearPlane, 0.1f, "가까운 자르기 면 (m)");
     MEALKIT_FIELD(f32, farPlane, 1000.0f, "먼 자르기 면 (m)");
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, fallback, defaultFollowCamera(), "기본 카메라 (씬에 가상 카메라가 없을 때)");
+    MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, tagger, defaultTaggerCamera(), "술래 카메라 (역할이 바뀌면 blendSeconds 동안 섞인다)");
+    MEALKIT_FIELD(f32, shoulderOffset, 0.45f, "어깨 너머 오프셋 (m, 캐릭터가 화면 왼쪽으로: 따라가는 점을 카메라 오른쪽으로 옮긴다)");
+    MEALKIT_FIELD(f32, profileBlend, 0.4f, "생존자 ↔ 술래 카메라가 섞이는 시간 (초)");
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, menu, defaultMenuCamera(), "메뉴 뒤 카메라");
 };
 

@@ -306,7 +306,7 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
         m_cameraTime = now;
         const Vec3 shake = ctx.feedback.cameraShake(hasTarget ? target : m_camera.brain.pose().position);
         m_camera.update(sim().world(), followed, hasTarget ? &target : nullptr, hitStop ? 0.0f : dt,
-                        ctx.settings.values().display.fov + m_juice.fovOffset(), shake);
+                        ctx.settings.values().display.fov + m_juice.fovOffset(), shake, local < current.playerCount && current.slots[local].role == Role::Tagger, look.camera);
         m_camera.apply(ctx.viewport, look.camera, frame);
     }
     applyEnvironment(m_scene.environment, ctx.models, frame);
