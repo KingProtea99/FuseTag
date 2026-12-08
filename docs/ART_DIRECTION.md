@@ -9,7 +9,7 @@
 
 | | 기둥 | 판단 질문 | 그래서 | 하지 않는 것 |
 |---|---|---|---|---|
-| I | **한눈에 읽힌다** | 0.5초 안에, 15m 밖에서 누가 술래고 누가 쓰러졌는지 아는가? | 역할은 색 + 모양(생존자 ●, 술래 ▼). 채도는 의미에만. HUD 최소 글자 14px(1080p) | 장식용 강조색, 글자만으로 구분되는 상태 |
+| I | **한눈에 읽힌다** | 0.5초 안에, 15m 밖에서 누가 술래고 누가 쓰러졌는지 아는가? | 역할은 색 + 모양(생존자 ●, 술래 ◆). 채도는 의미에만. HUD 최소 글자 14px(1080p) | 장식용 강조색, 글자만으로 구분되는 상태 |
 | II | **달빛 속 추격** | 쫓기는 밤처럼 느껴지는가? | 푸른 잉크 바탕, 빛은 달빛·촛불 둘. 위험은 가장자리 진홍 비네트. UI는 얇은 유리: 패널 최소, 모서리 직각 | 양피지·황동 프레임, 둥근 앱 카드, 사실적 고어 |
 | III | **뒤집힌다** | 역할 교체가 가장 큰 순간으로 보이는가? | 가장 큰 글자·연출은 교체에만. 기절 = 곧 술래가 될 사람 → 술래 색 | 탈출·채집에 교체급 연출, 이벤트마다 화면 흔들기 |
 
@@ -69,16 +69,16 @@
 | KeyCap | 1.5px `text` 테두리, `scrim` 바탕, 14px. 키 이름은 입력 설정에서 |
 | Prompt | 키캡 + 행동 이름(20px) + 흰 진행 바. 패널 없음 |
 | ProgressBar | `barHeight`, 트랙 `lineFaint`, 채움 = 의미색 |
-| RosterRow | 높이 40: 세트 세로선 3px · 상태 아이콘 · 이름(18) · 상태 글자(15, 의미색). 내 줄은 `tintMoon` |
-| StateIcon | 건강 ● `survivor` · 취약 ◐ `vulnerable` · 기절 ⊘ `taggerText` · 탈출 받침대 `escaped` · 술래 ▼ `taggerText` |
+| RosterRow | 높이 40: 세트 세로선 3px(`sets.table` `uiColor`) · 상태 아이콘 · 플레이어 색 띠 12×4 · 이름(18) · 상태 글자(14, 의미색). 내 줄은 `tintMoon`. 생존자 → 탈출 → 술래(머리글 아래) 순 |
+| StateIcon | 건강 ● `survivor` · 취약 ◉(고리 + 점) `vulnerable` · 기절 ⊘ `taggerText` · 탈출 ■ `escaped` · 술래 ◆ `taggerText` (엔진에 삼각형이 없어 회전한 사각형) |
 | PerkDiamond | 54px 마름모. 준비 = `text` 테두리, 쿨다운/탈진 = 아래부터 `tintMoon` 채움, 역할에 안 맞음 = 35% |
 | HerbSlot | 가진 것: 약초 발광색 마름모 + 이름. 없는 것: 점선 테두리, `textMute` 이름 |
 | Banner | 화면 위 1/3. 교체만 `fontDisplay` + `tintTagger` 바탕, 나머지 `fontBanner` |
 
-엔진 UI에 호·회전이 없어 마름모·상태 아이콘·원형 쿨다운은 아이콘 아틀라스(`assets/ui/icons/`)로 그린다. 원형 QTE 링은 엔진 작업으로 분리.
+마름모·상태 아이콘은 mkui 도형(`rotation`, `stroke`, `radius`)으로 그린다. 퍽마다 다른 그림과 원형 쿨다운(호)은 아이콘 아틀라스(`assets/ui/icons/`)가 필요하고, 원형 QTE 링은 엔진 작업으로 분리. 공통 스타일(`hudPanel`, `hudText`, `keycap`, `track`, `trackFill`, `label`, `hudButton`)은 `theme.ui`에 있다.
 
 ## 6. 월드
 
-- 빛은 두 가지: 차가운 달빛(디렉셔널, #9FB8FF) + 따뜻한 촛불(포인트, #FFB45A). LUT 한 장(`assets/lut/moonlight`).
+- 빛은 두 가지: 차가운 달빛(디렉셔널, `sunColor 0.32 0.4 0.66`, 낮은 고도) + 따뜻한 촛불(가마솥마다 `point_light` #FFB45A). 하늘·안개는 짙은 남색. LUT `assets/lut/moonlight.cube` (`art/lut/make_moonlight_lut.py`: 어두운 곳은 달빛 쪽, 밝은 곳은 촛불 쪽, 채도 15% 낮춤).
 - 환경은 채도 낮은 청회색 돌·짙은 나무. 채도는 캐릭터·상호작용 물체·약초 발광에만.
 - 소품 교체보다 조명·LUT가 먼저 (톤 통일 효과가 더 크다).
