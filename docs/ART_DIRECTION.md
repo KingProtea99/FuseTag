@@ -73,11 +73,11 @@ theme.ui 글꼴 토큰: `font $display`(송명: 배너, 화면 제목, 카운트
 | ProgressBar | `barHeight`, 트랙 `lineFaint`, 채움 = 의미색 |
 | RosterRow | 높이 40: 세트 세로선 3px(`sets.table` `uiColor`) · 상태 아이콘 · 플레이어 색 띠 12×4 · 이름(18) · 상태 글자(14, 의미색). 내 줄은 `tintMoon`. 생존자 → 탈출 → 술래(머리글 아래) 순 |
 | StateIcon | 건강 ● `survivor` · 취약 ◉(고리 + 점) `vulnerable` · 기절 ⊘ `taggerText` · 탈출 ■ `escaped` · 술래 ◆ `taggerText` (엔진에 삼각형이 없어 회전한 사각형) |
-| PerkDiamond | 54px 마름모. 준비 = `text` 테두리, 쿨다운/탈진 = 아래부터 `tintMoon` 채움, 역할에 안 맞음 = 35% |
+| PerkDiamond | 48px 마름모 + 30px 선 아이콘(`assets/ui/icons/perk_<id>.png`, 24단위 격자·선 굵기 2, `art/ui/make_perk_icons.py`, `tint $text`). 준비 = `text` 테두리, 역할에 안 맞음 = 35% + `textMute`. 탈진·능력 쿨다운은 위의 막대 |
 | HerbSlot | 가진 것: 약초 발광색 마름모 + 이름. 없는 것: 점선 테두리, `textMute` 이름 |
 | Banner | 화면 위 1/3. 교체만 `fontDisplay` + `tintTagger` 바탕, 나머지 `fontBanner` |
 
-마름모·상태 아이콘은 mkui 도형(`rotation`, `stroke`, `radius`)으로 그린다. 퍽마다 다른 그림과 원형 쿨다운(호)은 아이콘 아틀라스(`assets/ui/icons/`)가 필요하고, 원형 QTE 링은 엔진 작업으로 분리. 공통 스타일(`hudPanel`, `hudText`, `keycap`, `track`, `trackFill`, `label`, `hudButton`)은 `theme.ui`에 있다.
+마름모·상태 아이콘은 mkui 도형(`rotation`, `stroke`, `radius`)으로 그린다. 퍽 그림은 `assets/ui/icons/`의 PNG(스크립트로 생성)이고, 원형 쿨다운(호)과 원형 QTE 링은 엔진 작업으로 분리. 공통 스타일(`hudPanel`, `hudText`, `keycap`, `track`, `trackFill`, `label`, `hudButton`)은 `theme.ui`에 있다.
 
 ## 6. 월드
 

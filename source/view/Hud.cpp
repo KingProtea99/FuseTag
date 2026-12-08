@@ -143,6 +143,7 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         const bool works = (k.slot == PerkSlot::Tagger) == (me->role == Role::Tagger);
         PerkChipVm& chip = vm.perkChips[vm.perkChipsCount++];
         chip.name = strings.get("perk." + world.tables.perks.ids[index]);
+        chip.icon = "ui/icons/perk_" + world.tables.perks.ids[index] + ".png";
         chip.color = kKindColors[static_cast<u32>(k.slot) % 3u]; // const-ok: three kinds
         chip.working = works;
         chip.notWorking = !works;

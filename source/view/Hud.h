@@ -42,6 +42,7 @@ MEALKIT_STRUCT(HerbSlotVm) {
 // One activated or passive perk of mine (bottom right, like DbD's perk row)
 MEALKIT_STRUCT(PerkChipVm) {
     MEALKIT_FIELD(std::string, name, {}, "퍽 이름");
+    MEALKIT_FIELD(std::string, icon, {}, "퍽 아이콘 (assets/ui/icons/perk_<id>.png, art/ui/make_perk_icons.py)");
     MEALKIT_FIELD(mealkit::Color, color, {}, "종류 색 (술래 / 기동력 / 변수)");
     MEALKIT_FIELD(bool, working, false, "지금 내 역할에서 작동함");
     MEALKIT_FIELD(bool, notWorking, true, "작동하지 않음 (회색)");

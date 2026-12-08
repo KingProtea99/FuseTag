@@ -613,12 +613,21 @@ board hud 1920 1080
       gap 24
       padding 10 0 0 0
       frame diamond
-        size 40 40
+        size 48 48
+        layout row
+        justify center
+        align center
         rotation 45
         fill $scrim
         stroke $strokeBold $text
         when {notWorking} stroke $strokeBold $lineStrong
         when {notWorking} opacity 0.35
+        image icon
+          size 30 30
+          src {icon}
+          tint $text
+          when {notWorking} tint $textMute
+        end
       end
       text name
         size fill hug

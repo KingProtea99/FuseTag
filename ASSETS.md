@@ -6,6 +6,7 @@ Everything under `assets/` and `art/` is made for this game from code:
 |---|---|
 | `assets/models/**/*.glb` | `art/blender/make_models.py` in Blender 5.2 (`blender -b -P art/blender/make_models.py`); the `.blend` files next to it are its output, editable by hand |
 | `assets/sounds/*.wav` | `art/sounds/make_sounds.py` (Python standard library, fixed seed) |
+| `assets/ui/icons/perk_*.png` | `art/ui/make_perk_icons.py` (Python standard library; `--sheet` writes the review sheet `art/ui/perk_icons_sheet.png`) |
 | `assets/lut/moonlight.cube` | `art/lut/make_moonlight_lut.py` (Python standard library) |
 | `assets/effects/*.fx`, `assets/scenes/*.scene`, `assets/tables/*.table` | written by hand / the editor |
 
