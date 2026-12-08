@@ -15,12 +15,15 @@ namespace fusetag {
 struct GameCamera {
     mealkit::camera::Brain brain;
     bool orbiting = false;
+    bool waitingClick = false; // window focus came back: the cursor is free until the first click
+    bool swallowing = false;  // that click is still held: not passed on to the controls
     mealkit::Vec2 look;
     mealkit::f32 zoom = 0.0f;
 
     void load(const mealkit::scene::Scene& flat, const CameraTuning& tuning);
     // Every frame: actions orbit (rotate with look while held), turn (rotate immediately, pad), zoom (zoom amount)
-    void control(mealkit::Window& window, const mealkit::input::Actions& actions, const CameraTuning& tuning);
+    // Returns whether the controls (buttons) may be read this frame: false while the mouse is free or its capturing click is held
+    bool control(mealkit::Window& window, const mealkit::input::Actions& actions, const CameraTuning& tuning);
     void release(mealkit::Window& window); // menus open: no turning
     // Moves the brain. target = my character or the one I spectate (nullptr while waiting to respawn), followed = its body (the spring arm
     // wall rays skip it), world for those rays, shake from the feedback table

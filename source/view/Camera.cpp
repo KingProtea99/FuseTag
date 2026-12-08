@@ -10,18 +10,34 @@ void GameCamera::load(const scene::Scene& flat, const CameraTuning& t) {
     orbiting = false;
 }
 
-void GameCamera::control(Window& window, const input::Actions& actions, const CameraTuning& t) {
-    orbiting = window.focused(); // third person: the mouse always turns the camera while playing (menus release it)
+bool GameCamera::control(Window& window, const input::Actions& actions, const CameraTuning& t) {
+    // The mouse is captured (hidden, held at the window center) while playing. Losing focus (Alt+Tab) releases it; coming back,
+    // the first click captures again and that click (until the button is up) isn't passed on, so it can't become an attack.
+    const Input& mouse = window.input();
+    if (!window.focused()) {
+        waitingClick = true;
+        swallowing = false;
+    } else if (waitingClick && mouse.mousePressed(MouseButton::Left)) {
+        waitingClick = false;
+        swallowing = true;
+    }
+    if (swallowing && !mouse.mouseDown(MouseButton::Left)) swallowing = false;
+    orbiting = window.focused() && !waitingClick;
     window.setCursorCaptured(orbiting);
     Vec2 l = actions.axis2("turn"); // gamepad stick: immediately, without holding
     if (orbiting) l += actions.axis2("look"); // the mouse is in pixels, up is +
     look += Vec2{l.x * t.orbitSensitivity, -l.y * t.orbitSensitivity};
     zoom -= actions.axis("zoom") * t.zoomStep;
+    return orbiting && !swallowing;
 }
 
 void GameCamera::release(Window& window) {
     window.setCursorCaptured(false);
     orbiting = false;
+    // A menu click (resume, close results) is the player's own choice: no extra click to capture, but a click still held when
+    // play resumes isn't passed on either
+    waitingClick = !window.focused();
+    swallowing = window.input().mouseDown(MouseButton::Left);
 }
 
 void GameCamera::update(const World& world, const Pawn* followed, const Vec3* target, f32 dt, f32 fov, Vec3 shake) {

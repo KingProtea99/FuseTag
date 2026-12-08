@@ -130,8 +130,7 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         sim::sendCommand(session, c);
     }
     if (!m_flow.blocksInput() && !choosing) { // during pause/chat/results/statue choice: the camera stays
-        m_camera.control(ctx.window, ctx.actions, look.camera);
-        m_input.poll(ctx.actions);
+        if (m_camera.control(ctx.window, ctx.actions, look.camera)) m_input.poll(ctx.actions);
         if (ctx.actions.pressed("menu.settings")) ctx.settings.open(); // standard settings screen
     } else
         m_camera.release(ctx.window);
@@ -141,6 +140,7 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
     // Every confirmed tick: build and send local input, and pass tick events to the feedback table (sound, shake, flash)
     auto sample = [&](u32 tick) {
         GameInput gi = m_input.sample(ctx.actions, m_camera);
+        if (m_camera.swallowing || m_camera.waitingClick) gi.buttons = 0; // the click that captures the mouse is not a game input
         if (m_flow.blocksInput()) gi = GameInput{};
         m_input.clearLatches();
         if (m_options.bot) return Headless::botInput(tick, session.localPlayer());
