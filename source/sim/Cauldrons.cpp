@@ -192,4 +192,22 @@ void updateCauldrons(World& world) {
     }
 }
 
+u32 cauldronQuery(const World& world, u32 slot, u32& mode) {
+    const WorldState& s = world.state;
+    mode = 0;
+    if (!canKick(world, slot)) return kNoSlot;
+    const u32 c = nearestCauldron(world, slot);
+    if (c == kNoSlot) return kNoSlot;
+    const CauldronSpot& cauldron = s.cauldrons[c];
+    if (cauldron.user == kNoSlot) {
+        if (!isSurvivor(s.slots[slot])) return kNoSlot; // a tagger can't use a free cauldron
+        mode = !canStir(world, slot) ? 3u : !cauldron.lockout.ready(s.tick) ? 4u : 1u; // const-ok: query result codes (see Interact.cpp)
+    } else if (cauldron.user != slot) {
+        mode = 2; // const-ok: kick
+    } else {
+        return kNoSlot;
+    }
+    return c;
+}
+
 } // namespace fusetag

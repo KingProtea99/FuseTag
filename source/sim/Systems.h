@@ -95,6 +95,16 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 slot, const Pawn& pawn, u32
 // Commands.cpp
 void applyCommands(World& world, const mealkit::session::TickInputs& inputs); // confirmed commands (at the start of step)
 
+// Interaction queries (what the buttons would start right now; Interact.cpp joins them for the prompts). Each one is the same selection the
+// system makes when its button is held, so a prompt is never shown for something that wouldn't happen. kNoSlot = nothing.
+u32 gatherQuery(const World& world, u32 slot);                       // Herbs.cpp: the source (index)
+u32 healQuery(const World& world, u32 slot);                         // Health.cpp: the injured survivor (slot)
+u32 grabQuery(const World& world, u32 slot);                         // Tag.cpp: the downed survivor (slot)
+u32 vaultQuery(const World& world, u32 slot);                        // Windows.cpp: the window
+u32 cabinetQuery(const World& world, u32 slot, bool& inside);        // Cabinets.cpp: the cabinet (inside = leaving it)
+u32 barrierQuery(const World& world, u32 slot, bool& pass);          // Barriers.cpp: the barrier (pass = through a raised one, else raise or break)
+u32 cauldronQuery(const World& world, u32 slot, u32& mode);          // Cauldrons.cpp: the cauldron; mode 1 stir, 2 kick, 3 herbs missing, 4 locked
+
 // Shared helpers
 inline f32 flatDistance2(const Vec3& a, const Vec3& b) {
     const f32 dx = a.x - b.x, dz = a.z - b.z;

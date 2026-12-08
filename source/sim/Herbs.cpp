@@ -168,4 +168,6 @@ void updateGathering(World& world) {
     updateDropped(world);
 }
 
+u32 gatherQuery(const World& world, u32 slot) { return canGather(world, slot) ? gatherTarget(world, slot) : kNoSlot; }
+
 } // namespace fusetag

@@ -153,4 +153,20 @@ void updateCabinets(World& world) {
     }
 }
 
+u32 cabinetQuery(const World& world, u32 slot, bool& inside) {
+    const WorldState& s = world.state;
+    const PlayerSlot& p = s.slots[slot];
+    inside = false;
+    const bool survivor = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
+    const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
+    if (hidden(p)) {
+        inside = true;
+        return survivor && s.cabinets[p.cabinet].user == kNoSlot ? p.cabinet : kNoSlot;
+    }
+    if (!survivor && !tagger) return kNoSlot;
+    const u32 c = doorTarget(world, slot);
+    if (c == kNoSlot || (!tagger && s.cabinets[c].occupant != kNoSlot)) return kNoSlot; // a survivor can't enter an occupied one
+    return c;
+}
+
 } // namespace fusetag

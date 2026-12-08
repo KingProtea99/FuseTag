@@ -149,4 +149,23 @@ void updateBarriers(World& world) {
     }
 }
 
+u32 barrierQuery(const World& world, u32 slot, bool& pass) {
+    const WorldState& s = world.state;
+    const PlayerSlot& p = s.slots[slot];
+    pass = false;
+    const bool survivor = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && playerPawn(s, slot);
+    const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
+    if (survivor) {
+        if (const u32 i = barrierTarget(world, slot, BarrierState::Raised); i != kNoSlot) {
+            pass = true;
+            return i;
+        }
+        const u32 i = barrierTarget(world, slot, BarrierState::Down);
+        return i != kNoSlot && s.barriers[i].user == kNoSlot ? i : kNoSlot;
+    }
+    if (!tagger) return kNoSlot;
+    const u32 i = barrierTarget(world, slot, BarrierState::Raised);
+    return i != kNoSlot && s.barriers[i].user == kNoSlot ? i : kNoSlot;
+}
+
 } // namespace fusetag

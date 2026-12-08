@@ -137,6 +137,10 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(Color, sealColor, (Color::rgb(220, 40, 40)), "봉인된 창틀 표시 색");
     MEALKIT_FIELD(Color, revealColor, (Color::rgb(255, 60, 40)), "끓어넘친 가마솥 표시 색 (술래에게만)");
     MEALKIT_FIELD(Vec3, beaconSize, (Vec3{0.2f, 12.0f, 0.2f}), "약초 감각 기둥 크기 (m)");
+    MEALKIT_FIELD(Color, promptColor, (Color::rgb(255, 255, 255)), "상호작용 대상 표시 색 (바닥의 은은한 링)");
+    MEALKIT_FIELD(f32, promptSize, 1.5f, "상호작용 대상 표시 크기 (m)");
+    MEALKIT_FIELD(f32, promptGlow, 0.3f, "상호작용 대상 표시 밝기 (0~1)");
+    MEALKIT_FIELD(f32, promptBlockedGlow, 0.1f, "할 수 없는 대상 표시 밝기 (0~1)");
 };
 
 using PlayerColors = std::array<Color, mealkit::session::kMaxPlayers>;

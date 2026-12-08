@@ -137,4 +137,9 @@ void updateWindows(World& world) {
     }
 }
 
+u32 vaultQuery(const World& world, u32 slot) {
+    const Pawn* pawn = playerPawn(world.state, slot);
+    return pawn && canVault(world, slot) ? vaultTarget(world, pawn->position) : kNoSlot;
+}
+
 } // namespace fusetag

@@ -162,7 +162,7 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
     if (!m_flow.pausesSimulation()) sim().update(session, dt, sample, onTick); // pause in solo play halts the match
     SeatNames names;
     for (u32 i = 0; i < sim().world().state.playerCount; ++i) names[i] = Flow::seatName(ctx, flow, i);
-    fillHud(sim().world(), session.localPlayer(), names, look.playerColors, ctx.strings, m_hudVm);
+    fillHud(sim().world(), session.localPlayer(), names, look.playerColors, ctx.strings, ctx.actions, m_hudVm);
 }
 
 void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParams& frame, render::DrawList& out) {

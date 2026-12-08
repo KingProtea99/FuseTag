@@ -4,6 +4,7 @@
 #include "view/ViewTuning.h"
 
 #include "mealkit/core/Reflect.h"
+#include "mealkit/input/Actions.h"
 #include "mealkit/loc/Strings.h"
 
 #include <array>
@@ -59,6 +60,15 @@ MEALKIT_VIEWMODEL(HudVm) {
     MEALKIT_LIST(HerbSlotVm, herbs, 3, "내 약초 3칸 (생존자)");
     MEALKIT_FIELD(mealkit::f32, stir, 0.0f, "가마솥 개인 진행 (0~1)");
     MEALKIT_FIELD(bool, showStir, false, "가마솥 진행 보임 (약초를 다 모았거나 진행이 있음)");
+    // Interaction prompts (bottom center): key + action for the primary button and for Space. Gray with a reason when it can't be done
+    MEALKIT_FIELD(bool, prompt1, false, "첫 번째 프롬프트 보임 (주 버튼)");
+    MEALKIT_FIELD(std::string, prompt1Key, {}, "첫 번째 프롬프트 키 이름");
+    MEALKIT_FIELD(std::string, prompt1Text, {}, "첫 번째 프롬프트 행동 이름");
+    MEALKIT_FIELD(bool, prompt1Blocked, false, "첫 번째 프롬프트를 지금은 할 수 없음");
+    MEALKIT_FIELD(bool, prompt2, false, "두 번째 프롬프트 보임 (Space)");
+    MEALKIT_FIELD(std::string, prompt2Key, {}, "두 번째 프롬프트 키 이름");
+    MEALKIT_FIELD(std::string, prompt2Text, {}, "두 번째 프롬프트 행동 이름");
+    MEALKIT_FIELD(bool, prompt2Blocked, false, "두 번째 프롬프트를 지금은 할 수 없음");
     MEALKIT_FIELD(bool, skill, false, "타이밍 입력 중");
     MEALKIT_FIELD(mealkit::f32, skillNeedle, 0.0f, "바늘 위치 (0~1)");
     MEALKIT_FIELD(mealkit::f32, skillBefore, 0.0f, "성공 구역 앞 (0~1)");
@@ -82,6 +92,8 @@ using SeatNames = std::array<std::string, mealkit::session::kMaxPlayers>;
 
 // State → HUD (every frame). local = my player slot
 void fillHud(const World& world, u32 local, const SeatNames& names, const PlayerColors& colors, const mealkit::loc::Strings& strings,
-             HudVm& vm);
+             const mealkit::input::Actions& actions, HudVm& vm);
+// The key shown for an input action (its first binding on the device last used: "LMB", "Space", "RT" ...)
+std::string bindingLabel(const mealkit::input::Actions& actions, std::string_view action);
 
 } // namespace fusetag

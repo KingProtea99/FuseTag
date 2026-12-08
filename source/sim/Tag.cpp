@@ -119,4 +119,10 @@ void updateGrabs(World& world) {
     }
 }
 
+u32 grabQuery(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    const bool able = isTagger(p) && playerPawn(world.state, slot) && !frozen(world.state, slot) && p.lunge == 0;
+    return able ? grabTarget(world, slot) : kNoSlot;
+}
+
 } // namespace fusetag

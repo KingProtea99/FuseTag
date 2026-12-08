@@ -1,5 +1,7 @@
 #include "view/Draw.h"
 
+#include "sim/Interact.h"
+
 #include "mealkit/render/ModelDraw.h"
 #include "mealkit/render/SceneLights.h"
 
@@ -130,6 +132,17 @@ void drawEffects(const World& world, const WorldState& current, u32 local, const
     const JuiceTuning& j = look.juice;
     const bool mine = local < current.playerCount;
     const bool tagger = mine && current.slots[local].role == Role::Tagger;
+    // What the prompts point at (sim/Interact.h): a faint ring on the floor under it, dimmer when it can't be done now
+    if (mine) {
+        const Pawn* me = playerPawn(current, local);
+        const Interactions found = findInteractions(world, local);
+        for (const Interaction* i : {&found.primary, &found.quick}) {
+            if (i->kind == InteractKind::None || !me) continue;
+            const Vec3 feet{i->at.x, me->position.y - me->mover.halfHeight + 0.03f, i->at.z}; // const-ok: just above the floor
+            const f32 glow = i->blocked == InteractBlock::None ? j.promptGlow : j.promptBlockedGlow;
+            out.add(box, {feet, j.promptColor.value, Quat{}, Vec3{j.promptSize, 0.04f, j.promptSize}, render::instanceFlash(0, glow)}); // const-ok: flat
+        }
+    }
     const f32 pulse = 0.5f + 0.5f * std::sin(static_cast<f32>(viewTime) * 5.0f); // const-ok: glow pulse rate
     if (tagger) { // footprints and Boil Over: hidden information drawn only for taggers (lockstep: a rendering rule)
         for (auto [id, f] : current.footprints) {

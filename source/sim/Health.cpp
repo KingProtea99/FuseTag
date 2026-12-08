@@ -137,4 +137,10 @@ void updateHealth(World& world) {
     }
 }
 
+u32 healQuery(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    const bool able = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && !scripted(p) && playerPawn(world.state, slot);
+    return able ? healTarget(world, slot) : kNoSlot;
+}
+
 } // namespace fusetag

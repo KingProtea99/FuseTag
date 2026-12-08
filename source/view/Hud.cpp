@@ -1,5 +1,7 @@
 #include "view/Hud.h"
 
+#include "sim/Interact.h"
+
 #include <algorithm>
 
 using namespace mealkit;
@@ -11,8 +13,48 @@ u32 rowOrder(const PlayerSlot& p) { return p.role == Role::Tagger ? 0u : p.role 
 
 } // namespace
 
+namespace {
+
+std::string firstToken(const std::string& list) { return list.substr(0, list.find(' ')); }
+
+// Short names for what players read on a key cap
+std::string shortKeyName(const std::string& name) {
+    static const std::pair<const char*, const char*> kNames[] = {
+        {"Left", "LMB"}, {"Right", "RMB"}, {"Middle", "MMB"}, {"Control", "Ctrl"}, {"RightTrigger", "RT"}, {"LeftTrigger", "LT"},
+        {"RightShoulder", "RB"}, {"LeftShoulder", "LB"}, {"LeftThumb", "L3"}, {"RightThumb", "R3"}};
+    for (const auto& [from, to] : kNames)
+        if (name == from) return to;
+    return name;
+}
+
+void fillPrompt(const Interaction& i, const mealkit::loc::Strings& strings, const std::string& key, bool& show, std::string& keyOut,
+                std::string& text, bool& blocked) {
+    show = i.kind != InteractKind::None;
+    keyOut = key;
+    text.clear();
+    blocked = i.blocked != InteractBlock::None;
+    if (!show) return;
+    text = strings.get(interactStringKey(i.kind));
+    if (blocked) text += " - " + strings.get(interactBlockStringKey(i.blocked));
+}
+
+} // namespace
+
+std::string bindingLabel(const input::Actions& actions, std::string_view action) {
+    for (u32 index = 0; index < actions.count(); ++index) {
+        if (actions.id(index) != action) continue;
+        const input::Action& b = actions.binding(index);
+        const bool pad = actions.lastDevice() == input::Device::Gamepad && !b.pad.empty();
+        if (pad) return shortKeyName(firstToken(b.pad));
+        if (!b.keys.empty()) return shortKeyName(firstToken(b.keys));
+        if (!b.mouse.empty()) return shortKeyName(firstToken(b.mouse));
+        return shortKeyName(firstToken(b.pad));
+    }
+    return {};
+}
+
 void fillHud(const World& world, u32 local, const SeatNames& names, const PlayerColors& colors, const loc::Strings& strings,
-             HudVm& vm) {
+             const input::Actions& actions, HudVm& vm) {
     const WorldState& state = world.state;
     const u32 rate = reflect::tickRate();
     const u32 left = state.flow.phaseEnd.remaining(state.tick);
@@ -47,6 +89,8 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
                      ? strings.get("set." + world.tables.sets.ids[me->setId] + (me->role == Role::Tagger ? ".tagger" : ".survivor"))
                      : std::string{};
     vm.myState.clear();
+    vm.prompt1 = vm.prompt2 = false;
+    vm.prompt1Blocked = vm.prompt2Blocked = false;
     vm.showProgress = false;
     vm.progress = 0.0f;
     vm.progressLabel.clear();
@@ -157,6 +201,11 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         vm.showProgress = true;
         vm.progress = recoverFraction(world, local);
         vm.progressLabel = strings.get("hud.action.recover");
+    }
+    if (playing && me && !vm.showProgress) {
+        const Interactions found = findInteractions(world, local);
+        fillPrompt(found.primary, strings, bindingLabel(actions, "primary"), vm.prompt1, vm.prompt1Key, vm.prompt1Text, vm.prompt1Blocked);
+        fillPrompt(found.quick, strings, bindingLabel(actions, "fast"), vm.prompt2, vm.prompt2Key, vm.prompt2Text, vm.prompt2Blocked);
     }
 }
 

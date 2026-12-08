@@ -151,8 +151,77 @@ board hud 1920 1080
       radius 5
     end
   end
+  frame promptBox
+    pos 760 770
+    size 400 hug
+    constraints center bottom
+    layout column
+    align center
+    gap 6
+    visible playing
+    frame prompt1
+      size hug hug
+      layout row
+      align center
+      gap 10
+      visible prompt1
+      frame cap
+        size hug hug
+        padding 2 10
+        fill #0A0D14D0
+        radius 6
+        text key
+          content {prompt1Key}
+          fontSize 20
+          color $text
+        end
+      end
+      text name
+        content {prompt1Text}
+        fontSize 22
+        color $text
+        visible !prompt1Blocked
+      end
+      text nameBlocked
+        content {prompt1Text}
+        fontSize 22
+        color #FFFFFF70
+        visible prompt1Blocked
+      end
+    end
+    frame prompt2
+      size hug hug
+      layout row
+      align center
+      gap 10
+      visible prompt2
+      frame cap
+        size hug hug
+        padding 2 10
+        fill #0A0D14D0
+        radius 6
+        text key
+          content {prompt2Key}
+          fontSize 20
+          color $text
+        end
+      end
+      text name
+        content {prompt2Text}
+        fontSize 22
+        color $text
+        visible !prompt2Blocked
+      end
+      text nameBlocked
+        content {prompt2Text}
+        fontSize 22
+        color #FFFFFF70
+        visible prompt2Blocked
+      end
+    end
+  end
   frame progressBox
-    pos 760 600
+    pos 760 800
     size 400 hug
     constraints center center
     layout column
