@@ -1,13 +1,128 @@
-# MealKit UI theme: "color <name> #RRGGBB[AA]" and "number <name> <value>", used as $name in assets/ui/*.ui.
-# Penpot design tokens map to these (Penpot plugin, later).
+# FuseTag theme: the art direction's tokens (docs/ART_DIRECTION.md, visual reference art/ui/art_direction.html).
+# Screens use only $names from here: tests/check_ui_tokens.cmake (UiTokens target) fails the build on a raw #hex in any other .ui file.
+# "color <name> #RRGGBB[AA]", "number <name> <value>", "shadow <name> <dx> <dy> <blur> <spread> <color>", "style <name>" ... "end".
 @format ui 1
-color panel #10141CCC
-color panelStroke #FFFFFF26
-color text #F2F4F8
-color textDim #A8B0BE
-color accent #FFC83D
-color focus #FFD250
-color button #2A3242E6
-color buttonHover #3A4560F0
-color buttonPressed #1A2030F0
-number radius 12
+
+# Night ink (surfaces)
+color ink0 #0A0D13
+color ink1 #121722
+color ink2 #1C2331
+color scrim #0A0D13B3
+color scrimStrong #0A0D13E6
+color scrimSoft #0A0D1366
+color tintRow #E6EBF50D
+
+# Lines
+color line #E6EBF538
+color lineStrong #E6EBF570
+color lineFaint #E6EBF514
+
+# Text
+color text #E6EBF5
+color textDim #9BA4B4
+color textMute #5F6878
+color textOnAccent #0A0D13
+
+# Light: moon = magic, focus, selection, my own row
+color moon #9FB8FF
+color tintMoon #9FB8FF1F
+color accentHover #C4D3FF
+
+# Roles and states (the only saturated colors besides the sets)
+color tagger #C8102E
+color taggerText #FF5A68
+color tintTagger #C8102E59
+color survivor #2EC4B6
+color tintSurvivor #2EC4B640
+color vulnerable #F2A541
+color escaped #E9C46A
+color error #FF5A68
+
+# Character sets (UI values; world models keep #7B2CBF shadow and #6A994E vine)
+color setFlame #F3722C
+color setFrost #8ECAE6
+color setShadow #A06CF0
+color setVine #7FB35E
+
+# Names the engine's default screens use, kept as aliases of the tokens above
+color panel #0A0D13B3
+color panelStroke #E6EBF538
+color accent #9FB8FF
+color focus #9FB8FF
+color button #1C2331E6
+color buttonHover #263045F0
+color buttonPressed #121722F0
+
+shadow lift 0 12 40 0 #05070CAA
+shadow liftStrong 0 12 40 0 #05070CCC
+
+# Shape
+number radius 0
+number radiusChip 2
+number radiusRound 999
+number stroke 1
+number strokeBold 1.5
+number barHeight 4
+number safe 32
+
+# Spacing
+number space1 4
+number space2 8
+number space3 12
+number space4 16
+number space5 24
+number space6 32
+number space7 48
+
+# Type sizes (1080p px, multiplied by the UI scale setting)
+number fontMicro 14
+number fontLabel 16
+number fontList 18
+number fontBody 20
+number fontTitle 28
+number fontBanner 40
+number fontDisplay 96
+
+# Terror vignette (screen edge, opacity from the HUD's terror value)
+color taggerClear #C8102E00
+color taggerEdge #C8102E70
+
+# Shared component styles (docs/ART_DIRECTION.md 5)
+style hudPanel
+  fill $scrim
+  radius $radius
+end
+style hudText
+  outline 2 $ink0
+end
+style keycap
+  size hug hug
+  padding 2 8
+  fill $scrim
+  stroke $strokeBold $text
+  radius $radiusChip
+end
+style track
+  size fill $barHeight
+  fill $lineFaint
+  radius $radius
+  clip
+end
+style trackFill
+  size fill fill
+  radius $radius
+end
+style label
+  fontSize $fontLabel
+  color $textDim
+end
+style hudButton
+  layout row
+  justify center
+  align center
+  fill $button
+  stroke $stroke $panelStroke
+  radius $radius
+  on hover fill $buttonHover
+  on pressed fill $buttonPressed
+end

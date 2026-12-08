@@ -9,7 +9,7 @@ board message 1920 1080
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill #05070CC0
+    fill $scrim
   end
   frame panel
     pos 560 360
@@ -21,8 +21,8 @@ board message 1920 1080
     padding 36 40
     fill $panel
     stroke 2 $accent
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       size fill hug
       content {title}
@@ -43,13 +43,13 @@ board message 1920 1080
       justify center
       align center
       fill $accent
-      radius 10
+      radius $radius
       button message.ok
-      on hover fill #FFD86A
+      on hover fill $accentHover
       text label
         key message.ok
         fontSize 24
-        color #141922
+        color $textOnAccent
       end
     end
   end

@@ -13,8 +13,8 @@ board join 1920 1080
     padding 36 40
     fill $panel
     stroke 1 $panelStroke
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       key join.title
       fontSize 40
@@ -50,7 +50,7 @@ board join 1920 1080
           padding 0 18
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           button join.room
           disabled !compatible
           on hover fill $buttonHover
@@ -68,7 +68,7 @@ board join 1920 1080
             content {note}
             visible note
             fontSize 20
-            color #FF8A80
+            color $error
           end
           text players
             content {players}
@@ -92,9 +92,9 @@ board join 1920 1080
         layout row
         align center
         padding 0 16
-        fill #00000055
+        fill $scrimSoft
         stroke 1 $panelStroke
-        radius 10
+        radius $radius
         text address
           size fill hug
           textInput address join.address
@@ -111,13 +111,13 @@ board join 1920 1080
         justify center
         align center
         fill $accent
-        radius 10
+        radius $radius
         button join.address
-        on hover fill #FFD86A
+        on hover fill $accentHover
         text label
           key join.connect
           fontSize 24
-          color #141922
+          color $textOnAccent
         end
       end
     end
@@ -126,7 +126,7 @@ board join 1920 1080
       content {error}
       visible error
       fontSize 20
-      color #FF8A80
+      color $error
     end
     frame back
       size 200 52
@@ -135,7 +135,7 @@ board join 1920 1080
       align center
       fill $button
       stroke 1 $panelStroke
-      radius 10
+      radius $radius
       button join.back
       on hover fill $buttonHover
       on pressed fill $buttonPressed

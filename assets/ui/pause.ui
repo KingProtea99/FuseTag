@@ -9,7 +9,7 @@ board pause 1920 1080
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill #05070C99
+    fill $scrim
   end
   frame panel
     pos 710 300
@@ -20,8 +20,8 @@ board pause 1920 1080
     padding 32 36
     fill $panel
     stroke 1 $panelStroke
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       size fill hug
       key pause.title
@@ -46,11 +46,11 @@ board pause 1920 1080
       fill $accent
       radius $radius
       button pause.resume
-      on hover fill #FFD86A
+      on hover fill $accentHover
       text label
         key pause.resume
         fontSize 26
-        color #141922
+        color $textOnAccent
       end
     end
     frame settings

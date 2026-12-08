@@ -12,7 +12,7 @@ board title 1920 1080
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill radial 0.5 0.45 0.7 0.6 #05070CA0 #05070C20
+    fill radial 0.5 0.45 0.7 0.6 $scrim $scrimSoft
   end
   text name
     pos 260 380

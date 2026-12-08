@@ -14,8 +14,8 @@ board menu 1920 1080
     padding 36 40
     fill $panel
     stroke 1 $panelStroke
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       size fill hug
       key game.title
@@ -37,9 +37,9 @@ board menu 1920 1080
         layout row
         align center
         padding 0 16
-        fill #00000055
+        fill $scrimSoft
         stroke 1 $panelStroke
-        radius 10
+        radius $radius
         text playerName
           size fill hug
           textInput playerName
@@ -62,11 +62,11 @@ board menu 1920 1080
       fill $accent
       radius $radius
       button menu.solo
-      on hover fill #FFD86A
+      on hover fill $accentHover
       text label
         key menu.solo
         fontSize 28
-        color #141922
+        color $textOnAccent
       end
     end
     frame host
@@ -165,7 +165,7 @@ board menu 1920 1080
       content {error}
       visible error
       fontSize 20
-      color #FF8A80
+      color $error
       textAlign center
     end
   end

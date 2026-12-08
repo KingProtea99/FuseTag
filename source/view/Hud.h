@@ -18,10 +18,13 @@ MEALKIT_STRUCT(ChatLineVm) {
     MEALKIT_FIELD(std::string, text, {}, "내용");
 };
 
-// One player in the portrait bar (taggers first, then survivors, then the escaped)
+// One player in the status list (survivors, then the escaped, then taggers under their own header; docs/ART_DIRECTION.md 5 RosterRow)
 MEALKIT_STRUCT(PlayerRowVm) {
     MEALKIT_FIELD(std::string, name, {}, "이름");
     MEALKIT_FIELD(mealkit::Color, color, {}, "플레이어 색");
+    MEALKIT_FIELD(mealkit::Color, setColor, {}, "세트 주색");
+    MEALKIT_FIELD(bool, firstTagger, false, "술래 칸의 첫 줄 (위에 술래 머리글)");
+    MEALKIT_FIELD(bool, healthy, false, "건강한 생존자");
     MEALKIT_FIELD(bool, tagger, false, "술래");
     MEALKIT_FIELD(bool, vulnerable, false, "취약");
     MEALKIT_FIELD(bool, downed, false, "기절");

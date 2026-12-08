@@ -19,8 +19,8 @@ board lobby 1920 1080
       padding 32 36
       fill $panel
       stroke 1 $panelStroke
-      radius 16
-      shadow 0 12 40 0 #000000AA
+      radius $radius
+      shadow $lift
       text title
         content {title}
         fontSize 40
@@ -44,11 +44,11 @@ board lobby 1920 1080
           align center
           gap 14
           padding 0 16
-          radius 10
-          fill #FFFFFF0A
+          radius $radius
+          fill $tintRow
           frame swatch
             size 18 18
-            radius 9
+            radius $radiusRound
             colorField color
           end
           text name
@@ -93,7 +93,7 @@ board lobby 1920 1080
             key lobby.readyTag
             visible ready
             fontSize 22
-            color #7CE38B
+            color $survivor
           end
           text notReady
             key lobby.notReady
@@ -124,7 +124,7 @@ board lobby 1920 1080
           gap 12
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           select choice set.flame,set.frost,set.shadow,set.vine
           on hover fill $buttonHover
           text arrowLeft
@@ -155,11 +155,11 @@ board lobby 1920 1080
           align center
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           visible !isHost
           toggle ready
           on hover fill $buttonHover
-          on checked fill #2F8F4A
+          on checked fill $tintSurvivor
           text label
             key lobby.ready
             fontSize 24
@@ -187,7 +187,7 @@ board lobby 1920 1080
           gap 12
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           select perk1 perk.quick_hands,perk.sealing_sill,perk.boil_over,perk.hunters_eye
           on hover fill $buttonHover
           text arrowLeft
@@ -235,7 +235,7 @@ board lobby 1920 1080
           gap 12
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           select perk2 perk.dash,perk.breakfall,perk.leap,perk.shadow_step
           on hover fill $buttonHover
           text arrowLeft
@@ -283,7 +283,7 @@ board lobby 1920 1080
           gap 12
           fill $button
           stroke 1 $panelStroke
-          radius 10
+          radius $radius
           select perk3 perk.lightweight,perk.dead_hard,perk.herb_sense,perk.steady_hands
           on hover fill $buttonHover
           text arrowLeft
@@ -330,7 +330,7 @@ board lobby 1920 1080
         content {slowWarning}
         visible slowWarning
         fontSize 22
-        color #FF8A80
+        color $error
       end
       frame buttons
         size fill hug
@@ -346,12 +346,12 @@ board lobby 1920 1080
           visible isHost
           disabled !canStart
           button lobby.start
-          on hover fill #FFD86A
+          on hover fill $accentHover
           on disabled opacity 0.4
           text label
             key lobby.start
             fontSize 28
-            color #141922
+            color $textOnAccent
           end
         end
         frame invite
@@ -407,8 +407,8 @@ board lobby 1920 1080
       padding 28 28
       fill $panel
       stroke 1 $panelStroke
-      radius 16
-      shadow 0 12 40 0 #000000AA
+      radius $radius
+      shadow $lift
       visible !offline
       text chatTitle
         key chat.title
@@ -444,9 +444,9 @@ board lobby 1920 1080
         layout row
         align center
         padding 0 14
-        fill #00000055
+        fill $scrimSoft
         stroke 1 $panelStroke
-        radius 10
+        radius $radius
         text chatInput
           size fill hug
           textInput chatDraft chat.send

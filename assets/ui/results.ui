@@ -8,7 +8,7 @@ board results 1920 1080
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill #05070CA0
+    fill $scrim
   end
   frame panel
     pos 560 160
@@ -19,8 +19,8 @@ board results 1920 1080
     padding 36 40
     fill $panel
     stroke 1 $panelStroke
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       size fill hug
       key results.title
@@ -39,8 +39,8 @@ board results 1920 1080
         align center
         gap 16
         padding 0 18
-        radius 10
-        fill #FFFFFF0A
+        radius $radius
+        fill $tintRow
         text rank
           size 70 hug
           key results.rank
@@ -49,7 +49,7 @@ board results 1920 1080
         end
         frame swatch
           size 18 18
-          radius 9
+          radius $radiusRound
           colorField color
         end
         text name
@@ -108,11 +108,11 @@ board results 1920 1080
         radius $radius
         visible isHost
         button results.lobby
-        on hover fill #FFD86A
+        on hover fill $accentHover
         text label
           key results.lobby
           fontSize 26
-          color #141922
+          color $textOnAccent
         end
       end
       frame leave

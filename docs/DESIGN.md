@@ -212,7 +212,7 @@ The input carries these buttons as they are (`GameInput.buttons`, `sim/World.h`)
 
 HUD today: top left the goal, remaining survivors, my herbs and cauldron progress; top right the time; bottom left everyone's state; bottom right my three perks (gray while they don't work in my role) and the tagger's ability or my exhaustion; right middle the event feed; bottom center the interaction prompts (key + action, from `sim/Interact.h`) and hold progress; center the timing check and a crosshair dot; the role banner shows in the top third for 2.5 s at match start and after a swap.
 
-Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: dark base with parchment and brass frames, muted colors with accents (tagger = crimson, survivor = teal, escaped = gold).
+Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: `docs/ART_DIRECTION.md` (night-ink base, square thin-glass panels, saturation only for meaning: tagger = crimson, survivor = teal, escaped = gold; colors only as `$tokens` from `assets/ui/theme.ui`).
 
 - **Lobby / loadout**: player color, 4 set cards + 3 perk slots. The last choice is the default.
 - **Top portrait bar**: 8 portraits, the 2 taggers left and survivors right, with state icons (healthy / vulnerable / downed / escaped = statue icon with gold frame). Time left in the middle.

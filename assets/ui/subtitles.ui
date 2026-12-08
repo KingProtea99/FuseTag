@@ -15,12 +15,12 @@ board subtitles 1920 1080
       layout row
       align center
       padding 6 18
-      fill #000000B0
-      radius 8
+      fill $scrim
+      radius $radius
       text text
         content {text}
         fontSize 30
-        color #FFFFFF
+        color $text
         textAlign center
       end
     end

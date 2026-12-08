@@ -9,7 +9,7 @@ board settings 1920 1080
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill #05070CB0
+    fill $scrim
   end
   frame panel
     pos 360 110
@@ -18,10 +18,10 @@ board settings 1920 1080
     layout column
     padding 32 40
     gap 18
-    fill #141922F4
+    fill $ink1
     stroke 1 $panelStroke
-    radius 16
-    shadow 0 12 40 0 #000000AA
+    radius $radius
+    shadow $lift
     text title
       key settings.title
       fontSize 40
@@ -37,7 +37,7 @@ board settings 1920 1080
         layout row
         align center
         padding 0 22
-        radius 10
+        radius $radius
         fill $button
         button settings.tab
         on hover fill $buttonHover
@@ -52,7 +52,7 @@ board settings 1920 1080
           size 40 4
           absolute
           constraints leftright bottom
-          radius 2
+          radius $radiusChip
           fill $accent
           visible active
         end
@@ -73,8 +73,8 @@ board settings 1920 1080
           align center
           padding 0 16
           gap 16
-          radius 8
-          fill #FFFFFF08
+          radius $radius
+          fill $tintRow
           text label
             content {label}
             fontSize 24
@@ -85,40 +85,40 @@ board settings 1920 1080
           end
           frame toggle
             size 64 32
-            radius 16
-            fill #FFFFFF26
+            radius $radius
+            fill $line
             visible isToggle
             toggle on settings.changed
             on checked fill $accent
-            on hover stroke 2 #FFFFFF40
+            on hover stroke 2 $lineStrong
             frame knobOff
               pos 4 4
               size 24 24
-              radius 12
-              fill #FFFFFF
+              radius $radiusRound
+              fill $text
               visible !on
             end
             frame knobOn
               pos 36 4
               size 24 24
-              radius 12
-              fill #141922
+              radius $radiusRound
+              fill $ink1
               visible on
             end
           end
           frame slider
             size 320 24
-            radius 12
-            fill #FFFFFF26
+            radius $radius
+            fill $line
             clip
             visible isSlider
             slider value01 0 1 0.01 settings.changed
-            on hover stroke 2 #FFFFFF40
+            on hover stroke 2 $lineStrong
             frame sliderFill
               size fill fill
               widthRatio value01
-              radius 12
-              fill linear 0 0 1 0 #FF8A20 $accent
+              radius $radius
+              fill $moon
             end
           end
           text sliderValue
@@ -140,7 +140,7 @@ board settings 1920 1080
               layout row
               justify center
               align center
-              radius 8
+              radius $radius
               fill $button
               button settings.prev
               on hover fill $buttonHover
@@ -164,7 +164,7 @@ board settings 1920 1080
               layout row
               justify center
               align center
-              radius 8
+              radius $radius
               fill $button
               button settings.next
               on hover fill $buttonHover
@@ -180,7 +180,7 @@ board settings 1920 1080
             layout row
             justify center
             align center
-            radius 8
+            radius $radius
             fill $button
             visible isKey
             button settings.rebind
@@ -204,7 +204,7 @@ board settings 1920 1080
         layout row
         justify center
         align center
-        radius 10
+        radius $radius
         fill $button
         button settings.reset
         on hover fill $buttonHover
@@ -219,14 +219,14 @@ board settings 1920 1080
         layout row
         justify center
         align center
-        radius 10
+        radius $radius
         fill $accent
         button settings.close
-        on hover fill #FFD86A
+        on hover fill $accentHover
         text label
           key settings.close
           fontSize 22
-          color #141922
+          color $textOnAccent
         end
       end
     end
@@ -240,10 +240,10 @@ board settings 1920 1080
     justify center
     gap 24
     padding 32
-    fill #1C2230FA
+    fill $ink2
     stroke 2 $accent
-    radius 16
-    shadow 0 12 40 0 #000000CC
+    radius $radius
+    shadow $liftStrong
     visible confirm
     text confirmText
       size 620 hug
@@ -261,13 +261,13 @@ board settings 1920 1080
         layout row
         justify center
         align center
-        radius 10
+        radius $radius
         fill $accent
         button settings.keep
         text label
           key settings.keep
           fontSize 22
-          color #141922
+          color $textOnAccent
         end
       end
       frame revert
@@ -275,7 +275,7 @@ board settings 1920 1080
         layout row
         justify center
         align center
-        radius 10
+        radius $radius
         fill $button
         button settings.revert
         on hover fill $buttonHover

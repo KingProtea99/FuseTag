@@ -26,3 +26,9 @@ include(${MEALKIT_ROOT}/cmake/MealKit.cmake)
 #   app/  main.cpp (shipping exe, one MEALKIT_GAME_MAIN line), GameModule.cpp (editor entry point), GameSession (runs one match)
 mealkit_add_game(FuseTag
     STEAM_APP_ID 480) # 480 = Valve test app (Spacewar). Replace with the app ID you got from Steam.
+
+# UI colors only as theme tokens (docs/ART_DIRECTION.md 2): fails the build on a raw #hex outside assets/ui/theme.ui
+add_custom_target(UiTokens ALL
+    COMMAND ${CMAKE_COMMAND} -DUI_DIR=${CMAKE_CURRENT_SOURCE_DIR}/assets/ui -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_ui_tokens.cmake
+    COMMENT "Checking UI colors use theme tokens"
+    VERBATIM)

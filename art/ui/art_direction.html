@@ -1,0 +1,562 @@
+<title>FuseTag 아트 디렉션</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Cinzel:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 문서 한 열(최대 1120px) — 기둥 → 기준 장면(16:9 목업) → 토큰 → 컴포넌트 → 엔진 메모.
+   단일 다크 룩(게임 화면 자체가 밤이라 의도적으로 고정). 아래 토큰이 곧 게임 theme.ui 제안값. */
+:root {
+  color-scheme: dark;
+  /* 바탕: 푸른 기가 도는 밤 잉크 */
+  --ink0: #0A0D13; --ink1: #121722; --ink2: #1C2331;
+  --scrim: rgba(10,13,19,.70);
+  --line: rgba(230,235,245,.22); --lineStrong: rgba(230,235,245,.44);
+  /* 글자 */
+  --text: #E6EBF5; --textDim: #9BA4B4; --textMute: #5F6878;
+  /* 마법(포커스·선택) — 달빛 */
+  --moon: #9FB8FF; --candle: #FFB45A;
+  /* 역할·상태 (의미색) */
+  --tagger: #C8102E; --taggerText: #FF5A68;
+  --survivor: #2EC4B6; --escaped: #E9C46A; --vulnerable: #F2A541;
+  /* 세트 */
+  --setFlame: #F3722C; --setFrost: #8ECAE6; --setShadow: #A06CF0; --setVine: #7FB35E;
+  /* 타입 */
+  --fDisplay: "Song Myung", "Nanum Myeongjo", serif;
+  --fLatin: "Cinzel", "Song Myung", serif;
+  --fBody: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  --fMono: "IBM Plex Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--ink0); color: var(--text); font-family: var(--fBody); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 56px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 72px; }
+h1, h2, h3 { font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-family: var(--fDisplay); font-size: clamp(34px, 6vw, 56px); line-height: 1.15; }
+h2 { font-family: var(--fDisplay); font-size: 30px; line-height: 1.25; }
+h3 { font-family: var(--fBody); font-size: 16px; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--fLatin); font-size: 12px; letter-spacing: .18em; color: var(--moon); text-transform: uppercase; }
+.muted { color: var(--textDim); }
+code, .mono { font-family: var(--fMono); font-size: .88em; }
+section { display: flex; flex-direction: column; gap: 24px; }
+.sec-head { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+
+/* 헤더 */
+header { display: flex; flex-direction: column; gap: 16px; }
+.concept { font-family: var(--fDisplay); font-size: 22px; color: var(--textDim); }
+.concept b { color: var(--text); font-weight: 400; }
+.meta { font-size: 13px; color: var(--textMute); }
+
+/* 기둥 */
+.pillars { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.pillar { background: var(--ink0); padding: 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pillar .rank { font-family: var(--fLatin); font-size: 13px; color: var(--textMute); letter-spacing: .12em; }
+.pillar h3 { font-family: var(--fDisplay); font-weight: 400; font-size: 24px; }
+.pillar .q { color: var(--textDim); font-size: 14px; }
+.pillar ul { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.pillar .no { color: var(--textMute); }
+.pillar .no li::marker { content: "✕  "; color: var(--taggerText); }
+.tiebreak { font-size: 14px; color: var(--textDim); }
+.tiebreak b { color: var(--text); font-weight: 500; }
+
+/* ── 기준 장면 ───────────────────────── */
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border: 1px solid var(--line); background: #070A10; }
+.stage { --u: calc(100cqw / 1920); position: absolute; inset: 0; font-family: var(--fBody); color: var(--text); }
+.px { position: absolute; }
+/* 장면 배경 */
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(circle at 74% 18%, rgba(159,184,255,.30) 0, rgba(159,184,255,.08) 9%, transparent 26%),
+  linear-gradient(180deg, #0E1730 0%, #121B33 42%, #0B0F18 62%, #07090D 100%); }
+.moonDisc { left: calc(var(--u)*1390); top: calc(var(--u)*150); width: calc(var(--u)*78); height: calc(var(--u)*78); border-radius: 50%; background: #DCE5FF; box-shadow: 0 0 calc(var(--u)*60) rgba(159,184,255,.55); }
+.scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, transparent 52%, rgba(200,16,46,.20) 78%, rgba(200,16,46,.42) 100%); }
+/* HUD 공통 */
+.hud-label { font-size: calc(var(--u)*16); color: var(--textDim); letter-spacing: .04em; }
+.hud-body { font-size: calc(var(--u)*20); }
+.scrimbox { background: var(--scrim); }
+/* 좌상단: 목표 */
+.obj { left: calc(var(--u)*32); top: calc(var(--u)*32); width: calc(var(--u)*420); padding: calc(var(--u)*16); display: flex; flex-direction: column; gap: calc(var(--u)*12); }
+.herbs { display: flex; gap: calc(var(--u)*8); }
+.herb { flex: 1; height: calc(var(--u)*44); border: calc(var(--u)*1) solid var(--line); display: flex; align-items: center; gap: calc(var(--u)*8); padding: 0 calc(var(--u)*10); font-size: calc(var(--u)*16); }
+.herb i { width: calc(var(--u)*14); height: calc(var(--u)*14); transform: rotate(45deg); flex: none; }
+.herb.off { color: var(--textMute); border-style: dashed; }
+.bar { height: calc(var(--u)*4); background: rgba(230,235,245,.14); position: relative; }
+.bar > b { position: absolute; inset: 0 auto 0 0; background: var(--survivor); }
+.row { display: flex; justify-content: space-between; align-items: baseline; }
+.num { font-variant-numeric: tabular-nums; }
+/* 우상단: 시간 */
+.clock { right: calc(var(--u)*32); top: calc(var(--u)*28); text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u)*2); }
+.clock .t { font-size: calc(var(--u)*48); font-variant-numeric: tabular-nums; color: var(--taggerText); line-height: 1; font-weight: 500; }
+.clock .tag { font-size: calc(var(--u)*14); letter-spacing: .12em; color: var(--taggerText); border: calc(var(--u)*1) solid var(--taggerText); padding: 0 calc(var(--u)*6); }
+/* 좌하단: 상태 목록 */
+.roster { left: calc(var(--u)*32); bottom: calc(var(--u)*32); width: calc(var(--u)*340); padding: calc(var(--u)*10) 0; display: flex; flex-direction: column; }
+.pr { display: flex; align-items: center; gap: calc(var(--u)*10); height: calc(var(--u)*40); padding: 0 calc(var(--u)*14); font-size: calc(var(--u)*18); }
+.pr.me { background: rgba(159,184,255,.10); }
+.pr .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr .set { width: calc(var(--u)*3); height: calc(var(--u)*22); flex: none; }
+.pr svg { width: calc(var(--u)*22); height: calc(var(--u)*22); flex: none; }
+.pr .st { font-size: calc(var(--u)*15); }
+.pr.down .who { color: var(--textDim); }
+.divider { margin: calc(var(--u)*6) calc(var(--u)*14); height: calc(var(--u)*1); background: var(--line); }
+.secthead { padding: calc(var(--u)*2) calc(var(--u)*14) calc(var(--u)*4); font-size: calc(var(--u)*13); color: var(--textMute); letter-spacing: .14em; }
+/* 하단 중앙: 프롬프트 */
+.prompt { left: 50%; transform: translateX(-50%); bottom: calc(var(--u)*150); width: calc(var(--u)*360); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*10); }
+.prompt .line { display: flex; align-items: center; gap: calc(var(--u)*10); font-size: calc(var(--u)*22); text-shadow: 0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.8); }
+.key { font-family: var(--fMono); font-size: calc(var(--u)*14); min-width: calc(var(--u)*34); height: calc(var(--u)*28); padding: 0 calc(var(--u)*6); border: calc(var(--u)*1.5) solid var(--text); display: inline-flex; align-items: center; justify-content: center; background: var(--scrim); color: var(--text); }
+.prompt .bar { width: 100%; }
+.prompt .bar > b { width: 62%; background: var(--text); }
+.crosshair { left: 50%; top: 50%; width: calc(var(--u)*4); height: calc(var(--u)*4); margin: calc(var(--u)*-2) 0 0 calc(var(--u)*-2); background: var(--text); border-radius: 50%; opacity: .8; }
+/* 우측: 이벤트 피드 */
+.feed { right: calc(var(--u)*32); top: calc(var(--u)*430); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u)*6); font-size: calc(var(--u)*18); text-shadow: 0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9); }
+.feed span { display: flex; gap: calc(var(--u)*8); }
+.feed .old { opacity: .55; }
+/* 우하단: 퍽 */
+.perks { right: calc(var(--u)*40); bottom: calc(var(--u)*40); display: flex; align-items: flex-end; gap: calc(var(--u)*26); }
+.perk { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*16); }
+.dia { width: calc(var(--u)*54); height: calc(var(--u)*54); transform: rotate(45deg); border: calc(var(--u)*1.5) solid var(--lineStrong); background: var(--scrim); position: relative; overflow: hidden; }
+.dia > b { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(159,184,255,.28); }
+.dia.ready { border-color: var(--text); }
+.dia.off { opacity: .35; }
+.perk .nm { font-size: calc(var(--u)*14); color: var(--textDim); white-space: nowrap; }
+.perk .nm.on { color: var(--text); }
+.perk .cd { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-45deg); font-size: calc(var(--u)*16); font-variant-numeric: tabular-nums; }
+/* 교체 순간 프레임 */
+.swapveil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 34%, rgba(200,16,46,.28), transparent 60%); }
+.banner { left: 0; right: 0; top: calc(var(--u)*250); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*10); }
+.banner .big { font-family: var(--fDisplay); font-size: calc(var(--u)*96); line-height: 1; color: var(--text); text-shadow: 0 0 calc(var(--u)*30) rgba(200,16,46,.7); }
+.banner .sub { font-size: calc(var(--u)*24); color: var(--textDim); display: flex; align-items: center; gap: calc(var(--u)*14); }
+.banner .rule { width: calc(var(--u)*520); height: calc(var(--u)*1); background: linear-gradient(90deg, transparent, var(--taggerText), transparent); }
+
+.frames { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+.cap { font-size: 13px; color: var(--textMute); }
+.legend { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px 28px; }
+.legend div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.legend b { font-weight: 500; }
+.legend p { font-size: 14px; color: var(--textDim); }
+.pill { font-size: 11px; letter-spacing: .06em; padding: 1px 6px; border: 1px solid var(--line); color: var(--textDim); margin-left: 6px; vertical-align: 2px; }
+
+/* 토큰 */
+.tok-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.sw { display: flex; flex-direction: column; border: 1px solid var(--line); min-width: 0; }
+.sw .chip { height: 56px; border-bottom: 1px solid var(--line); }
+.sw .lab { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.sw .lab b { font-family: var(--fMono); font-weight: 500; font-size: 13px; }
+.sw .lab span { font-size: 13px; color: var(--textDim); }
+.sw .lab code { color: var(--textMute); font-size: 12px; }
+.group-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.group-title p { font-size: 14px; color: var(--textDim); }
+.rule-note { font-size: 14px; color: var(--textDim); border-left: 2px solid var(--moon); padding-left: 14px; }
+
+.typescale { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ts { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ts .k { font-family: var(--fMono); font-size: 12px; color: var(--textDim); }
+.ts .s { min-width: 0; overflow-wrap: anywhere; }
+
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--textDim); font-size: 13px; }
+td code { color: var(--text); }
+.spbar { display: inline-block; height: 10px; background: var(--moon); vertical-align: middle; }
+
+/* 컴포넌트 */
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.comp { border: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+.comp .demo { height: 150px; background: linear-gradient(180deg, #121B33, #0B0F18); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; container-type: inline-size; }
+.comp .demo .stage { position: static; --u: 0.62px; display: flex; align-items: center; justify-content: center; }
+.comp .txt { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.comp .txt p { font-size: 13px; color: var(--textDim); }
+
+pre { background: var(--ink1); border: 1px solid var(--line); padding: 16px; overflow-x: auto; font-family: var(--fMono); font-size: 13px; line-height: 1.6; margin: 0; color: var(--textDim); }
+pre .c { color: var(--textMute); }
+pre .v { color: var(--text); }
+.steps { display: flex; flex-direction: column; gap: 10px; padding-left: 20px; margin: 0; }
+.steps li { max-width: 72ch; }
+.two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 28px; }
+
+@media (max-width: 820px) {
+  .pillars, .legend, .two { grid-template-columns: minmax(0,1fr); }
+  .ts { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 역할 모양: 생존자 = 원, 술래 = 아래로 뾰족한 송곳니 -->
+    <symbol id="i-survivor" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="#2EC4B6"/></symbol>
+    <symbol id="i-vulnerable" viewBox="0 0 22 22"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#F2A541" stroke-width="2"/><path d="M11 4.5 A6.5 6.5 0 0 1 11 17.5 Z" fill="#F2A541"/></symbol>
+    <symbol id="i-downed" viewBox="0 0 22 22"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#FF5A68" stroke-width="2"/><path d="M4 18 L18 4" stroke="#FF5A68" stroke-width="2"/></symbol>
+    <symbol id="i-escaped" viewBox="0 0 22 22"><rect x="6" y="15" width="10" height="3" fill="#E9C46A"/><rect x="8" y="9" width="6" height="6" fill="#E9C46A"/><circle cx="11" cy="6.5" r="2.5" fill="#E9C46A"/></symbol>
+    <symbol id="i-tagger" viewBox="0 0 22 22"><path d="M4 5 L18 5 L11 19 Z" fill="#FF5A68"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">FuseTag · Art Direction v0</span>
+  <h1>달빛 학교의 술래잡기</h1>
+  <p class="concept"><b>밤의 잉크 위에 의미 있는 색만 빛난다.</b> 세계는 어둡고 차갑고, 역할과 위험만 채도를 가진다.</p>
+  <p class="meta">초안 2026-12-08 · 이 페이지의 색·글자 토큰이 곧 <code>assets/ui/theme.ui</code> 제안값입니다. 승인되면 <code>docs/ART_DIRECTION.md</code>로 옮기고 theme.ui에 연결합니다.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Pillars</span>
+    <h2>디자인 기둥</h2>
+    <p class="muted">색 하나, 여백 하나를 정할 때 이 세 질문으로 판단합니다. 순서가 곧 우선순위입니다.</p>
+  </div>
+  <div class="pillars">
+    <div class="pillar">
+      <span class="rank">I</span>
+      <h3>한눈에 읽힌다</h3>
+      <p class="q">0.5초 안에, 15m 밖에서, 누가 술래고 누가 쓰러졌는지 알 수 있는가?</p>
+      <ul>
+        <li>역할은 <b>색 + 모양</b> 두 가지로 표시 (생존자 ●, 술래 ▼). 색약도 구분됨</li>
+        <li>채도는 의미에만: 술래·생존자·탈출·취약·세트</li>
+        <li>HUD 최소 글자 14px(1080p), 본문 18–20px</li>
+      </ul>
+      <ul class="no">
+        <li>장식용 강조색</li>
+        <li>글자만으로 구분되는 상태</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <span class="rank">II</span>
+      <h3>달빛 속 추격</h3>
+      <p class="q">이 화면이 쫓기는 밤처럼 느껴지는가?</p>
+      <ul>
+        <li>바탕은 푸른 잉크, 빛은 달빛(파랑)과 촛불(주황) 두 가지</li>
+        <li>위험은 가장자리에서 진홍으로 다가온다 (공포 반경 비네트)</li>
+        <li>UI는 장면 위에 얹힌 얇은 유리. 패널은 최소, 모서리는 직각</li>
+      </ul>
+      <ul class="no">
+        <li>양피지·황동 프레임, 둥근 앱 카드</li>
+        <li>사실적 공포·고어</li>
+      </ul>
+    </div>
+    <div class="pillar">
+      <span class="rank">III</span>
+      <h3>뒤집힌다</h3>
+      <p class="q">역할 교체가 이 게임에서 가장 큰 순간으로 보이는가?</p>
+      <ul>
+        <li>가장 큰 글자·가장 강한 연출은 <b>역할 교체</b>에만 사용</li>
+        <li>기절 = 곧 술래가 될 사람 → 술래 색으로 표시</li>
+        <li>조형물 변신 같은 장난기는 문구와 소리로</li>
+      </ul>
+      <ul class="no">
+        <li>탈출·채집에 교체급 연출</li>
+        <li>매 이벤트마다 화면 흔들기</li>
+      </ul>
+    </div>
+  </div>
+  <p class="tiebreak"><b>충돌하면:</b> I이 II를 이깁니다. 분위기 때문에 상태가 안 읽히면 분위기를 줄입니다. III은 연출의 크기만 정합니다.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">North star frame</span>
+    <h2>기준 장면</h2>
+    <p class="muted">생존자 시점, 막판 3분, 술래가 근처에 있고 내가 화염이끼를 채집하는 중입니다. 모든 HUD 작업은 "이 장면에 가까워지는가"로 판단합니다. 플레이어 이름은 예시입니다.</p>
+  </div>
+
+  <div class="frames">
+    <div class="frame" role="img" aria-label="생존자 시점 매치 HUD 목업">
+      <div class="stage">
+        <div class="sky"></div>
+        <div class="px moonDisc"></div>
+        <svg class="scene-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+          <!-- 먼 학교 실루엣 -->
+          <path d="M0 620 L180 620 L180 520 L215 470 L250 520 L250 600 L420 600 L420 540 L520 540 L520 430 L548 360 L576 430 L576 560 L760 560 L760 610 L980 610 L980 500 L1040 500 L1040 410 L1072 340 L1104 410 L1104 520 L1250 520 L1250 585 L1520 585 L1520 470 L1556 420 L1592 470 L1592 600 L1920 600 L1920 1080 L0 1080 Z" fill="#0B1020"/>
+          <!-- 창문 촛불 -->
+          <g fill="#FFB45A" opacity=".8">
+            <rect x="536" y="450" width="12" height="18"/><rect x="1060" y="430" width="12" height="18"/><rect x="1082" y="470" width="10" height="16"/>
+            <rect x="200" y="540" width="10" height="16"/><rect x="1546" y="500" width="10" height="16"/>
+          </g>
+          <!-- 가까운 마당 -->
+          <path d="M0 760 L1920 720 L1920 1080 L0 1080 Z" fill="#090C14"/>
+          <!-- 누군가 젓는 가마솥: 청록 빛기둥 (위치 노출) -->
+          <defs>
+            <linearGradient id="pillar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2EC4B6" stop-opacity="0"/>
+              <stop offset="1" stop-color="#2EC4B6" stop-opacity=".55"/>
+            </linearGradient>
+            <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#F3722C" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#F3722C" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect x="1272" y="330" width="26" height="420" fill="url(#pillar)"/>
+          <ellipse cx="1285" cy="752" rx="34" ry="10" fill="#2EC4B6" opacity=".5"/>
+          <!-- 화염이끼 수급처 (발광) -->
+          <ellipse cx="960" cy="900" rx="150" ry="70" fill="url(#glow)"/>
+          <path d="M900 905 q20 -50 40 -6 q14 -60 34 -4 q18 -46 34 6 z" fill="#F3722C" opacity=".85"/>
+          <!-- 내 캐릭터 (어깨 너머) -->
+          <path d="M720 1080 L742 900 Q752 850 800 836 L812 800 Q815 760 850 752 Q886 760 888 800 L900 836 Q948 850 958 900 L980 1080 Z" fill="#05070B"/>
+          <rect x="770" y="934" width="160" height="10" fill="#2EC4B6" opacity=".9"/>
+          <!-- 멀리 술래 실루엣 + 진홍 눈 -->
+          <path d="M1590 760 L1600 650 Q1606 610 1630 600 L1634 572 Q1640 548 1656 548 Q1672 548 1676 572 L1680 600 Q1704 610 1710 650 L1722 760 Z" fill="#05070B"/>
+          <circle cx="1650" cy="568" r="3" fill="#FF5A68"/><circle cx="1662" cy="568" r="3" fill="#FF5A68"/>
+        </svg>
+        <div class="vignette"></div>
+
+        <!-- 좌상단: 목표 -->
+        <div class="px obj scrimbox">
+          <div class="row"><span class="hud-label">약초</span><span class="hud-label num">2 / 3</span></div>
+          <div class="herbs">
+            <div class="herb"><i style="background:#CFE0FF"></i>월광초</div>
+            <div class="herb"><i style="background:#7FB35E"></i>만드라고라</div>
+            <div class="herb off"><i style="background:transparent;border:1px dashed #5F6878"></i>화염이끼</div>
+          </div>
+          <div class="row"><span class="hud-label">가마솥 진행</span><span class="hud-body num">42%</span></div>
+          <div class="bar"><b style="width:42%"></b></div>
+          <div class="hud-label">남은 생존자 <span class="num" style="color:var(--text)">4</span> · 가마솥 3</div>
+        </div>
+
+        <!-- 우상단: 시간 -->
+        <div class="px clock">
+          <span class="t">02:47</span>
+          <span class="tag">막판</span>
+        </div>
+
+        <!-- 이벤트 피드 -->
+        <div class="px feed">
+          <span><span style="color:var(--escaped)">최유나</span> 탈출</span>
+          <span class="old">+ 치료 이도윤</span>
+          <span class="old">+ 채집 만드라고라</span>
+        </div>
+
+        <!-- 크로스헤어 / 프롬프트 -->
+        <div class="px crosshair"></div>
+        <div class="px prompt">
+          <div class="line"><span class="key">LMB</span>화염이끼 채집</div>
+          <div class="bar"><b></b></div>
+        </div>
+
+        <!-- 좌하단: 상태 목록 -->
+        <div class="px roster scrimbox">
+          <div class="secthead">생존자</div>
+          <div class="pr me"><i class="set" style="background:var(--setFlame)"></i><svg><use href="#i-survivor"/></svg><span class="who">나 · 견습 연금술사</span></div>
+          <div class="pr"><i class="set" style="background:var(--setFrost)"></i><svg><use href="#i-vulnerable"/></svg><span class="who">이도윤</span><span class="st" style="color:var(--vulnerable)">취약</span></div>
+          <div class="pr down"><i class="set" style="background:var(--setVine)"></i><svg><use href="#i-downed"/></svg><span class="who">박서준</span><span class="st num" style="color:var(--taggerText)">기절 12</span></div>
+          <div class="pr"><i class="set" style="background:var(--setShadow)"></i><svg><use href="#i-survivor"/></svg><span class="who">김하린</span></div>
+          <div class="pr"><i class="set" style="background:var(--setFrost)"></i><svg><use href="#i-escaped"/></svg><span class="who" style="color:var(--escaped)">최유나</span><span class="st" style="color:var(--escaped)">탈출</span></div>
+          <div class="divider"></div>
+          <div class="secthead">술래</div>
+          <div class="pr"><i class="set" style="background:var(--setShadow)"></i><svg><use href="#i-tagger"/></svg><span class="who">정민호</span></div>
+          <div class="pr"><i class="set" style="background:var(--setVine)"></i><svg><use href="#i-tagger"/></svg><span class="who">오세린</span></div>
+        </div>
+
+        <!-- 우하단: 퍽 -->
+        <div class="px perks">
+          <div class="perk"><div class="dia off"></div><span class="nm">사냥꾼의 눈</span></div>
+          <div class="perk"><div class="dia"><b style="height:30%"></b><span class="cd">28</span></div><span class="nm">질주 · 탈진</span></div>
+          <div class="perk"><div class="dia ready"></div><span class="nm on">침착함</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">1920×1080 기준 · 화면 여백 32px · 패널은 70% 잉크 직각 사각형뿐. 목업은 모양과 비율을 보여 주며, 실제 아이콘은 아틀라스 이미지로 그립니다.</p>
+
+    <div class="frame" role="img" aria-label="역할 교체 순간 목업">
+      <div class="stage">
+        <div class="sky"></div>
+        <div class="px moonDisc"></div>
+        <svg class="scene-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 620 L180 620 L180 520 L215 470 L250 520 L250 600 L420 600 L420 540 L520 540 L520 430 L548 360 L576 430 L576 560 L760 560 L760 610 L980 610 L980 500 L1040 500 L1040 410 L1072 340 L1104 410 L1104 520 L1250 520 L1250 585 L1520 585 L1520 470 L1556 420 L1592 470 L1592 600 L1920 600 L1920 1080 L0 1080 Z" fill="#0B1020"/>
+          <path d="M0 760 L1920 720 L1920 1080 L0 1080 Z" fill="#090C14"/>
+          <path d="M700 1080 L724 860 Q736 800 792 784 L806 740 Q810 690 852 680 Q894 690 898 740 L912 784 Q968 800 980 860 L1004 1080 Z" fill="#05070B"/>
+          <circle cx="842" cy="712" r="4" fill="#FF5A68"/><circle cx="862" cy="712" r="4" fill="#FF5A68"/>
+        </svg>
+        <div class="swapveil"></div>
+        <div class="px banner">
+          <span class="big">역할 교체</span>
+          <span class="rule"></span>
+          <span class="sub"><svg width="22" height="22" style="width:calc(var(--u)*24);height:calc(var(--u)*24)"><use href="#i-tagger"/></svg>당신은 이제 <b style="color:var(--taggerText);font-weight:500">화염 마녀</b> · 3초 후 움직일 수 있음</span>
+        </div>
+        <div class="px roster scrimbox" style="opacity:.9">
+          <div class="secthead">술래</div>
+          <div class="pr me"><i class="set" style="background:var(--setFlame)"></i><svg><use href="#i-tagger"/></svg><span class="who">나 · 화염 마녀</span></div>
+          <div class="pr"><i class="set" style="background:var(--setVine)"></i><svg><use href="#i-tagger"/></svg><span class="who">오세린</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">역할 교체 순간: 이 게임에서 유일하게 디스플레이 글자를 96px로 쓰고 화면 전체에 색을 까는 장면. 내 줄이 생존자 칸에서 술래 칸으로 500ms 동안 미끄러집니다.</p>
+  </div>
+
+  <div class="legend">
+    <div><b>좌상단 · 목표<span class="pill">I</span></b><p>남은 약초를 점선 빈 칸으로 보여 준다. 무엇을 찾아야 하는지 이름까지 보인다.</p></div>
+    <div><b>우상단 · 시간<span class="pill">II</span></b><p>평소엔 흰색, 막판엔 술래 색. 위험이 시간에도 묻어난다.</p></div>
+    <div><b>좌하단 · 상태 목록<span class="pill">I</span><span class="pill">III</span></b><p>세트 색 세로선 + 역할 모양 + 상태 글자. 기절은 술래 색 (곧 교체될 사람).</p></div>
+    <div><b>하단 중앙 · 프롬프트<span class="pill">I</span></b><p>키캡 + 행동 이름 + 흰 진행 바. 패널 없이 그림자만.</p></div>
+    <div><b>우하단 · 퍽<span class="pill">I</span></b><p>지금 역할에서 안 쓰는 퍽은 35% 투명도. 탈진은 마름모 안을 채우는 게이지.</p></div>
+    <div><b>장면 · 빛<span class="pill">II</span></b><p>달빛과 촛불 두 가지 빛만. 청록 빛기둥 = 누군가 가마솥을 젓는 중. 가장자리 진홍 = 공포 반경.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Tokens</span>
+    <h2>색</h2>
+    <p class="muted">이름은 의미로 짓습니다(<code>tagger</code>, <code>downed</code>). <code>.ui</code> 파일에는 hex를 직접 쓰지 않고 <code>$이름</code>만 씁니다.</p>
+  </div>
+
+  <div class="group-title"><h3>바탕 · 글자</h3><p>푸른 기가 도는 밤 잉크. 순수한 회색은 쓰지 않습니다.</p></div>
+  <div class="tok-grid">
+    <div class="sw"><div class="chip" style="background:#0A0D13"></div><div class="lab"><b>ink0</b><span>메뉴·로비 바탕</span><code>#0A0D13</code></div></div>
+    <div class="sw"><div class="chip" style="background:#121722"></div><div class="lab"><b>ink1</b><span>패널, 툴팁</span><code>#121722</code></div></div>
+    <div class="sw"><div class="chip" style="background:#1C2331"></div><div class="lab"><b>ink2</b><span>버튼 호버, 선택된 행</span><code>#1C2331</code></div></div>
+    <div class="sw"><div class="chip" style="background:linear-gradient(90deg,#1E2A48,#4a5f8a);position:relative"><div style="position:absolute;inset:12px;background:rgba(10,13,19,.70)"></div></div><div class="lab"><b>scrim</b><span>HUD 패널 (장면 위)</span><code>#0A0D13B3</code></div></div>
+    <div class="sw"><div class="chip" style="background:#121722;box-shadow:inset 0 -1px 0 rgba(230,235,245,.22), inset 0 1px 0 rgba(230,235,245,.22)"></div><div class="lab"><b>line · lineStrong</b><span>구분선 1px / 활성 테두리</span><code>#E6EBF538 · #E6EBF570</code></div></div>
+    <div class="sw"><div class="chip" style="background:#121722;display:flex;align-items:center;gap:10px;padding:0 12px"><span style="color:#E6EBF5">본문</span><span style="color:#9BA4B4">보조</span><span style="color:#5F6878">비활성</span></div><div class="lab"><b>text · textDim · textMute</b><span>본문 / 라벨 / 꺼진 것</span><code>#E6EBF5 · #9BA4B4 · #5F6878</code></div></div>
+  </div>
+
+  <div class="group-title"><h3>빛</h3><p>마법과 선택은 달빛, 촛불은 월드 조명 전용.</p></div>
+  <div class="tok-grid">
+    <div class="sw"><div class="chip" style="background:#9FB8FF"></div><div class="lab"><b>moon</b><span>포커스, 선택, 내 줄 강조, 링크</span><code>#9FB8FF</code></div></div>
+    <div class="sw"><div class="chip" style="background:#FFB45A"></div><div class="lab"><b>candle</b><span>월드 포인트 라이트만 (UI 금지)</span><code>#FFB45A</code></div></div>
+  </div>
+
+  <div class="group-title"><h3>역할 · 상태</h3><p>게임에서 채도를 가질 수 있는 색은 여기부터입니다.</p></div>
+  <div class="tok-grid">
+    <div class="sw"><div class="chip" style="background:#C8102E"></div><div class="lab"><b>tagger</b><span>술래 면적(배너 배경, 눈빛, 비네트)</span><code>#C8102E</code></div></div>
+    <div class="sw"><div class="chip" style="background:#FF5A68"></div><div class="lab"><b>taggerText · downed</b><span>어두운 바탕 위 술래 글자·아이콘. 기절도 같은 색</span><code>#FF5A68</code></div></div>
+    <div class="sw"><div class="chip" style="background:#2EC4B6"></div><div class="lab"><b>survivor · healthy</b><span>생존자, 건강, 가마솥 진행</span><code>#2EC4B6</code></div></div>
+    <div class="sw"><div class="chip" style="background:#F2A541"></div><div class="lab"><b>vulnerable</b><span>취약 (한 번 더 맞으면 기절)</span><code>#F2A541</code></div></div>
+    <div class="sw"><div class="chip" style="background:#E9C46A"></div><div class="lab"><b>escaped</b><span>탈출·조형물. 금색은 탈출 전용</span><code>#E9C46A</code></div></div>
+  </div>
+
+  <div class="group-title"><h3>세트</h3><p>몸 색과 목록의 세로선. 그림자·덩굴은 UI에서 읽히도록 밝혔습니다(월드 모델은 원래 값).</p></div>
+  <div class="tok-grid">
+    <div class="sw"><div class="chip" style="background:#F3722C"></div><div class="lab"><b>setFlame</b><span>불꽃</span><code>#F3722C</code></div></div>
+    <div class="sw"><div class="chip" style="background:#8ECAE6"></div><div class="lab"><b>setFrost</b><span>서리</span><code>#8ECAE6</code></div></div>
+    <div class="sw"><div class="chip" style="background:#A06CF0"></div><div class="lab"><b>setShadow</b><span>그림자 (월드 #7B2CBF)</span><code>#A06CF0</code></div></div>
+    <div class="sw"><div class="chip" style="background:#7FB35E"></div><div class="lab"><b>setVine</b><span>덩굴 (월드 #6A994E)</span><code>#7FB35E</code></div></div>
+  </div>
+  <p class="rule-note">한 화면에서 의미색은 면적 10% 이하. 넓은 면적은 <code>tagger</code>의 배너 배경과 비네트뿐입니다. 플레이어 색(로비 8색)은 가슴 띠와 이름표에만 쓰고 UI 토큰에 넣지 않습니다.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Tokens</span>
+    <h2>글자</h2>
+    <p class="muted">글꼴 세 개, 크기 일곱 개. 1080p 기준 px이며 UI 배율 설정이 곱해집니다.</p>
+  </div>
+  <div class="two">
+    <div class="tbl-wrap"><table>
+      <tr><th>역할</th><th>글꼴</th><th>쓰는 곳</th></tr>
+      <tr><td>디스플레이</td><td>송명 (Song Myung)</td><td>배너, 화면 제목, 결과. <b>문자열 수가 정해진 곳만</b> (STR001: 글리프 서브셋)</td></tr>
+      <tr><td>라틴 장식</td><td>Cinzel</td><td>로고, 영문 eyebrow</td></tr>
+      <tr><td>본문·수치</td><td>Pretendard (Medium + Bold 추가)</td><td>나머지 전부. 숫자는 tabular</td></tr>
+    </table></div>
+    <p class="muted" style="font-size:14px">이 페이지는 Pretendard를 불러올 수 없어서 Noto Sans KR로 대신 보여 줍니다. 게임에는 Pretendard Bold 한 벌이 추가로 필요합니다(지금은 Medium뿐이라 위계를 크기로만 만들고 있음).</p>
+  </div>
+  <div class="typescale">
+    <div class="ts"><span class="k">fontDisplay · 96</span><span class="s" style="font-family:var(--fDisplay);font-size:clamp(40px,7vw,96px);line-height:1.05">역할 교체</span></div>
+    <div class="ts"><span class="k">fontBanner · 40</span><span class="s" style="font-family:var(--fDisplay);font-size:40px;line-height:1.2">막판 · 3분</span></div>
+    <div class="ts"><span class="k">fontTitle · 28</span><span class="s" style="font-size:28px;font-weight:700">세트 선택</span></div>
+    <div class="ts"><span class="k">fontBody · 20</span><span class="s" style="font-size:20px">화염이끼 채집</span></div>
+    <div class="ts"><span class="k">fontList · 18</span><span class="s" style="font-size:18px">이도윤 · 취약</span></div>
+    <div class="ts"><span class="k">fontLabel · 16</span><span class="s" style="font-size:16px;color:var(--textDim);letter-spacing:.04em">가마솥 진행</span></div>
+    <div class="ts"><span class="k">fontMicro · 14</span><span class="s" style="font-size:14px;color:var(--textDim)">질주 · 탈진 (최소 크기)</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Tokens</span>
+    <h2>간격 · 모양 · 움직임</h2>
+  </div>
+  <div class="two">
+    <div class="tbl-wrap"><table>
+      <tr><th>토큰</th><th>값</th><th></th></tr>
+      <tr><td><code>space1–7</code></td><td class="mono">4 8 12 16 24 32 48</td><td><span class="spbar" style="width:4px"></span> <span class="spbar" style="width:8px"></span> <span class="spbar" style="width:12px"></span> <span class="spbar" style="width:16px"></span> <span class="spbar" style="width:24px"></span> <span class="spbar" style="width:32px"></span></td></tr>
+      <tr><td><code>safe</code></td><td class="mono">32</td><td class="muted">화면 가장자리 여백 (지금 24)</td></tr>
+      <tr><td><code>radius</code></td><td class="mono">0</td><td class="muted">패널·버튼. 지금 12 → 0</td></tr>
+      <tr><td><code>radiusChip</code></td><td class="mono">2</td><td class="muted">칩, 키캡</td></tr>
+      <tr><td><code>stroke · strokeBold</code></td><td class="mono">1 · 1.5</td><td class="muted">구분선 / 키캡·활성 퍽</td></tr>
+      <tr><td><code>barHeight</code></td><td class="mono">4</td><td class="muted">모든 진행 바</td></tr>
+    </table></div>
+    <div class="tbl-wrap"><table>
+      <tr><th>토큰</th><th>ms</th><th>쓰는 곳</th></tr>
+      <tr><td><code>motionFast</code></td><td class="mono">120</td><td class="muted">호버, 키캡 눌림</td></tr>
+      <tr><td><code>motionBase</code></td><td class="mono">200</td><td class="muted">패널 열기, 피드 줄 등장</td></tr>
+      <tr><td><code>motionSwap</code></td><td class="mono">500</td><td class="muted">목록에서 칸 이동 (교체)</td></tr>
+      <tr><td><code>bannerHold</code></td><td class="mono">1500</td><td class="muted">배너 유지 (교체만 2500)</td></tr>
+      <tr><td><code>feedLife</code></td><td class="mono">4000</td><td class="muted">이벤트 피드 한 줄</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Components</span>
+    <h2>컴포넌트</h2>
+    <p class="muted">화면은 이 부품들을 조합만 합니다. 각각 <code>.ui</code> 컴포넌트 하나가 됩니다.</p>
+  </div>
+  <div class="comp-grid">
+    <div class="comp"><div class="demo"><div class="stage"><span class="key" style="font-size:14px;height:28px;min-width:40px">LMB</span>&nbsp;&nbsp;<span class="key" style="font-size:14px;height:28px;min-width:40px">Space</span></div></div><div class="txt"><h3>KeyCap</h3><p>1.5px 흰 테두리, 모노 14. 키 이름은 입력 설정에서 채움.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="flex-direction:column;gap:8px;width:220px"><div style="display:flex;gap:8px;align-items:center;font-size:18px"><span class="key" style="font-size:13px;height:26px">E</span>캐비닛 숨기</div><div class="bar" style="width:100%;height:4px"><b style="width:40%;background:var(--text)"></b></div></div></div><div class="txt"><h3>Prompt</h3><p>키캡 + 행동 + 홀드 진행 바. 패널 없이 글자 그림자.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="flex-direction:column;gap:10px;width:220px"><div class="bar" style="width:100%;height:4px"><b style="width:42%"></b></div><div class="bar" style="width:100%;height:4px"><b style="width:70%;background:var(--escaped)"></b></div></div></div><div class="txt"><h3>ProgressBar</h3><p>4px, 트랙 14% 흰색. 채움 색 = 의미색.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="width:250px;flex-direction:column"><div class="pr" style="width:100%;height:36px;font-size:16px;gap:10px;background:var(--scrim)"><i class="set" style="width:3px;height:20px;background:var(--setVine)"></i><svg style="width:20px;height:20px"><use href="#i-downed"/></svg><span class="who" style="color:var(--textDim)">박서준</span><span class="st" style="font-size:14px;color:var(--taggerText)">기절 12</span></div></div></div><div class="txt"><h3>RosterRow</h3><p>세트 세로선 · 역할/상태 아이콘 · 이름 · 상태 글자. 높이 40.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="gap:18px">
+      <svg style="width:28px;height:28px"><use href="#i-survivor"/></svg><svg style="width:28px;height:28px"><use href="#i-vulnerable"/></svg><svg style="width:28px;height:28px"><use href="#i-downed"/></svg><svg style="width:28px;height:28px"><use href="#i-escaped"/></svg><svg style="width:28px;height:28px"><use href="#i-tagger"/></svg>
+    </div></div><div class="txt"><h3>StateIcon</h3><p>건강 ● · 취약 ◐ · 기절 ⊘ · 탈출(받침대) · 술래 ▼. 모양만으로 구분됨.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="gap:26px"><div class="dia ready" style="width:40px;height:40px"></div><div class="dia" style="width:40px;height:40px"><b style="height:55%"></b></div><div class="dia off" style="width:40px;height:40px"></div></div></div><div class="txt"><h3>PerkDiamond</h3><p>준비 · 쿨다운/탈진(아래부터 채움) · 역할에 안 맞음(35%).</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="gap:8px;width:240px"><div class="herb" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;background:#CFE0FF"></i>월광초</div><div class="herb off" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;border:1px dashed #5F6878"></i>화염이끼</div></div></div><div class="txt"><h3>HerbSlot</h3><p>가진 것: 약초 발광색 마름모. 없는 것: 점선, 이름은 유지.</p></div></div>
+    <div class="comp"><div class="demo" style="background:radial-gradient(ellipse at 50% 50%, rgba(200,16,46,.28), transparent 70%),linear-gradient(180deg,#121B33,#0B0F18)"><div class="stage" style="flex-direction:column;gap:6px"><span style="font-family:var(--fDisplay);font-size:36px;line-height:1;text-shadow:0 0 18px rgba(200,16,46,.7)">역할 교체</span><span style="width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--taggerText),transparent)"></span><span style="font-size:13px;color:var(--textDim)">당신은 이제 화염 마녀</span></div></div><div class="txt"><h3>Banner</h3><p>화면 위 1/3. 교체만 디스플레이 96 + 배경 색, 나머지는 40.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">theme.ui</span>
+    <h2>엔진에 옮기는 방법</h2>
+    <p class="muted">theme.ui는 <code>color</code>와 <code>number</code>만 받습니다. 기존 이름(<code>panel</code>, <code>accent</code> 등)은 엔진 기본 화면이 쓰고 있어서 새 토큰을 가리키는 값으로 남깁니다.</p>
+  </div>
+<pre><span class="c"># FuseTag theme — docs/ART_DIRECTION.md. .ui 파일은 hex 대신 $이름만 쓴다.</span>
+<span class="c">@format ui 1</span>
+<span class="c"># 바탕·글자</span>
+<span class="v">color ink0 #0A0D13</span>        <span class="v">color ink1 #121722</span>       <span class="v">color ink2 #1C2331</span>
+<span class="v">color scrim #0A0D13B3</span>     <span class="v">color line #E6EBF538</span>     <span class="v">color lineStrong #E6EBF570</span>
+<span class="v">color text #E6EBF5</span>        <span class="v">color textDim #9BA4B4</span>    <span class="v">color textMute #5F6878</span>
+<span class="c"># 빛·의미</span>
+<span class="v">color moon #9FB8FF</span>        <span class="v">color tagger #C8102E</span>     <span class="v">color taggerText #FF5A68</span>
+<span class="v">color survivor #2EC4B6</span>    <span class="v">color vulnerable #F2A541</span> <span class="v">color escaped #E9C46A</span>
+<span class="v">color setFlame #F3722C</span>    <span class="v">color setFrost #8ECAE6</span>   <span class="v">color setShadow #A06CF0</span>  <span class="v">color setVine #7FB35E</span>
+<span class="c"># 엔진 기본 화면용 별칭 (같은 값)</span>
+<span class="v">color panel #0A0D13B3</span>  <span class="v">color panelStroke #E6EBF538</span>  <span class="v">color accent #9FB8FF</span>  <span class="v">color focus #9FB8FF</span>
+<span class="v">color button #1C2331E6</span> <span class="v">color buttonHover #263045F0</span> <span class="v">color buttonPressed #121722F0</span>
+<span class="c"># 숫자</span>
+<span class="v">number radius 0</span>  <span class="v">number radiusChip 2</span>  <span class="v">number safe 32</span>  <span class="v">number barHeight 4</span>
+<span class="v">number fontMicro 14</span>  <span class="v">number fontLabel 16</span>  <span class="v">number fontList 18</span>  <span class="v">number fontBody 20</span>
+<span class="v">number fontTitle 28</span>  <span class="v">number fontBanner 40</span>  <span class="v">number fontDisplay 96</span></pre>
+
+  <div class="two">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>엔진 제약과 대응</h3>
+      <ul class="steps" style="list-style:disc">
+        <li>UI에 <b>호(arc)·회전이 없음</b> → 마름모·상태 아이콘·원형 쿨다운은 아이콘 아틀라스 이미지로. 원형 QTE 링은 엔진 작업으로 따로 분리.</li>
+        <li><b>글자 그림자</b> 지원 여부 확인 필요. 없으면 프롬프트 뒤에 아주 옅은 scrim으로 대체.</li>
+        <li>움직임 토큰(ms)은 theme.ui가 아니라 <code>view.tuning</code>이나 코드 상수로.</li>
+        <li>송명은 배너·제목 문자열만 서브셋 (STR001).</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>승인 후 순서</h3>
+      <ol class="steps">
+        <li>이 페이지 → <code>docs/ART_DIRECTION.md</code>, DBD_OVERHAUL 1·7장은 여기로 링크</li>
+        <li><code>theme.ui</code> 교체, 모든 <code>.ui</code>의 hex(지금 96개) → <code>$토큰</code></li>
+        <li>빌드 검사: theme.ui 밖의 hex 금지</li>
+        <li>컴포넌트 8개를 <code>.ui</code> 컴포넌트로 만들고 HUD를 기준 장면에 맞춰 재조립</li>
+        <li>아이콘 아틀라스(상태 5 + 퍽 12 + 약초 6), Pretendard Bold·송명 추가</li>
+        <li>월드: 달빛/촛불 조명 + LUT 1장 → 소품 교체는 그다음</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</div>

@@ -66,14 +66,19 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     vm.endgame = playing && state.endgame;
 
     vm.playersCount = 0;
-    for (u32 order = 0; order < 3; ++order) // const-ok: tagger, survivor, escaped
+    bool taggerHeader = false;
+    for (u32 order : {1u, 2u, 0u}) // const-ok: rowOrder values: survivors, escaped, then taggers at the bottom
         for (u32 slot = 0; slot < state.playerCount; ++slot) {
             const PlayerSlot& p = state.slots[slot];
             if (!p.connected || rowOrder(p) != order) continue;
             PlayerRowVm& row = vm.players[vm.playersCount++];
             row.name = names[slot];
             row.color = colors[slot % colors.size()];
+            row.setColor = p.setId < world.tables.sets.size() ? world.tables.sets[p.setId].uiColor : Color{};
             row.tagger = p.role == Role::Tagger;
+            row.firstTagger = row.tagger && !taggerHeader;
+            taggerHeader |= row.tagger;
+            row.healthy = p.role == Role::Survivor && p.health == Health::Healthy;
             row.escaped = p.role == Role::Escaped;
             row.vulnerable = p.role == Role::Survivor && p.health == Health::Vulnerable;
             row.downed = p.role == Role::Survivor && p.health == Health::Downed;
