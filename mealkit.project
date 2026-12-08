@@ -2,7 +2,7 @@
 @format project 1
 name FuseTag
 engine /mnt/drive/02_Work/02_MealKit/01_MealKit-Engine/MealKit
-engineVersion 0.9.44
+engineVersion 0.9.48
 scene scenes/graybox.scene
 templateName empty
 created 2026-11-03
