@@ -1,0 +1,337 @@
+<title>달빛 마법학교 맵 초안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Cinzel:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 한 열 문서 — 평면도(정사각 SVG, 1px = 0.1m)와 범례를 나란히 → 방 카드 → 동선 규칙 → 에셋 → 순서 → 결정.
+   토큰은 FuseTag theme.ui와 같은 값 (docs/ART_DIRECTION.md). 단일 다크 룩. */
+:root {
+  color-scheme: dark;
+  --ink0: #0A0D13; --ink1: #121722; --ink2: #1C2331;
+  --line: rgba(230,235,245,.22); --lineStrong: rgba(230,235,245,.44); --lineFaint: rgba(230,235,245,.08);
+  --text: #E6EBF5; --textDim: #9BA4B4; --textMute: #5F6878;
+  --moon: #9FB8FF; --candle: #FFB45A;
+  --tagger: #C8102E; --taggerText: #FF5A68; --survivor: #2EC4B6; --vulnerable: #F2A541; --escaped: #E9C46A;
+  --fDisplay: "Song Myung", serif; --fLatin: "Cinzel", serif;
+  --fBody: "Pretendard", "Noto Sans KR", system-ui, sans-serif; --fMono: "IBM Plex Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--ink0); color: var(--text); font-family: var(--fBody); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 56px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 64px; }
+h1, h2, h3 { font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-family: var(--fDisplay); font-size: clamp(32px, 6vw, 52px); line-height: 1.15; }
+h2 { font-family: var(--fDisplay); font-size: 28px; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; max-width: 70ch; }
+.eyebrow { font-family: var(--fLatin); font-size: 12px; letter-spacing: .18em; color: var(--moon); text-transform: uppercase; }
+.muted { color: var(--textDim); }
+code { font-family: var(--fMono); font-size: .88em; }
+section { display: flex; flex-direction: column; gap: 22px; }
+.sec-head { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.lede { font-family: var(--fDisplay); font-size: 21px; color: var(--textDim); }
+.lede b { color: var(--text); font-weight: 400; }
+.meta { font-size: 13px; color: var(--textMute); }
+
+.plan-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.plan { width: 100%; max-width: 100%; aspect-ratio: 1; border: 1px solid var(--line); background: #070A10; display: block; }
+.legend { display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
+.lg { display: flex; gap: 12px; align-items: flex-start; }
+.lg svg { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+.lg div { display: flex; flex-direction: column; min-width: 0; }
+.lg span { color: var(--textDim); font-size: 13px; }
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.counts div { background: var(--ink0); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.counts b { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.counts span { font-size: 12px; color: var(--textDim); }
+
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.room { border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.room .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.room h3 { font-family: var(--fDisplay); font-weight: 400; font-size: 22px; }
+.herb { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.herb i { width: 9px; height: 9px; transform: rotate(45deg); display: inline-block; }
+.room dl { margin: 0; display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 4px 10px; font-size: 14px; }
+.room dt { color: var(--textMute); }
+.room dd { margin: 0; color: var(--textDim); }
+.tag { font-size: 11px; color: var(--textDim); border: 1px solid var(--line); padding: 0 6px; }
+
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--textDim); font-size: 13px; white-space: nowrap; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ok { color: var(--survivor); } .warn { color: var(--vulnerable); }
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+ol.steps li { max-width: 74ch; }
+ol.steps b { font-weight: 500; }
+.q { border: 1px solid var(--line); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.q b { font-weight: 500; }
+.q span { color: var(--textDim); font-size: 14px; }
+.qs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+@media (max-width: 860px) { .plan-row, .qs { grid-template-columns: minmax(0,1fr); } .counts { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">FuseTag · Map 1 · Draft v0</span>
+  <h1>달빛 마법학교</h1>
+  <p class="lede"><b>가운데 천문탑, 그 둘레의 회랑, 바깥의 여섯 방.</b> 약초는 방 안쪽 깊은 곳에, 가마솥은 방 사이의 열린 모서리에 둡니다.</p>
+  <p class="meta">초안 2026-12-08 · 지금 그레이박스(44×44m, 기둥과 낮은 벽)를 대체할 배치안입니다. 승인되면 박스로 먼저 지어 봇 매치로 동선을 확인하고, 그다음 에셋을 입힙니다.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Plan</span>
+    <h2>평면도</h2>
+    <p class="muted">64×64m, 위가 북쪽(+z). 격자 한 칸 = 8m. 술래 공포 반경(24m)을 원으로 함께 그렸습니다.</p>
+  </div>
+  <div class="plan-row">
+    <svg class="plan" viewBox="0 0 640 640" role="img" aria-label="달빛 마법학교 평면도">
+      <defs>
+        <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0 L0 0 0 80" fill="none" stroke="rgba(230,235,245,.06)" stroke-width="1"/></pattern>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(159,184,255,.18)" stroke-width="2"/></pattern>
+        <symbol id="w" viewBox="0 0 16 16"><rect x="1" y="5" width="14" height="6" fill="#070A10" stroke="#9FB8FF" stroke-width="2"/></symbol>
+        <symbol id="b" viewBox="0 0 16 16"><rect x="1" y="5" width="14" height="6" fill="#A06CF0" opacity=".85"/></symbol>
+        <symbol id="c" viewBox="0 0 16 16"><rect x="3" y="2" width="10" height="12" fill="#070A10" stroke="#E6EBF5" stroke-width="2"/><line x1="8" y1="2" x2="8" y2="14" stroke="#E6EBF5" stroke-width="1.5"/></symbol>
+        <symbol id="s" viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6" fill="#9BA4B4"/></symbol>
+      </defs>
+      <rect x="0" y="0" width="640" height="640" fill="#0B0F18"/>
+      <rect x="0" y="0" width="640" height="640" fill="url(#grid)"/>
+
+      <!-- Outdoor areas -->
+      <rect x="200" y="480" width="240" height="140" fill="#10201A"/>   <!-- garden -->
+      <rect x="20" y="460" width="160" height="160" fill="#10201A"/>    <!-- SW yard -->
+      <rect x="220" y="220" width="200" height="200" fill="#10201A"/>   <!-- inner courtyard -->
+
+      <!-- Rooms -->
+      <g fill="#161C29" stroke="rgba(230,235,245,.44)" stroke-width="2">
+        <rect x="20" y="20" width="160" height="160"/>     <!-- great hall -->
+        <rect x="220" y="20" width="200" height="120"/>    <!-- library -->
+        <rect x="460" y="20" width="160" height="160"/>    <!-- alchemy -->
+        <rect x="500" y="220" width="120" height="200"/>   <!-- greenhouse -->
+        <rect x="460" y="460" width="160" height="160"/>   <!-- chapel -->
+      </g>
+      <rect x="20" y="220" width="120" height="200" fill="url(#hatch)" stroke="rgba(159,184,255,.5)" stroke-width="2" stroke-dasharray="6 4"/> <!-- sunken storeroom -->
+      <!-- Cloister ring -->
+      <path d="M180 180 H460 V460 H180 Z M220 220 V420 H420 V220 Z" fill="#1A2130" fill-rule="evenodd" stroke="rgba(230,235,245,.44)" stroke-width="2"/>
+      <!-- Connectors (halls) -->
+      <g fill="#1A2130">
+        <rect x="300" y="140" width="40" height="40"/>
+        <rect x="460" y="300" width="40" height="40"/>
+        <rect x="140" y="300" width="40" height="40"/>
+        <rect x="300" y="460" width="40" height="20"/>
+        <rect x="160" y="160" width="40" height="40"/>
+        <rect x="440" y="160" width="40" height="40"/>
+        <rect x="440" y="440" width="40" height="40"/>
+        <rect x="160" y="440" width="40" height="40"/>
+      </g>
+      <!-- Library shelves (maze) -->
+      <g fill="#2A3245"><rect x="240" y="44" width="60" height="8"/><rect x="340" y="44" width="60" height="8"/><rect x="240" y="80" width="40" height="8"/><rect x="300" y="80" width="40" height="8"/><rect x="360" y="80" width="40" height="8"/><rect x="250" y="112" width="140" height="8"/></g>
+      <!-- Greenhouse planters -->
+      <g fill="#24402F"><rect x="520" y="250" width="16" height="60"/><rect x="560" y="250" width="16" height="60"/><rect x="520" y="340" width="16" height="60"/><rect x="560" y="340" width="16" height="60"/></g>
+      <!-- Garden hedges + fountain -->
+      <g fill="#1E3B2A"><rect x="220" y="500" width="60" height="10"/><rect x="360" y="500" width="60" height="10"/><rect x="220" y="590" width="200" height="10"/><rect x="210" y="530" width="10" height="50"/><rect x="420" y="530" width="10" height="50"/></g>
+      <circle cx="320" cy="550" r="26" fill="none" stroke="#8ECAE6" stroke-width="3"/>
+      <!-- SW ritual circle -->
+      <circle cx="100" cy="540" r="34" fill="none" stroke="rgba(160,108,240,.6)" stroke-width="2" stroke-dasharray="4 5"/>
+      <!-- Tower with ramp -->
+      <circle cx="320" cy="320" r="70" fill="none" stroke="rgba(230,235,245,.25)" stroke-width="20" stroke-dasharray="300 140"/>
+      <circle cx="320" cy="320" r="52" fill="#222A3B" stroke="rgba(230,235,245,.6)" stroke-width="2"/>
+      <path d="M320 248 A72 72 0 0 1 392 320" fill="none" stroke="#9FB8FF" stroke-width="2"/>
+
+      <!-- Terror radius sample -->
+      <circle cx="320" cy="320" r="240" fill="none" stroke="rgba(200,16,46,.35)" stroke-width="1.5" stroke-dasharray="3 6"/>
+
+      <!-- Herb sources -->
+      <g>
+        <rect x="313" y="313" width="14" height="14" transform="rotate(45 320 320)" fill="#CFE0FF"/>
+        <rect x="313" y="43" width="14" height="14" transform="rotate(45 320 50)" fill="#E6EBF5" opacity=".8"/>
+        <rect x="553" y="73" width="14" height="14" transform="rotate(45 560 80)" fill="#F3722C"/>
+        <rect x="573" y="313" width="14" height="14" transform="rotate(45 580 320)" fill="#A06CF0"/>
+        <rect x="313" y="553" width="14" height="14" transform="rotate(45 320 560)" fill="#7FB35E"/>
+        <rect x="53" y="353" width="14" height="14" transform="rotate(45 60 360)" fill="#8ECAE6"/>
+      </g>
+      <!-- Cauldrons -->
+      <g fill="none" stroke="#2EC4B6" stroke-width="3">
+        <circle cx="100" cy="100" r="11"/><circle cx="540" cy="540" r="11"/><circle cx="100" cy="540" r="11"/>
+      </g>
+      <g fill="rgba(255,180,90,.06)"><circle cx="100" cy="100" r="60"/><circle cx="540" cy="540" r="60"/><circle cx="100" cy="540" r="60"/></g>
+
+      <!-- Windows -->
+      <g>
+        <use href="#w" x="312" y="212" width="16" height="16"/><use href="#w" x="312" y="412" width="16" height="16"/>
+        <use href="#w" x="212" y="312" width="16" height="16" transform="rotate(90 220 320)"/><use href="#w" x="412" y="312" width="16" height="16" transform="rotate(90 420 320)"/>
+        <use href="#w" x="172" y="92" width="16" height="16" transform="rotate(90 180 100)"/><use href="#w" x="452" y="92" width="16" height="16" transform="rotate(90 460 100)"/>
+        <use href="#w" x="492" y="262" width="16" height="16" transform="rotate(90 500 270)"/><use href="#w" x="452" y="532" width="16" height="16" transform="rotate(90 460 540)"/>
+        <use href="#w" x="232" y="472" width="16" height="16"/><use href="#w" x="132" y="392" width="16" height="16" transform="rotate(90 140 400)"/>
+      </g>
+      <!-- Barriers -->
+      <g>
+        <use href="#b" x="312" y="152" width="16" height="16"/><use href="#b" x="472" y="312" width="16" height="16" transform="rotate(90 480 320)"/>
+        <use href="#b" x="152" y="312" width="16" height="16" transform="rotate(90 160 320)"/><use href="#b" x="312" y="462" width="16" height="16"/>
+        <use href="#b" x="172" y="172" width="16" height="16" transform="rotate(45 180 180)"/><use href="#b" x="452" y="452" width="16" height="16" transform="rotate(45 460 460)"/>
+      </g>
+      <!-- Cabinets -->
+      <g>
+        <use href="#c" x="226" y="24" width="18" height="18"/><use href="#c" x="396" y="24" width="18" height="18"/>
+        <use href="#c" x="24" y="156" width="18" height="18"/><use href="#c" x="598" y="24" width="18" height="18"/>
+        <use href="#c" x="24" y="396" width="18" height="18"/><use href="#c" x="598" y="396" width="18" height="18"/>
+        <use href="#c" x="598" y="598" width="18" height="18"/><use href="#c" x="184" y="420" width="18" height="18"/>
+      </g>
+      <!-- Statues -->
+      <g>
+        <use href="#s" x="236" y="236" width="16" height="16"/><use href="#s" x="388" y="236" width="16" height="16"/><use href="#s" x="236" y="388" width="16" height="16"/><use href="#s" x="388" y="388" width="16" height="16"/>
+        <use href="#s" x="312" y="232" width="16" height="16"/><use href="#s" x="312" y="394" width="16" height="16"/>
+        <use href="#s" x="190" y="250" width="16" height="16"/><use href="#s" x="434" y="250" width="16" height="16"/><use href="#s" x="190" y="380" width="16" height="16"/><use href="#s" x="434" y="380" width="16" height="16"/>
+        <use href="#s" x="250" y="520" width="16" height="16"/><use href="#s" x="374" y="520" width="16" height="16"/><use href="#s" x="250" y="566" width="16" height="16"/><use href="#s" x="374" y="566" width="16" height="16"/>
+        <use href="#s" x="490" y="480" width="16" height="16"/><use href="#s" x="590" y="480" width="16" height="16"/><use href="#s" x="490" y="590" width="16" height="16"/>
+        <use href="#s" x="60" y="40" width="16" height="16"/><use href="#s" x="140" y="40" width="16" height="16"/><use href="#s" x="40" y="580" width="16" height="16"/>
+      </g>
+
+      <!-- Labels -->
+      <g font-family="Noto Sans KR, sans-serif" font-size="13" fill="#9BA4B4" text-anchor="middle">
+        <text x="100" y="40">대강당</text>
+        <text x="320" y="38" dy="-6">도서관 금서 구역</text>
+        <text x="540" y="40">연금술 실험실</text>
+        <text x="560" y="240">온실</text>
+        <text x="80" y="240">지하 저장고 (−3m)</text>
+        <text x="540" y="478" dy="0">예배당</text>
+        <text x="320" y="616" dy="-2">분수 정원</text>
+        <text x="100" y="478">의식 마당</text>
+        <text x="320" y="300" fill="#E6EBF5">천문탑</text>
+        <text x="320" y="345" font-size="11">옥상 +8m</text>
+        <text x="320" y="200" font-size="11">회랑</text>
+        <text x="320" y="440" font-size="11">안뜰</text>
+      </g>
+    </svg>
+
+    <div class="legend">
+      <div class="lg"><svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="#CFE0FF"/></svg><div><b>약초 수급처 6</b><span>방 가장 안쪽. 색 = 약초 발광색</span></div></div>
+      <div class="lg"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="#2EC4B6" stroke-width="2"/></svg><div><b>가마솥 3</b><span>열린 모서리, 촛불 웅덩이(주황 원)</span></div></div>
+      <div class="lg"><svg><use href="#w"/></svg><div><b>창틀 10</b><span>회랑 안팎과 방 입구. 순환 동선의 핵심</span></div></div>
+      <div class="lg"><svg><use href="#b"/></svg><div><b>마법 장벽 6</b><span>방과 회랑을 잇는 통로 (한 번 쓰면 사라짐)</span></div></div>
+      <div class="lg"><svg><use href="#c"/></svg><div><b>캐비닛 8</b><span>막다른 구석. 들키면 즉시 교체</span></div></div>
+      <div class="lg"><svg><use href="#s"/></svg><div><b>조형물 장식 20</b><span>탈출자가 섞여 들 곳. 안뜰·회랑·정원에 몰아서</span></div></div>
+      <div class="lg"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="rgba(200,16,46,.6)" stroke-width="1.5" stroke-dasharray="2 3"/></svg><div><b>공포 반경 24m</b><span>탑에 선 술래 기준. 맵 폭의 약 3/4</span></div></div>
+      <div class="counts">
+        <div><b>64m</b><span>한 변 (지금 44)</span></div>
+        <div><b>≥ 22m</b><span>약초 ↔ 가마솥</span></div>
+        <div><b>≥ 24m</b><span>약초끼리</span></div>
+        <div><b>3층</b><span>지하·지상·옥상</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Rooms</span>
+    <h2>방</h2>
+    <p class="muted">방마다 동선의 성격이 다르게 정했습니다. 약초가 있는 방은 위험을 감수하는 곳, 가마솥 자리는 들키는 곳입니다.</p>
+  </div>
+  <div class="rooms">
+    <div class="room"><div class="top"><h3>천문탑 옥상</h3><span class="herb"><i style="background:#CFE0FF"></i>월광초</span></div>
+      <dl><dt>동선</dt><dd>탑 바깥 나선 경사로로만 오름. 막다른 곳이라 가장 위험, 대신 낙법 퍽으로 뛰어내려 도망칠 수 있음</dd>
+      <dt>분위기</dt><dd>맵에서 달에 가장 가까운 곳. 망원경, 별자리 바닥 문양, 달빛만</dd>
+      <dt>에셋</dt><dd>탑 몸통·망원경은 Blender 스크립트, 난간·계단은 Dungeon 팩</dd></dl></div>
+    <div class="room"><div class="top"><h3>도서관 금서 구역</h3><span class="herb"><i style="background:#E6EBF5"></i>유령꽃</span></div>
+      <dl><dt>동선</dt><dd>책장 미로. 시야가 짧아 술래가 가까이 와야 보임. 캐비닛 2</dd>
+      <dt>분위기</dt><dd>떠 있는 촛불, 사슬 감긴 금서 책장, 푸른 유령꽃</dd>
+      <dt>에셋</dt><dd>책장·책상·의자: Furniture 팩, 촛대: Dungeon 팩</dd></dl></div>
+    <div class="room"><div class="top"><h3>연금술 실험실</h3><span class="herb"><i style="background:#F3722C"></i>화염이끼</span></div>
+      <dl><dt>동선</dt><dd>실험대 사이로 좁은 원형 순환. 회랑 쪽 창틀 하나가 탈출구</dd>
+      <dt>분위기</dt><dd>플라스크, 주황 화로 불빛 (맵에서 가장 따뜻한 방)</dd>
+      <dt>에셋</dt><dd>탁자·선반: Furniture, 화로·병: Dungeon / Halloween</dd></dl></div>
+    <div class="room"><div class="top"><h3>온실</h3><span class="herb"><i style="background:#A06CF0"></i>별가루버섯</span></div>
+      <dl><dt>동선</dt><dd>유리벽이라 안이 다 보임. 낮은 화단은 창틀처럼 넘을 수 있음(달리면 시끄러움)</dd>
+      <dt>분위기</dt><dd>유리 지붕 사이로 달빛이 쏟아짐, 보라빛 버섯 반짝임</dd>
+      <dt>에셋</dt><dd>식물: 자연 팩(아래 표), 유리 골조: Blender 스크립트</dd></dl></div>
+    <div class="room"><div class="top"><h3>분수 정원</h3><span class="herb"><i style="background:#7FB35E"></i>만드라고라</span></div>
+      <dl><dt>동선</dt><dd>탁 트인 야외. 생울타리로 짧은 순환. 조형물이 많아 탈출자가 숨기 좋음</dd>
+      <dt>분위기</dt><dd>물소리, 돌 조각상, 분수에 비친 달</dd>
+      <dt>에셋</dt><dd>생울타리·나무: 자연 팩, 분수: Blender, 석상: KayKit 기사 돌색</dd></dl></div>
+    <div class="room"><div class="top"><h3>지하 저장고</h3><span class="herb"><i style="background:#8ECAE6"></i>서리뿌리</span></div>
+      <dl><dt>동선</dt><dd>계단 두 곳으로만 드나듦(−3m). 좁고 낮은 천장, 캐비닛 1. 들어가면 나올 길을 생각해야 함</dd>
+      <dt>분위기</dt><dd>통·상자, 차가운 서리 낀 벽, 횃불 하나</dd>
+      <dt>에셋</dt><dd>벽·계단·통·상자·횃불: Dungeon 팩</dd></dl></div>
+    <div class="room"><div class="top"><h3>대강당</h3><span class="tag">가마솥 1</span></div>
+      <dl><dt>동선</dt><dd>넓은 홀 + 긴 식탁 두 줄. 젓는 동안 사방에서 보임</dd>
+      <dt>분위기</dt><dd>떠 있는 촛불 무리, 깃발</dd>
+      <dt>에셋</dt><dd>식탁·의자·깃발: Furniture / Dungeon</dd></dl></div>
+    <div class="room"><div class="top"><h3>예배당</h3><span class="tag">가마솥 2</span></div>
+      <dl><dt>동선</dt><dd>긴 회중석이 창틀 역할. 제단 뒤가 막다른 곳</dd>
+      <dt>분위기</dt><dd>스테인드글라스로 들어오는 달빛, 석관</dd>
+      <dt>에셋</dt><dd>벽·기둥: Dungeon, 석관·촛대: Halloween</dd></dl></div>
+    <div class="room"><div class="top"><h3>의식 마당</h3><span class="tag">가마솥 3</span></div>
+      <dl><dt>동선</dt><dd>야외 룬 원 한가운데 가마솥. 가장 드러나는 자리</dd>
+      <dt>분위기</dt><dd>묘비, 호박 등불, 까마귀</dd>
+      <dt>에셋</dt><dd>묘비·호박·울타리: Halloween 팩</dd></dl></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Rules</span>
+    <h2>배치 규칙과 점검표</h2>
+    <p class="muted">그레이박스를 지은 뒤 봇 매치(8명, 10판)로 이 표를 채워 맞는지 봅니다.</p>
+  </div>
+  <div class="tbl-wrap"><table>
+    <tr><th>규칙</th><th>목표</th><th>초안</th><th>이유</th></tr>
+    <tr><td>약초 ↔ 가장 가까운 가마솥</td><td class="n">≥ 18m</td><td class="n ok">22m+</td><td>모으고 바로 젓지 못하게 (ROADMAP M9)</td></tr>
+    <tr><td>약초끼리</td><td class="n">≥ 20m</td><td class="n ok">24m+</td><td>세트마다 세 곳을 돌게 해서 맵 전체를 씀</td></tr>
+    <tr><td>방마다 출구</td><td class="n">≥ 2</td><td class="n warn">옥상·저장고 1~2</td><td>막다른 곳은 일부러 둘만. 위험 = 보상</td></tr>
+    <tr><td>창틀·장벽 간격</td><td class="n">12–20m</td><td class="n ok">약 14m</td><td>술래가 15% 빨라서 순환 한 바퀴가 이보다 길면 잡힘</td></tr>
+    <tr><td>조형물 장식</td><td class="n">≥ 16</td><td class="n ok">20</td><td>탈출자가 섞이려면 진짜가 더 많아야 함</td></tr>
+    <tr><td>첫 탈출 시각 (봇)</td><td class="n">5–8분</td><td class="n">측정 전</td><td>12분 판, 막판 3분 단축이 의미 있게</td></tr>
+    <tr><td>봇 내비 그리드</td><td class="n">3층 이하</td><td class="n ok">3</td><td>NavGrid는 한 칸에 4층까지 (지하·지상·옥상)</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Assets</span>
+    <h2>에셋 출처</h2>
+    <p class="muted">모두 CC0. KayKit 계열로 통일해서 그라디언트 텍스처 톤을 맞춥니다(이미 캐릭터가 KayKit). 받기 전에 각 저장소의 라이선스를 다시 확인합니다.</p>
+  </div>
+  <div class="tbl-wrap"><table>
+    <tr><th>팩</th><th>쓸 곳</th><th>상태</th></tr>
+    <tr><td>KayKit Dungeon Remastered</td><td>벽, 바닥, 아치, 계단, 문, 횃불, 통, 상자, 난간</td><td>전에 받았다가 지움, 다시 받기</td></tr>
+    <tr><td>KayKit Furniture Bits</td><td>책장, 책상, 의자, 식탁, 선반</td><td>다시 받기</td></tr>
+    <tr><td>KayKit Halloween Bits</td><td>묘비, 호박 등불, 울타리, 석관, 촛대</td><td>다시 받기</td></tr>
+    <tr><td>자연 팩 (KayKit Forest Nature 또는 Quaternius Stylized Nature)</td><td>생울타리, 나무, 꽃, 바위, 온실 식물</td><td>후보: 톤이 맞는 쪽으로 고름</td></tr>
+    <tr><td>Blender 스크립트 (<code>art/blender/make_models.py</code>)</td><td>가마솥, 캐비닛(옷장), 마법 장벽, 약초 6종, 천문탑, 망원경, 분수, 온실 골조</td><td>게임 고유 물건이라 직접 만듦 (팩에 가마솥·옷장 없음)</td></tr>
+    <tr><td>이미 있는 KayKit 캐릭터</td><td>조형물(기사·마법사를 돌색으로 재색칠)</td><td>있음</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Steps</span>
+    <h2>만드는 순서</h2>
+  </div>
+  <ol class="steps">
+    <li><b>그레이박스 v2:</b> 이 평면도대로 박스만으로 <code>scenes/academy.scene</code>를 지음 (지금 <code>graybox.scene</code>는 테스트용으로 남김). 봇 매치로 위 점검표를 채움.</li>
+    <li><b>팩 받기·변환:</b> <code>import_pack.py</code>로 높이·스케일을 맞춰 <code>assets/models/env/</code>에. <code>ASSETS.md</code>에 출처 기록.</li>
+    <li><b>게임 물건 모델:</b> 가마솥·캐비닛·장벽·약초를 Blender 스크립트로 (약초는 발광 칸 사용).</li>
+    <li><b>방별 꾸미기:</b> 방 하나 = 프리팹 하나(<code>assets/prefabs/</code>). 충돌은 박스 그대로 두고 장식만 얹어서 동선이 바뀌지 않게.</li>
+    <li><b>조명:</b> 방마다 촛불·횃불 <code>point_light</code>, 탑 위 달빛, 약초 발광. 성능은 Intel Xe 기준으로 점검 (ROADMAP_HUMAN).</li>
+  </ol>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Decide</span>
+    <h2>정할 것</h2>
+  </div>
+  <div class="qs">
+    <div class="q"><b>맵 크기 64m</b><span>8명·12분 기준으로 지금(44m)보다 넓혔습니다. 너무 넓으면 술래가 못 잡고, 좁으면 막판까지 못 갑니다. 그레이박스에서 52m와 비교해 볼 수 있습니다.</span></div>
+    <div class="q"><b>지하·옥상 두 층</b><span>막다른 위험 지대 두 곳입니다. 봇이 계단·경사로를 잘 쓰는지 확인이 필요합니다.</span></div>
+    <div class="q"><b>가마솥을 세 모서리에</b><span>북동은 연금술실이라 비웠습니다. 한쪽이 몰리면 가운데 안뜰로 하나 옮깁니다.</span></div>
+    <div class="q"><b>자연 팩 선택</b><span>KayKit Forest Nature(같은 작가)와 Quaternius 중 톤이 맞는 쪽을 받아서 비교합니다.</span></div>
+  </div>
+</section>
+</div>
