@@ -1,27 +1,26 @@
-# Cauldrons on the one-cauldron test map (the M2 graybox with eight plain bots; seed 16). Slot 2 stirs the only cauldron (one user:
-# cauldrons[0].user). A timing check starts at tick 3405 (skillStart 3406, zone 25 ticks in); the bot misses it (pressed early) at 3417,
-# so progress stops for skillFailPause (3 s → 3507) and skillFails counts it. Slot 4, holding all its herbs with the cauldron taken,
-# holds interact on it from 3499 and kicks it after kickTime (1 s) at 3529: slot 2 stops and loses kickPenalty (15% of 14 s = 63
-# ticks) of its personal progress, which it keeps (274); the cauldron is locked for 5 s.
+# Cauldrons on the one-cauldron test map (the M2 graybox with eight plain bots; seed 3). One user at a time (cauldrons[0].user).
+# A timing check starts for slot 4 at tick 6655 (skillStart 6656, zone 19 ticks in); the bot misses it (pressed early) at 6664, so progress
+# stops for skillFailPause (3 s → 6754) and skillFails counts it. Slot 4 holds interact on the cauldron while slot 6 stirs from 12934
+# and kicks it after kickTime (1 s) at 12964: slot 6 stops and loses kickPenalty (15% of 14 s = 63 ticks) of its personal progress,
+# and the cauldron is locked for 5 s.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 16
+seed 3
 scene scenes/tests/one_cauldron.scene
 tick 0 cauldronCount == 1
-tick 3405 slots[2].skillStart == 3406
-tick 3405 slots[2].skillZone == 25
-tick 3416 skillFails == 0
-tick 3417 skillFails == 1
-tick 3417 slots[2].stirPause.readyTick == 3507
-tick 3417 slots[2].stir == 314
-tick 3490 cauldrons[0].user == 2
-tick 3490 slots[2].stir == 314
-tick 3499 slots[4].action == Kick
-tick 3528 kicks == 0
-tick 3528 slots[2].stir == 336
-tick 3529 kicks == 1
-tick 3529 slots[2].stir == 274
-tick 3529 slots[2].action == None
-tick 3529 cauldrons[0].user == 4294967295
-tick 3529 cauldrons[0].lockout.readyTick == 3679
-tick 3529 slots[4].action == None
-tick 3700 slots[2].stir == 274
+tick 6655 slots[4].skillStart == 6656
+tick 6655 slots[4].skillZone == 19
+tick 6663 skillFails == 0
+tick 6664 skillFails == 1
+tick 6664 slots[4].stirPause.readyTick == 6754
+tick 6664 slots[4].stir == 126
+tick 6753 slots[4].stir == 126
+tick 12934 slots[4].action == Kick
+tick 12934 cauldrons[0].user == 6
+tick 12963 kicks == 0
+tick 12963 slots[6].stir == 280
+tick 12964 kicks == 1
+tick 12964 slots[6].stir == 217
+tick 12964 slots[6].action == None
+tick 12964 cauldrons[0].user == 4294967295
+tick 12964 cauldrons[0].lockout.readyTick == 13114
+tick 13114 slots[6].stir == 217

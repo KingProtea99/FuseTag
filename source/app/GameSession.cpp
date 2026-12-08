@@ -279,9 +279,11 @@ void GameSession::debugUi(game::GameContext& ctx) {
             if (ImGui::SmallButton("herbs")) cheat(CheatKind::GiveHerbs, i);
             ImGui::SameLine();
             if (ImGui::SmallButton("escape")) cheat(CheatKind::Escape, i);
-            if (pawn && p.bot && p.botPathCount > 0) {
+            if (pawn && botDriven(world, i)) { // bot debug: task, its target, the goal and the path left
                 ImGui::SameLine();
-                ImGui::TextDisabled("-> %.0f %.0f", p.botGoal.x, p.botGoal.z);
+                ImGui::TextDisabled("%s %s -> %.0f %.0f (%u/%u pts)", reflect::enumName(p.botTask).c_str(),
+                                    p.botTarget == kNoSlot ? "-" : std::to_string(p.botTarget).c_str(), p.botGoal.x, p.botGoal.z,
+                                    p.botPathNext, p.botPathCount);
             }
             ImGui::PopID();
         }

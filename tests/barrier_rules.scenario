@@ -1,23 +1,22 @@
-# Magic barriers on scenes/tests/plain.scene (eight plain bots). Survivor slot 6 raises the east barrier (barriers[1]) holding interact
-# from tick 2573: after barrierRaise (0.3 s, 9 ticks) at 2582 it is a wall (a static body). Tagger slot 4 holds interact at it from
-# 2602 and breaks it after barrierBreak (2.5 s, 75 ticks) at 2677: the body is gone and it stays broken. Survivor slot 1 passes the
-# raised north barrier (barriers[0]) from tick 3271 in barrierPass (1.2 s, 36 ticks).
+# Magic barriers on scenes/tests/plain.scene (eight plain bots; seed 8). Survivor slot 3 raises barriers[0] holding interact from tick 1704:
+# after barrierRaise (0.3 s, 9 ticks) at 1713 it is a wall (a static body). Tagger slot 7 holds interact at barriers[0] from 4866
+# and breaks it after barrierBreak (2.5 s, 75 ticks) at 4941: the body is gone and it stays broken. Survivor slot 2 passes the raised
+# barriers[0] from tick 1849 in barrierPass (1.2 s, 36 ticks).
 # Not covered yet: a tagger standing in the barrier when it's raised (stun) - no bot match here gets one.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 7
+seed 8
 scene scenes/tests/plain.scene
 tick 0 barrierCount == 3
-tick 2573 slots[6].action == Raise
-tick 2573 barriers[1].user == 6
-tick 2581 barriers[1].state == Down
-tick 2582 barriers[1].state == Raised
-tick 2582 slots[6].action == None
-tick 2602 slots[4].role == Tagger
-tick 2602 slots[4].action == Break
-tick 2602 barriers[1].user == 4
-tick 2676 barriers[1].state == Raised
-tick 2677 barriers[1].state == Broken
-tick 2677 barriers[1].body == 4294967295
-tick 3271 slots[1].role == Survivor
-tick 3271 slots[1].action == Pass
-tick 3271 slots[1].moveTicks == 36
+tick 1704 slots[3].action == Raise
+tick 1704 barriers[0].user == 3
+tick 1712 barriers[0].state == Down
+tick 1713 barriers[0].state == Raised
+tick 1713 slots[3].action == None
+tick 4866 slots[7].role == Tagger
+tick 4866 slots[7].action == Break
+tick 4940 barriers[0].state == Raised
+tick 4941 barriers[0].state == Broken
+tick 4941 barriers[0].body == 4294967295
+tick 1849 slots[2].role == Survivor
+tick 1849 slots[2].action == Pass
+tick 1849 slots[2].moveTicks == 36

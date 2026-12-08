@@ -146,7 +146,7 @@ MEALKIT_STRUCT(BarrierSpot) {
 
 // What a bot is doing (sim/Bots.cpp): botTarget is a player slot (Chase, Grab, Heal), a source (Gather), a cauldron (Stir)
 // (Stir, Kick), a dropped herb's pool slot (Pickup), a window (Vault), a cabinet (Hide, Open) or a barrier (Raise, Pass, Break)
-MEALKIT_ENUM(BotTask, u8, Wander, Flee, Chase, Grab, Heal, Gather, Stir, Pickup, Kick, Vault, Hide, Open, Raise, Pass, Break);
+MEALKIT_ENUM(BotTask, u8, Wander, Flee, Chase, Grab, Heal, Gather, Stir, Pickup, Kick, Vault, Hide, Open, Raise, Pass, Break, Investigate, Track, Block);
 
 // A herb source from the scene (HerbSource object). Gather progress belongs to the source and stays when the gatherer stops
 MEALKIT_STRUCT(HerbSpot) {
@@ -173,6 +173,7 @@ MEALKIT_STRUCT(CauldronSpot) {
     MEALKIT_FIELD(u32, user, kNoSlot, "젓는 사람");
     MEALKIT_FIELD(TickTimer, lockout, {}, "걷어차여서 못 쓰는 동안");
     MEALKIT_FIELD(TickTimer, revealed, {}, "끓어넘침: 술래에게 보이는 동안");
+    MEALKIT_FIELD(u32, failedAt, 0, "마지막 타이밍 실패 폭발 틱 + 1 (맵 전체에 들림; 봇이 기억)");
 };
 
 // A character in the world. A downed survivor's body is a ghost: no physics body, so nobody is blocked by it (sim/Players.cpp).

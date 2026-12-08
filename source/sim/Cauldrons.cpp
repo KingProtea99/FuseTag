@@ -83,6 +83,7 @@ void endSkillCheck(World& world, u32 slot, bool success) {
     if (const PerkKind* steady = perkOf(world, slot, PerkEffect::SteadyHands)) pause = static_cast<u32>(static_cast<f32>(pause) * steady->amount2);
     p.stirPause.start(s.tick, pause);
     ++s.skillFails;
+    if (p.actionTarget < s.cauldronCount) s.cauldrons[p.actionTarget].failedAt = s.tick + 1;
     world.events.push(makeEvent(EventKind::CauldronFail, static_cast<u8>(slot), at, 0.0f));
 }
 

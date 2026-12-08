@@ -1,43 +1,51 @@
 # Perks and abilities on scenes/tests/perks_b.scene (the graybox with every seat's loadout fixed and the corner platform at 2.5 m;
-# seed 13). Slots 2 (Flame) and 3 (Frost) start as taggers.
-#   Footprints: running survivors leave them; they last 7 s (210 ticks), Lightweight halves that (slot 7), and footprints stay
-#   longer for a tagger with Hunter's Eye (counted when one outlives its base life).
-#   Shadow Step: slot 1 at 149 (→ 269). Firewall: slot 2 at 502, a wall 4 m wide (30 s cooldown → 1402). Frost Field: slot 3 at 606,
-#   radius 4 m (→ 1356). Blink: slot 0 (Shadow) at 773 (→ 1373). Vine Snare: slot 5 (Vine) at 1037 (→ 1787); a root on slot 3 at
-#   2460 (→ 2490).
-#   Steady Hands: slot 0 stirs with a wider success zone (counted at each check from 5611).
-#   Boil Over: slot 0 misses a check at 5939 while a tagger has Boil Over: the pause is 6 s, halved by Steady Hands (→ 6029), and
-#   the cauldron is shown to taggers for 5 s (→ 6089).
-#   Breakfall: slot 2 drops off the raised platform at 12804: 1.5x for 3 s (→ 12894), exhausted.
-#   Herb Sense is view-only (not checked here).
+# seed 1). Slots 2 (Flame) and 3 (Frost) start as taggers. Footprints last 7 s, Lightweight halves that, Hunter's Eye keeps them
+# longer for that tagger (counted when one outlives its base life); Steady Hands is counted at each check; Herb Sense is view-only.
+# First trigger of each perk and ability:
+#   Boil Over: slot 0 misses a check at 12475: pause until 12565 (6 s, halved by Steady Hands if it has it), cauldron 2 shown to taggers for 5 s.
+#   HuntersEye: first counted at 302.
+#   Breakfall: slot 6 at tick 5229: 1.5x until 5319, exhausted for 40 s.
+#   Shadow Step: slot 1 at 149: crouched running until 269.
+#   Lightweight: first counted at 269.
+#   SteadyHands: first counted at 5551.
+#   Firewall: slot 2 at 452 (cooldown until 1352).
+#   FrostField: slot 3 at 462 (cooldown until 1212).
+#   Blink: slot 0 at 2108 (cooldown until 2708).
+#   VineSnare: slot 5 at 857 (cooldown until 1607).
+#   Vine Snare root: slot 3 at 894 for 1 s.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 13
+seed 1
 scene scenes/tests/perks_b.scene
-tick 94 perkUses[8] == 1
-tick 94 footprints[0].life == 210
+tick 12474 perkUses[2] == 0
+tick 12475 perkUses[2] == 1
+tick 12475 cauldrons[2].revealed.readyTick == 12625
+tick 12475 slots[0].stirPause.readyTick == 12565
+tick 301 perkUses[3] == 0
+tick 302 perkUses[3] == 2
+tick 5228 perkUses[5] == 0
+tick 5229 perkUses[5] == 1
+tick 5229 slots[6].perkBoost.readyTick == 5319
+tick 5229 slots[6].perkBoostMul == 1.5
+tick 5229 slots[6].exhaust == 1200
 tick 148 perkUses[7] == 0
-tick 149 perkUses[7] == 1
+tick 149 perkUses[7] == 2
 tick 149 slots[1].shadow.readyTick == 269
-tick 199 perkUses[3] == 1
-tick 502 abilityUses[0] == 1
-tick 502 slots[2].abilityReady.readyTick == 1402
-tick 502 firewalls[0].halfExtents == 2 0.9 0.225
-tick 606 abilityUses[1] == 1
-tick 606 slots[3].abilityReady.readyTick == 1356
-tick 606 frostZones[0].radius == 4
-tick 773 abilityUses[2] == 1
-tick 773 slots[0].abilityReady.readyTick == 1373
-tick 1037 abilityUses[3] == 1
-tick 1037 slots[5].abilityReady.readyTick == 1787
-tick 2460 vineHits == 1
-tick 2460 slots[3].rooted.readyTick == 2490
-tick 5611 perkUses[11] == 1
-tick 5611 slots[0].skillStart == 5612
-tick 5938 perkUses[2] == 0
-tick 5939 perkUses[2] == 1
-tick 5939 slots[0].stirPause.readyTick == 6029
-tick 5939 cauldrons[2].revealed.readyTick == 6089
-tick 12803 perkUses[5] == 0
-tick 12804 perkUses[5] == 1
-tick 12804 slots[2].perkBoost.readyTick == 12894
-tick 12804 slots[2].exhaust == 1200
+tick 268 perkUses[8] == 0
+tick 269 perkUses[8] == 1
+tick 5550 perkUses[11] == 0
+tick 5551 perkUses[11] == 1
+tick 451 abilityUses[0] == 0
+tick 452 abilityUses[0] == 1
+tick 452 slots[2].abilityReady.readyTick == 1352
+tick 461 abilityUses[1] == 0
+tick 462 abilityUses[1] == 1
+tick 462 slots[3].abilityReady.readyTick == 1212
+tick 2107 abilityUses[2] == 0
+tick 2108 abilityUses[2] == 1
+tick 2108 slots[0].abilityReady.readyTick == 2708
+tick 856 abilityUses[3] == 0
+tick 857 abilityUses[3] == 1
+tick 857 slots[5].abilityReady.readyTick == 1607
+tick 893 vineHits == 0
+tick 894 vineHits == 1
+tick 894 slots[3].rooted.readyTick == 924

@@ -152,10 +152,24 @@ Done 2026-12-08 (one commit).
 
 ## M5. Bots v2
 
-- [ ] Tagger: chase visible survivors, follow footprints, grab the downed, open cabinets, go to cauldrons heard stirring or failing, use the ability with one rule each.
-- [ ] Survivor: herbs in nearest-first order, cauldron, flee inside the terror radius, windows and barriers, heal nearby downed, hide in cabinets sometimes, miss timing checks at a tunable rate.
-- [ ] Statue: move in front of nearby taggers.
-- [ ] Bot debug view (goal, path, current herb target) in the debug UI.
+Bots v2 done 2026-12-08 (one commit); the balance check below is still open. In 12-minute bot matches (graybox seeds 3 and 7) about
+one survivor escapes and taggers make 60-70 swaps, as in M3/M4.
+- Taggers chase only survivors they can see (`botSight`, a ray: not through walls). With nobody in sight they go to a cauldron being
+  stirred within `botHearRadius`, one that blew up within `botHearTime` (`CauldronSpot::failedAt`, heard map-wide) or one Boil Over
+  reveals (`Investigate`), else the freshest footprint they can see within `botTrackRadius` (`Track`), else wander and open cabinets.
+- Survivors flee a tagger within `botFleeRadius`, or one inside the terror radius that they can see coming their way (facing within
+  60 degrees); fleeing from any tagger seen in the 24 m radius kept them from ever gathering (escapes fell to zero).
+- Statues `Block`: stand `botStatueAhead` in front of the nearest tagger within `botStatueRadius`, along where it looks.
+- Debug UI (F1): each bot-driven seat shows its task, target, goal and path progress; `navDebug` draws the paths.
+- Herbs nearest-first, cauldrons, windows, barriers, healing, hiding, the ability rules and the timing-check miss rate (`botSkillMiss`)
+  came with M2-M4.
+- Scenario values moved with the bots again; `tests/regen/` now finds the events and rewrites the plain-map, one-cauldron and perk
+  scenarios (one_cauldron: seed 3, plain map: seed 8, perks_a: seed 2, perks_b: seed 1).
+
+- [x] Tagger: chase visible survivors, follow footprints, grab the downed, open cabinets, go to cauldrons heard stirring or failing, use the ability with one rule each.
+- [x] Survivor: herbs in nearest-first order, cauldron, flee inside the terror radius, windows and barriers, heal nearby downed, hide in cabinets sometimes, miss timing checks at a tunable rate.
+- [x] Statue: move in front of nearby taggers.
+- [x] Bot debug view (goal, path, current herb target) in the debug UI.
 - [ ] Balance check: 20 recorded bot matches; median escapes and swaps per match written down here.
 
 ---

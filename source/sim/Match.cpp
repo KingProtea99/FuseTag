@@ -120,7 +120,10 @@ void resetRound(World& world) {
         s.windows[i].sealed = {};
         s.windows[i].sealCooldown = {};
     }
-    for (u32 i = 0; i < s.cauldronCount; ++i) s.cauldrons[i].revealed = {};
+    for (u32 i = 0; i < s.cauldronCount; ++i) {
+        s.cauldrons[i].revealed = {};
+        s.cauldrons[i].failedAt = 0;
+    }
     for (auto [id, f] : s.footprints) s.footprints.destroy(id);
     for (auto [id, w] : s.firewalls) s.firewalls.destroy(id);
     for (auto [id, z] : s.frostZones) s.frostZones.destroy(id);

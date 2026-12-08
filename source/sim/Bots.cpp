@@ -1,3 +1,8 @@
+// Bots v2 (docs/ROADMAP.md M5). Taggers only chase survivors they can see (botSight, not behind walls); with nobody in sight they
+// go to a cauldron being stirred within botHearRadius, one that blew up in a failed check within botHearTime (heard map-wide) or one
+// Boil Over reveals, else follow the freshest footprint they can see within botTrackRadius, else wander and open cabinets.
+// Survivors flee a tagger within botFleeRadius, or one they can see coming their way inside the terror radius. Statues stand in front of the nearest
+// tagger within botStatueRadius (botStatueAhead along where it looks) to block it.
 // Bot brain on the nav grid (also drives players whose input has kButtonAuto: --bot and headless tests).
 // Every botThink ticks a bot picks a task (with some jitter, which is also its reaction time), then follows a nav path to it:
 //   tagger:   Grab the nearest downed survivor (hold interact) when it's at least as close as anyone standing, else Chase the
@@ -136,6 +141,14 @@ u32 nearestDropped(const World& world, u32 self, const Pawn& pawn, Vec3& at) {
     return best;
 }
 
+bool clearLine(const World& world, const Pawn& pawn, const Vec3& to);
+
+// Within botSight and not behind a wall
+bool canSee(const World& world, const Pawn& pawn, const Pawn& other) {
+    const f32 r = world.tuning.botSight;
+    return flatDistance2(pawn.position, other.position) <= r * r && clearLine(world, pawn, other.position);
+}
+
 // Nothing but characters between the pawn and a point (else head straight for it would walk into a wall)
 bool clearLine(const World& world, const Pawn& pawn, const Vec3& to) {
     mealkit::physics::RayHit hit;
@@ -242,8 +255,16 @@ void think(World& world, u32 self, const Pawn& pawn) {
     p.botThink.start(s.tick, t.botThink.value + s.rng.below(t.botThink.value / 2 + 1));
     p.botTarget = kNoSlot;
     p.botTask = BotTask::Wander;
-    if (p.role == Role::Escaped) {
+    if (p.role == Role::Escaped) { // a statue blocks the nearest tagger
+        f32 d2 = 0.0f;
+        const u32 hunter = nearest(world, self, pawn, d2, [](const PlayerSlot& o, u32) { return isTagger(o); });
         p.botGoal = feetOf(pawn);
+        if (hunter != kNoSlot && d2 < t.botStatueRadius * t.botStatueRadius) {
+            const Pawn* h = playerPawn(s, hunter);
+            p.botTask = BotTask::Block;
+            p.botTarget = hunter;
+            p.botGoal = groundAt(h->position + s.slots[hunter].aim * t.botStatueAhead, pawn);
+        }
     } else if (hidden(p)) { // in a cabinet: stay for botHideTime, then come out (sim: hold interact)
         p.botTask = BotTask::Hide;
         p.botTarget = p.cabinet;
@@ -252,8 +273,10 @@ void think(World& world, u32 self, const Pawn& pawn) {
     } else if (isTagger(p)) {
         f32 downD2 = 0.0f, upD2 = 0.0f;
         const u32 downed = nearest(world, self, pawn, downD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health == Health::Downed; });
-        const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32) {
-            return isSurvivor(o) && o.health != Health::Downed && !hidden(o) && !(o.immuneFrom == self && !o.immune.ready(s.tick));
+        const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32 slot) {
+            if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || (o.immuneFrom == self && !o.immune.ready(s.tick))) return false;
+            const Pawn* op = playerPawn(s, slot);
+            return op && canSee(world, pawn, *op);
         });
         // Grab the downed when it's at least as close as anyone standing (or nobody is)
         const bool grab = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2);
@@ -261,6 +284,34 @@ void think(World& world, u32 self, const Pawn& pawn) {
         p.botTask = p.botTarget == kNoSlot ? BotTask::Wander : grab ? BotTask::Grab : BotTask::Chase;
         const Pawn* prey = p.botTarget == kNoSlot ? nullptr : playerPawn(s, p.botTarget);
         p.botGoal = prey ? feetOf(*prey) : wanderSpot(world, pawn);
+        if (p.botTask == BotTask::Wander) { // nobody in sight: listen, then track
+            u32 heard = kNoSlot;
+            f32 heardD2 = 0.0f;
+            for (u32 i = 0; i < s.cauldronCount; ++i) {
+                const CauldronSpot& c = s.cauldrons[i];
+                const f32 d2 = flatDistance2(c.position, pawn.position);
+                const bool stirred = c.user != kNoSlot && d2 <= t.botHearRadius * t.botHearRadius;
+                const bool blew = c.failedAt != 0 && s.tick + 1 < c.failedAt + t.botHearTime.value;
+                if ((stirred || blew || !c.revealed.ready(s.tick)) && (heard == kNoSlot || d2 < heardD2)) heard = i, heardD2 = d2;
+            }
+            if (heard != kNoSlot) {
+                p.botTask = BotTask::Investigate;
+                p.botTarget = heard;
+                p.botGoal = groundAt(s.cauldrons[heard].position, pawn);
+            } else {
+                u32 bestBorn = 0;
+                bool found = false;
+                Vec3 at;
+                for (auto [id, f] : s.footprints) {
+                    if (!footprintVisibleTo(world, f, self) || flatDistance2(f.position, pawn.position) > t.botTrackRadius * t.botTrackRadius) continue;
+                    if (!found || f.born > bestBorn) bestBorn = f.born, at = f.position, found = true;
+                }
+                if (found) {
+                    p.botTask = BotTask::Track;
+                    p.botGoal = at;
+                }
+            }
+        }
         f32 kickD2 = 0.0f;
         const u32 kick = nearestBusyCauldron(world, self, pawn, kickD2, [&](const PlayerSlot& o) { return o.immuneFrom == self && !o.immune.ready(s.tick); });
         if (kick != kNoSlot && !grab && (standing == kNoSlot || kickD2 < upD2)) {
@@ -306,7 +357,16 @@ void think(World& world, u32 self, const Pawn& pawn) {
         const u32 hunter = nearestTagger(world, self, pawn, d2);
         const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy && !hidden(o); });
         Vec3 dropAt;
-        if (hunter != kNoSlot && d2 < t.botFleeRadius * t.botFleeRadius) {
+        // Inside the terror radius a tagger counts only if it can be seen coming this way (facing within ~60 degrees)
+        bool seen = false;
+        if (hunter != kNoSlot && d2 < t.terrorRadius * t.terrorRadius && canSee(world, pawn, *playerPawn(s, hunter))) {
+            const Vec3 h = pawnAt(s, hunter);
+            const Vec3 toMe{pawn.position.x - h.x, 0.0f, pawn.position.z - h.z};
+            const f32 len = std::sqrt(mealkit::lengthSq(toMe));
+            const Vec3 aim = s.slots[hunter].aim;
+            seen = len > 0.01f && (toMe.x * aim.x + toMe.z * aim.z) > 0.5f * len; // const-ok: zero length; cos 60 degrees
+        }
+        if (hunter != kNoSlot && (d2 < t.botFleeRadius * t.botFleeRadius || seen)) {
             p.botTask = BotTask::Flee;
             const Vec3 h = pawnAt(s, hunter);
             p.botGoal = fleeSpot(world, pawn, h);
@@ -385,7 +445,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     if (p.botTask == BotTask::Raise && p.botTarget < s.barrierCount) rethink |= s.barriers[p.botTarget].state != BarrierState::Down;
     if (rethink && !scripted(p)) think(world, self, pawn);
     p.botButtons = 0;
-    if (p.role == Role::Escaped) return {};
+    if (p.role == Role::Escaped && (p.statueLook == kNoSlot || p.botTask != BotTask::Block)) return {};
     if (!hidden(p)) p.botSince = 0;
     if (hidden(p)) {
         if (p.botSince != 0 && s.tick + 1 >= p.botSince + t.botHideTime.value) p.botButtons |= kButtonInteract;

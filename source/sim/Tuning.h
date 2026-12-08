@@ -125,6 +125,12 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::Ticks, botHideTime, mealkit::Ticks::seconds(8.0f), "봇이 캐비닛에 숨어 있는 시간 (초)");
     MEALKIT_FIELD(mealkit::f32, botCabinetRadius, 5.0f, "봇 술래가 지나가며 여는 캐비닛 거리 (m)");
     MEALKIT_FIELD(mealkit::Ticks, botCabinetRecheck, mealkit::Ticks::seconds(20.0f), "봇 술래가 같은 캐비닛을 다시 열기까지 (초)");
+    MEALKIT_FIELD(mealkit::f32, botSight, 30.0f, "봇이 보는 거리 (m, 벽에 가리면 못 봄)");
+    MEALKIT_FIELD(mealkit::f32, botHearRadius, 35.0f, "봇 술래가 젓는 가마솥(빛기둥·거품)을 알아채는 거리 (m)");
+    MEALKIT_FIELD(mealkit::Ticks, botHearTime, mealkit::Ticks::seconds(6.0f), "타이밍 실패 폭발을 기억하는 시간 (초, 맵 전체)");
+    MEALKIT_FIELD(mealkit::f32, botTrackRadius, 10.0f, "봇 술래가 발자국을 따라가기 시작하는 거리 (m)");
+    MEALKIT_FIELD(mealkit::f32, botStatueRadius, 12.0f, "조형물 봇이 막으러 가는 술래와의 거리 (m)");
+    MEALKIT_FIELD(mealkit::f32, botStatueAhead, 2.0f, "조형물 봇이 서는 곳: 술래 앞 이 거리 (m)");
     MEALKIT_FIELD(mealkit::f32, botKickRadius, 10.0f, "봇 술래가 젓는 가마솥으로 가는 거리 (m)");
     MEALKIT_FIELD(mealkit::sim::NavBakeSettings, nav, {}, "길찾기 그리드");
     MEALKIT_FIELD(mealkit::u32, botPathsPerTick, 2, "틱당 길찾기 수 (슬롯 순서)");
