@@ -18,7 +18,7 @@ u32 healTarget(const World& world, u32 healer) {
         const PlayerSlot& p = s.slots[slot];
         if (slot == healer || !isSurvivor(p) || p.health == Health::Healthy || hidden(p)) continue;
         const Pawn* other = playerPawn(s, slot);
-        if (!other) continue;
+        if (!other || !sameFloor(world, *me, *other)) continue;
         const f32 d2 = flatDistance2(other->position, me->position);
         if (d2 < bestD2) best = slot, bestD2 = d2;
     }
@@ -32,7 +32,7 @@ bool canHeal(const World& world, u32 healer, u32 target) {
     const Pawn* a = playerPawn(s, healer);
     const Pawn* b = playerPawn(s, target);
     const f32 r = world.tuning.healRange;
-    return isSurvivor(p) && p.health != Health::Healthy && !hidden(p) && a && b && flatDistance2(a->position, b->position) <= r * r;
+    return isSurvivor(p) && p.health != Health::Healthy && !hidden(p) && a && b && flatDistance2(a->position, b->position) <= r * r && sameFloor(world, *a, *b);
 }
 
 } // namespace

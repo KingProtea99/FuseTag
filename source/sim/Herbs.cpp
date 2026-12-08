@@ -24,7 +24,8 @@ bool canGather(const World& world, u32 slot) {
 bool inGatherRange(const World& world, u32 slot, u32 spot) {
     const Pawn* pawn = playerPawn(world.state, slot);
     const f32 r = world.tuning.gatherRange;
-    return pawn && spot < world.state.herbSpotCount && flatDistance2(pawn->position, world.state.herbSpots[spot].position) <= r * r;
+    return pawn && spot < world.state.herbSpotCount && flatDistance2(pawn->position, world.state.herbSpots[spot].position) <= r * r &&
+           sameFloor(world, *pawn, world.state.herbSpots[spot].position.y);
 }
 
 // The nearest source in reach with stock of a herb the slot needs (kNoSlot if none)
@@ -35,7 +36,7 @@ u32 gatherTarget(const World& world, u32 slot) {
     f32 bestD2 = world.tuning.gatherRange * world.tuning.gatherRange;
     for (u32 i = 0; i < s.herbSpotCount; ++i) {
         const HerbSpot& spot = s.herbSpots[i];
-        if (spot.stock == 0 || !wantsHerb(world, slot, spot.herb)) continue;
+        if (spot.stock == 0 || !wantsHerb(world, slot, spot.herb) || !sameFloor(world, *pawn, spot.position.y)) continue;
         const f32 d2 = flatDistance2(spot.position, pawn->position);
         if (d2 <= bestD2 && (best == kNoSlot || d2 < bestD2)) best = i, bestD2 = d2;
     }

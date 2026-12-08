@@ -19,7 +19,8 @@ bool atDoor(const World& world, u32 slot, u32 cabinet) {
     const Pawn* pawn = playerPawn(world.state, slot);
     if (!pawn || cabinet >= world.state.cabinetCount) return false;
     const f32 r = world.tuning.cabinetRange;
-    return flatDistance2(pawn->position, doorSpot(world, world.state.cabinets[cabinet])) <= r * r;
+    return flatDistance2(pawn->position, doorSpot(world, world.state.cabinets[cabinet])) <= r * r &&
+           sameFloor(world, *pawn, world.state.cabinets[cabinet].floor);
 }
 
 // The nearest free cabinet whose door the slot stands at, kNoSlot if none
@@ -29,7 +30,7 @@ u32 doorTarget(const World& world, u32 slot) {
     u32 best = kNoSlot;
     f32 bestD2 = world.tuning.cabinetRange * world.tuning.cabinetRange;
     for (u32 i = 0; i < s.cabinetCount; ++i) {
-        if (s.cabinets[i].user != kNoSlot) continue;
+        if (s.cabinets[i].user != kNoSlot || !sameFloor(world, *pawn, s.cabinets[i].floor)) continue;
         const f32 d2 = flatDistance2(pawn->position, doorSpot(world, s.cabinets[i]));
         if (d2 <= bestD2 && (best == kNoSlot || d2 < bestD2)) best = i, bestD2 = d2;
     }

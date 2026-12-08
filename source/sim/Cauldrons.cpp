@@ -18,7 +18,8 @@ bool inCauldronRange(const World& world, u32 slot, u32 cauldron) {
     const Pawn* pawn = playerPawn(world.state, slot);
     const f32 r = world.tuning.cauldronRange;
     return pawn && cauldron < world.state.cauldronCount &&
-           flatDistance2(pawn->position, world.state.cauldrons[cauldron].position) <= r * r;
+           flatDistance2(pawn->position, world.state.cauldrons[cauldron].position) <= r * r &&
+           sameFloor(world, *pawn, world.state.cauldrons[cauldron].position.y);
 }
 
 u32 nearestCauldron(const World& world, u32 slot) {
@@ -28,6 +29,7 @@ u32 nearestCauldron(const World& world, u32 slot) {
     u32 best = kNoSlot;
     f32 bestD2 = world.tuning.cauldronRange * world.tuning.cauldronRange;
     for (u32 i = 0; i < s.cauldronCount; ++i) {
+        if (!sameFloor(world, *pawn, s.cauldrons[i].position.y)) continue;
         const f32 d2 = flatDistance2(s.cauldrons[i].position, pawn->position);
         if (d2 <= bestD2 && (best == kNoSlot || d2 < bestD2)) best = i, bestD2 = d2;
     }

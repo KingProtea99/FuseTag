@@ -15,7 +15,7 @@ bool inGrabRange(const World& world, u32 tagger, u32 target) {
     const Pawn* a = playerPawn(s, tagger);
     const Pawn* b = playerPawn(s, target);
     const f32 r = world.tuning.swapRange;
-    return isSurvivor(p) && p.health == Health::Downed && a && b && flatDistance2(a->position, b->position) <= r * r;
+    return isSurvivor(p) && p.health == Health::Downed && a && b && flatDistance2(a->position, b->position) <= r * r && sameFloor(world, *a, *b);
 }
 
 // The nearest downed survivor in reach (slot order on ties)
@@ -29,7 +29,7 @@ u32 grabTarget(const World& world, u32 tagger) {
         const PlayerSlot& p = s.slots[slot];
         if (!isSurvivor(p) || p.health != Health::Downed) continue;
         const Pawn* other = playerPawn(s, slot);
-        if (!other) continue;
+        if (!other || !sameFloor(world, *me, *other)) continue;
         const f32 d2 = flatDistance2(other->position, me->position);
         if (d2 > bestD2 || (best != kNoSlot && d2 == bestD2)) continue; // in reach, the first slot on ties
         best = slot, bestD2 = d2;

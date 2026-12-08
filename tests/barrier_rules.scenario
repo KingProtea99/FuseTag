@@ -1,22 +1,22 @@
-# Magic barriers on scenes/tests/plain.scene (eight plain bots; seed 1). Survivor slot 5 raises barriers[0] holding interact from tick 867:
-# after barrierRaise (0.3 s, 9 ticks) at 876 it is a wall (a static body). Tagger slot 2 holds interact at barriers[0] from 2532
-# and breaks it after barrierBreak (2.5 s, 75 ticks) at 2607: the body is gone and it stays broken. Survivor slot 6 passes the raised
-# barriers[1] from tick 1071 in barrierPass (1.2 s, 36 ticks).
+# Magic barriers on scenes/tests/plain.scene (eight plain bots; seed 1). Survivor slot 1 raises barriers[1] holding interact from tick 3766:
+# after barrierRaise (0.3 s, 9 ticks) at 3775 it is a wall (a static body). Tagger slot 7 holds interact at barriers[0] from 4799
+# and breaks it after barrierBreak (2.5 s, 75 ticks) at 4874: the body is gone and it stays broken. Survivor slot 2 passes the raised
+# barriers[1] from tick 3918 in barrierPass (1.2 s, 36 ticks).
 # Not covered yet: a tagger standing in the barrier when it's raised (stun) - no bot match here gets one.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 1
 scene scenes/tests/plain.scene
 tick 0 barrierCount == 3
-tick 867 slots[5].action == Raise
-tick 867 barriers[0].user == 5
-tick 875 barriers[0].state == Down
-tick 876 barriers[0].state == Raised
-tick 876 slots[5].action == None
-tick 2532 slots[2].role == Tagger
-tick 2532 slots[2].action == Break
-tick 2606 barriers[0].state == Raised
-tick 2607 barriers[0].state == Broken
-tick 2607 barriers[0].body == 4294967295
-tick 1071 slots[6].role == Survivor
-tick 1071 slots[6].action == Pass
-tick 1071 slots[6].moveTicks == 36
+tick 3766 slots[1].action == Raise
+tick 3766 barriers[1].user == 1
+tick 3774 barriers[1].state == Down
+tick 3775 barriers[1].state == Raised
+tick 3775 slots[1].action == None
+tick 4799 slots[7].role == Tagger
+tick 4799 slots[7].action == Break
+tick 4873 barriers[0].state == Raised
+tick 4874 barriers[0].state == Broken
+tick 4874 barriers[0].body == 4294967295
+tick 3918 slots[2].role == Survivor
+tick 3918 slots[2].action == Pass
+tick 3918 slots[2].moveTicks == 36

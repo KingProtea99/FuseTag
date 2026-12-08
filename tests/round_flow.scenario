@@ -11,11 +11,11 @@ tick 3.1s flow.phase == Playing
 tick 3.1s matchEnd == 21690
 tick 3.1s slots[1].role == Survivor
 tick 3.1s slots[4].role == Tagger
-tick 60s hits == 8
+tick 60s hits == 6
 tick 60s swaps == 3
 tick 723s flow.phase == RoundEnd
 tick 723s escapedCount == 3
-tick 723s hits == 132
+tick 723s hits == 125
 tick 723s downs == 57
 tick 723s swaps == 69
-tick 723s heals == 109
+tick 723s heals == 43
