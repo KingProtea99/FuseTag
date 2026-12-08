@@ -105,7 +105,7 @@ void updateCabinets(World& world) {
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonQuick) != 0;
         const bool survivor = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
         const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
         switch (p.action) {

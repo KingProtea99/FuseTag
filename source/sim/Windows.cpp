@@ -131,7 +131,7 @@ void updateWindows(World& world) {
             if (k >= 1.0f) finishScriptedMove(world, slot);
             continue;
         }
-        if (p.action != Action::None || (heldButtons(world, slot) & kButtonInteract) == 0 || !canVault(world, slot)) continue;
+        if (p.action != Action::None || (heldButtons(world, slot) & kButtonQuick) == 0 || !canVault(world, slot)) continue;
         const u32 window = vaultTarget(world, playerPawn(s, slot)->position);
         if (window != kNoSlot) startVault(world, slot, window);
     }

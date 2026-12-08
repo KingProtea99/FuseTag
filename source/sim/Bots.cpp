@@ -34,6 +34,10 @@
 namespace fusetag {
 namespace {
 
+// What a bot presses for "interact" (it acts on whatever it stands at): survivors the primary button (heal, gather, stir) and Space
+// (vault, cabinet, barrier); taggers Space (grab, kick, break). Their attack is the primary button, set by the Chase task only.
+u8 interactButtons(const PlayerSlot& p) { return p.role == Role::Tagger ? kButtonFastHeld : static_cast<u8>(kButtonPrimary | kButtonFastHeld); }
+
 Vec3 feetOf(const Pawn& p) { return {p.position.x, p.position.y - p.mover.halfHeight, p.position.z}; }
 
 Vec3 clampToArena(const World& world, Vec3 p) {
@@ -229,7 +233,7 @@ u8 abilityButton(const World& world, u32 self, const Pawn& pawn) {
     case AbilityKind::Blink: use = d > set.abilityRange * 0.5f && d < set.abilityRange && ahead > 0.9f; break; // const-ok: far, straight ahead
     case AbilityKind::VineSnare: use = d > 3.0f && d < set.abilityRange * 0.75f && ahead > 0.95f; break; // const-ok: not point blank
     }
-    return use ? kButtonAbility : 0;
+    return use ? kButtonSecondary : 0;
 }
 
 // Shadow Step: fleeing a tagger that isn't close yet, crouch until it kicks in, then keep crouching (that's the run)
@@ -245,7 +249,7 @@ u8 shadowButton(const World& world, u32 self) {
 u8 deadHardButton(const World& world, u32 self) {
     const PlayerSlot& p = world.state.slots[self];
     if (!hasPerk(world, self, PerkEffect::DeadHard) || p.health != Health::Vulnerable || !p.running || p.exhaust > 0) return 0;
-    return nearestTaggerDistance(world.state, self) < world.tuning.attackRange * 1.2f ? kButtonSkill : 0; // const-ok: just outside reach
+    return nearestTaggerDistance(world.state, self) < world.tuning.attackRange * 1.2f ? kButtonPerk : 0; // const-ok: just outside reach
 }
 
 void think(World& world, u32 self, const Pawn& pawn) {
@@ -432,7 +436,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     const Vec3 feet = feetOf(pawn);
     // A cabinet, raise or break hold in progress: keep holding until it's done (or the sim cancels it)
     if (p.action == Action::Enter || p.action == Action::Open || p.action == Action::Raise || p.action == Action::Break) {
-        p.botButtons = kButtonInteract;
+        p.botButtons = interactButtons(p);
         return {};
     }
     // Crossed the window or barrier of the task (or the barrier isn't down any more): decide again now
@@ -448,7 +452,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     if (p.role == Role::Escaped && (p.statueLook == kNoSlot || p.botTask != BotTask::Block)) return {};
     if (!hidden(p)) p.botSince = 0;
     if (hidden(p)) {
-        if (p.botSince != 0 && s.tick + 1 >= p.botSince + t.botHideTime.value) p.botButtons |= kButtonInteract;
+        if (p.botSince != 0 && s.tick + 1 >= p.botSince + t.botHideTime.value) p.botButtons |= interactButtons(p);
         return {};
     }
 
@@ -485,7 +489,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     switch (p.botTask) {
     case BotTask::Grab:
         if (target && d2 < t.swapRange * t.swapRange * kWell) {
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             mealkit::sim::MoveIntent follow; // keeps up with a crawler; standing on top of the ghost body is fine
             if (d2 > t.pawnRadius * t.pawnRadius) follow.wish = p.aim;
             return follow;
@@ -493,18 +497,18 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         break;
     case BotTask::Chase: {
         const f32 reach = t.attackRange * t.botAttackReach;
-        if (target && d2 < reach * reach) p.botButtons |= kButtonAttack;
+        if (target && d2 < reach * reach) p.botButtons |= kButtonPrimary;
         break;
     }
     case BotTask::Heal:
         if (target && d2 < t.healRange * t.healRange * kWell) {
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             return {};
         }
         break;
     case BotTask::Gather:
         if (d2 < t.gatherRange * t.gatherRange * kWell) {
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             return {};
         }
         break;
@@ -515,19 +519,19 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     case BotTask::Pass:
     case BotTask::Break:
         if (d2 < t.pawnRadius * t.pawnRadius * 4.0f) { // const-ok: at the spot (two radii)
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             return {};
         }
         break;
     case BotTask::Kick:
         if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             return {};
         }
         break;
     case BotTask::Stir:
         if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
-            p.botButtons |= kButtonInteract;
+            p.botButtons |= interactButtons(p);
             // Timing check: press botReaction after the needle enters the zone (in time while the zone is longer), except
             // botSkillMiss percent of the needles, pressed early (before the zone) instead
             if (p.skillStart != 0) {
@@ -538,7 +542,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
                 if (s.tick + 1 < p.skillStart) return {}; // the warning: the needle hasn't started
                 const u32 elapsed = s.tick + 1 - p.skillStart;
                 const u32 pressAt = p.botSkillMiss ? p.skillZone / 2 : p.skillZone + std::min(t.botReaction.value, t.skillZone.value);
-                if (elapsed >= pressAt) p.botButtons |= kButtonSkill;
+                if (elapsed >= pressAt) p.botButtons |= kButtonFast;
             }
             return {};
         }

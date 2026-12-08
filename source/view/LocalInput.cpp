@@ -24,12 +24,13 @@ GameInput LocalInput::sample(const input::Actions& actions, const GameCamera& ca
     const Vec3 aim = normalize(Vec3{forward.x, 0.0f, forward.z});
     g.aimX = quantize(aim.x);
     g.aimZ = quantize(aim.z);
-    if (walking) g.buttons |= kButtonWalk;
+    if (running || actions.down("run")) g.buttons |= kButtonRun;
     if (actions.down("crouch")) g.buttons |= kButtonCrouch;
-    if (actions.down("interact")) g.buttons |= kButtonInteract;
-    if (attackLatch || actions.down("attack")) g.buttons |= kButtonAttack;
-    if (abilityLatch || actions.down("ability")) g.buttons |= kButtonAbility;
-    if (skillLatch) g.buttons |= kButtonSkill; // a press, not held
+    if (primaryLatch || actions.down("primary")) g.buttons |= kButtonPrimary;
+    if (secondaryLatch || actions.down("secondary")) g.buttons |= kButtonSecondary;
+    if (fastLatch) g.buttons |= kButtonFast; // a press, kept until the next tick
+    if (actions.down("fast")) g.buttons |= kButtonFastHeld;
+    if (perkLatch) g.buttons |= kButtonPerk; // a press, kept until the next tick
     return g;
 }
 

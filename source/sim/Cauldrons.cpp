@@ -112,7 +112,7 @@ void stir(World& world, u32 slot) {
                                     static_cast<f32>(p.skillZone) / static_cast<f32>(world.tickRate)));
     } else if (p.skillStart != 0 && s.tick + 1 >= p.skillStart) { // before that it is the warning: presses are ignored
         const u32 elapsed = s.tick + 1 - p.skillStart;
-        if ((heldButtons(world, slot) & kButtonSkill) != 0) {
+        if ((heldButtons(world, slot) & kButtonFast) != 0) {
             const bool hit = elapsed >= p.skillZone && elapsed <= p.skillZone + skillZoneTicks(world, slot);
             endSkillCheck(world, slot, hit, hit && elapsed <= p.skillZone + t.skillGreat.value);
         } else if (elapsed >= t.skillNeedle.value) {
@@ -155,7 +155,8 @@ void updateCauldrons(World& world) {
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        // Survivors stir and kick holding the primary button; a tagger kicks holding Space
+        const bool held = (heldButtons(world, slot) & (isTagger(p) ? kButtonQuick : kButtonPrimary)) != 0;
         if (p.action == Action::Stir) {
             if (!held || !canStir(world, slot) || !inCauldronRange(world, slot, p.actionTarget)) cancelAction(world, slot);
             else stir(world, slot);

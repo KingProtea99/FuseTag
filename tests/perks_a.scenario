@@ -4,7 +4,7 @@
 #   QuickHands: first counted at 356.
 #   Sealing Sill: a survivor vaults window 1 at 220: sealed until the vault ends + 15 s (697).
 #   Dash: slot 0 at tick 92: 1.5x until 182, exhausted for 40 s.
-#   Leap: slot 1 vaults while running at 6506 in 18 ticks instead of 27.
+#   Leap: slot 1 vaults while running at 11273 in 18 ticks instead of 27.
 #   Shadow Step: slot 5 at 209: crouched running until 329.
 #   Dead Hard: slot 7 at 537: attacks withstood until 552 (0.5 s).
 #   Firewall: slot 4 at 1063 (cooldown until 1963).
@@ -25,10 +25,10 @@ tick 92 perkUses[4] == 2
 tick 92 slots[0].perkBoost.readyTick == 182
 tick 92 slots[0].perkBoostMul == 1.5
 tick 92 slots[0].exhaust == 1200
-tick 6505 perkUses[6] == 0
-tick 6506 perkUses[6] == 1
-tick 6506 slots[1].action == Vault
-tick 6506 slots[1].moveTicks == 18
+tick 11272 perkUses[6] == 0
+tick 11273 perkUses[6] == 1
+tick 11273 slots[1].action == Vault
+tick 11273 slots[1].moveTicks == 18
 tick 208 perkUses[7] == 0
 tick 209 perkUses[7] == 1
 tick 209 slots[5].shadow.readyTick == 329

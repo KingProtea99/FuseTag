@@ -39,14 +39,23 @@ using mealkit::Vec3;
 using mealkit::sim::Id;
 using mealkit::sim::TickTimer;
 
-// Buttons held this tick (walk is a toggle on the view side; the input carries its current state)
-inline constexpr u8 kButtonWalk = 1;
+// Buttons held this tick (docs/DBD_OVERHAUL.md 6.4). The same button means different things by role, decided here in sim/, never
+// in the view: a role swap on a tick then can't cross the inputs.
+//   Primary:   survivor = hold work (heal, gather, stir, kick a cauldron); tagger = attack (held = lunge)
+//   Secondary: tagger = set ability
+//   Fast:      Space, a press latched until the next tick (survivor: timing check; vault, cabinet and barrier start). FastHeld: Space is down
+//              (holds that go on while it stays down: tagger grab, cauldron kick, barrier raise/break; windows and cabinets start on either)
+//   Perk:      E, a press latched until the next tick: activated perks (Dead Hard)
+//   Run:       survivors walk unless this is held (walking = quiet, no footprints); taggers always move at their own speed
+inline constexpr u8 kButtonRun = 1;
 inline constexpr u8 kButtonCrouch = 2;
-inline constexpr u8 kButtonInteract = 4; // hold: grab, heal, gather, stir, kick (later: windows, cabinets, barriers)
-inline constexpr u8 kButtonAttack = 8;   // tagger basic attack; held = lunge
-inline constexpr u8 kButtonAbility = 16; // tagger set ability (M4)
-inline constexpr u8 kButtonSkill = 32;   // timing check (a press), Dead Hard (M4)
-inline constexpr u8 kButtonAuto = 0x80;  // the bot AI drives this player (--bot, headless tests); part of the input, so deterministic
+inline constexpr u8 kButtonPrimary = 4;
+inline constexpr u8 kButtonSecondary = 8;
+inline constexpr u8 kButtonFast = 16;
+inline constexpr u8 kButtonFastHeld = 32;
+inline constexpr u8 kButtonPerk = 64;
+inline constexpr u8 kButtonAuto = 0x80; // the bot AI drives this player (--bot, headless tests); part of the input, so deterministic
+inline constexpr u8 kButtonQuick = kButtonFast | kButtonFastHeld; // "Space": the quick actions and holds
 
 inline constexpr u32 kNoSlot = 0xFFFFFFFFu;
 inline constexpr u32 kBotPathPoints = 12; // waypoints kept per bot (a longer path is searched again later)

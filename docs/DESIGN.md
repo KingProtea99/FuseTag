@@ -198,12 +198,15 @@ Ability key: right click.
 | Action | Default key |
 |---|---|
 | `move` / `look` | WASD / mouse |
-| `walk` (toggle) | Alt |
+| `run` (hold) / `runToggle` | Shift / unbound. Survivors walk (quiet, no footprints) unless running; taggers always move at their own speed |
 | `crouch` | Ctrl |
-| `interact` (gather, stir, heal, window, cabinet, barrier, swap, kick) | E (hold) |
-| `attack` / `ability` (tagger) | Left / right click |
-| `skillcheck` (timing check, Dead Hard) | Space |
+| `primary` | Left click. Survivor: hold to gather, stir, heal, kick a cauldron. Tagger: attack (hold = lunge) |
+| `secondary` | Right click. Tagger: set ability |
+| `fast` | Space. Survivor: window, cabinet, barrier, timing check. Tagger: window, cabinet, barrier break; hold for grab and cauldron kick |
+| `activePerk` | E. Activated perks (Dead Hard) |
 | `ping` | Middle click |
+
+The input carries these buttons as they are (`GameInput.buttons`, `sim/World.h`); `sim/` decides what each means for a survivor or a tagger, so a role swap on a tick can't cross the inputs. Bots press the same bits (`interactButtons` in `sim/Bots.cpp`) and always run.
 
 ## Screens and UI (Deadlock layout, magic fantasy style)
 

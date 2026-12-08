@@ -96,7 +96,7 @@ void updateHealing(World& world) {
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
         const bool able = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && !scripted(p) && playerPawn(s, slot);
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonPrimary) != 0;
         if (p.action == Action::Heal) {
             if (!able || !held || !canHeal(world, slot, p.actionTarget)) cancelAction(world, slot);
             else ++p.actionTicks;

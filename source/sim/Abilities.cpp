@@ -105,7 +105,7 @@ void useAbilities(World& world) {
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
         if (!isTagger(p) || p.plain || !playerPawn(s, slot) || frozen(s, slot) || p.lunge != 0 || p.action != Action::None) continue;
-        if ((heldButtons(world, slot) & kButtonAbility) == 0 || !p.abilityReady.ready(s.tick)) continue;
+        if ((heldButtons(world, slot) & kButtonSecondary) == 0 || !p.abilityReady.ready(s.tick)) continue;
         if (p.setId >= world.tables.sets.size()) continue;
         const CharacterSet& set = world.tables.sets[p.setId];
         p.abilityReady.start(s.tick, set.abilityCooldown);

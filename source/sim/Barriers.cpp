@@ -93,7 +93,7 @@ void updateBarriers(World& world) {
         PlayerSlot& p = s.slots[slot];
         if (p.stunned.readyTick == s.tick && s.tick > 0)
             world.events.push(makeEvent(EventKind::StunEnd, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonQuick) != 0;
         const bool survivor = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && playerPawn(s, slot);
         const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
         if (p.action == Action::Raise || p.action == Action::Break) {

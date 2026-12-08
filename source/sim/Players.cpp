@@ -169,7 +169,8 @@ void movePawns(World& world) {
             }
         }
         const u8 buttons = heldButtons(world, slot);
-        p.walking = (buttons & kButtonWalk) != 0;
+        // Survivors walk (quiet) unless the run button is held; bots always run (they are never quiet on purpose)
+        p.walking = p.role == Role::Survivor && !bot && (buttons & kButtonRun) == 0;
         p.crouching = (buttons & kButtonCrouch) != 0 && p.role == Role::Survivor;
         if (scripted(p) || hidden(p)) continue; // the body follows a script (sim/Windows.cpp) or sits in a cabinet
         // Standing still: held or stunned players, and hold interactions except grabbing and kicking (those may move: keeping up

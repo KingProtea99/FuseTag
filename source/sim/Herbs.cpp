@@ -72,7 +72,7 @@ void gather(World& world) {
     WorldState& s = world.state;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonPrimary) != 0;
         if (p.action == Action::Gather) {
             const u32 i = p.actionTarget;
             if (!held || !canGather(world, slot) || !inGatherRange(world, slot, i) || s.herbSpots[i].stock == 0 ||

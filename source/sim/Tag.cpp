@@ -100,7 +100,7 @@ void updateGrabs(World& world) {
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
         const bool able = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
-        const bool held = (heldButtons(world, slot) & kButtonInteract) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonQuick) != 0;
         if (p.action == Action::Grab) {
             if (!able || !held || !inGrabRange(world, slot, p.actionTarget)) {
                 cancelAction(world, slot);

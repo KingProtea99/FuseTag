@@ -71,7 +71,7 @@ void updatePerks(World& world) {
         }
         // Dead Hard: vulnerable, running, the skill press
         if (const PerkKind* dh = perkOf(world, slot, PerkEffect::DeadHard)) {
-            if (p.health == Health::Vulnerable && p.running && ready(world, slot) && (heldButtons(world, slot) & kButtonSkill) != 0 &&
+            if (p.health == Health::Vulnerable && p.running && ready(world, slot) && (heldButtons(world, slot) & kButtonPerk) != 0 &&
                 p.action == Action::None) {
                 p.deadHard.start(s.tick, dh->time);
                 exhaust(world, slot);

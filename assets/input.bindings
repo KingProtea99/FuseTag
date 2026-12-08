@@ -6,34 +6,38 @@ action move Axis2
   keys W S A D Up Down Left Right
   pad LeftStick
 
-action walk
-  label Walk (toggle)
-  keys Alt
+action run
+  label Run (hold)
+  keys Shift
+  pad LeftThumb
+
+action runToggle
+  label Run (toggle)
 
 action crouch
   label Crouch
   keys Control
   pad B
 
-action interact
-  label Interact (hold)
-  keys E
-  pad X
-
-action attack
-  label Attack
+action primary
+  label Work / Attack (hold)
   mouse Left
   pad RightTrigger
 
-action ability
+action secondary
   label Ability
   mouse Right
   pad LeftTrigger
 
-action skill
-  label Timing check
+action fast
+  label Quick action / Timing check
   keys Space
   pad A
+
+action activePerk
+  label Activate perk
+  keys E
+  pad LeftShoulder
 
 action ping
   label Ping

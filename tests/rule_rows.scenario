@@ -23,8 +23,8 @@ tick 16s parts[1].list[0].rule == 4294967295
 tick 16s parts[3].list[0].rule == 3817136361
 tick 16s parts[2].list[0].rule == 4294967295
 tick 16s parts[2].list[1].rule == 4294967295
-# 31 s: the second cold snap; slot 1 is the only one in the mud and has both (the snap first: its mud slot was taken)
+# 31 s: the second cold snap; slot 1 is the only one in the mud and has both (mud first: it was in the mud before the snap began; the snap took the next free entry)
 tick 31s parts[8].inside == 2
 tick 31s parts[0].list[0].rule == 809949796
-tick 31s parts[1].list[0].rule == 809949796
-tick 31s parts[1].list[1].rule == 3817136361
+tick 31s parts[1].list[0].rule == 3817136361
+tick 31s parts[1].list[1].rule == 809949796

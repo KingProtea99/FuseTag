@@ -79,7 +79,7 @@ void updateAttacks(World& world) {
             p.lunge = 0;
             continue;
         }
-        const bool held = (heldButtons(world, slot) & kButtonAttack) != 0;
+        const bool held = (heldButtons(world, slot) & kButtonPrimary) != 0;
         if (p.lunge == 0) {
             if (!held || frozen(s, slot) || !p.attackCooldown.ready(s.tick) || p.action != Action::None) continue;
             world.events.push(makeEvent(EventKind::Attack, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
