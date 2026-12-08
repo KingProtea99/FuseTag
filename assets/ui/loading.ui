@@ -13,6 +13,7 @@ board loading 1920 1080
     constraints center center
     key loading.text
     fontSize 44
+    font $display
     color $text
     textAlign center
   end

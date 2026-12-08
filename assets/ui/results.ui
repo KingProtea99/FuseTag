@@ -25,6 +25,7 @@ board results 1920 1080
       size fill hug
       key results.title
       fontSize 48
+      font $display
       color $text
       textAlign center
     end

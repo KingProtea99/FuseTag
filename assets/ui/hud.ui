@@ -103,6 +103,7 @@ board hud 1920 1080
     text time
       content {timeLeft:time}
       fontSize 48
+      font $bold
       color $text
       when {endgame} color $taggerText
       textAlign right
@@ -148,6 +149,7 @@ board hud 1920 1080
     text role
       key hud.role.tagger
       fontSize $fontBanner
+      font $display
       color $text
       style hudText
     end
@@ -170,6 +172,7 @@ board hud 1920 1080
     text role
       key hud.role.survivor
       fontSize $fontBanner
+      font $display
       color $text
       style hudText
     end
@@ -346,6 +349,7 @@ board hud 1920 1080
         text key
           content {prompt1Key}
           fontSize $fontLabel
+          font $bold
           color $text
           maxLines 1
         end
@@ -369,6 +373,7 @@ board hud 1920 1080
         text key
           content {prompt2Key}
           fontSize $fontLabel
+          font $bold
           color $text
           maxLines 1
         end
@@ -501,6 +506,7 @@ board hud 1920 1080
       size fill hug
       key hud.statueChoose
       fontSize $fontTitle
+      font $display
       color $escaped
       textAlign center
     end
@@ -662,6 +668,7 @@ board hud 1920 1080
     visible countdown
     content {countdown}
     fontSize 180
+    font $display
     color $text
     textAlign center
     style hudText
@@ -673,6 +680,7 @@ board hud 1920 1080
     key hud.matchOver
     visible matchOver
     fontSize 72
+    font $display
     color $text
     textAlign center
     style hudText

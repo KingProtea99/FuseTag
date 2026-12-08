@@ -24,6 +24,7 @@ board lobby 1920 1080
       text title
         content {title}
         fontSize 40
+        font $display
         color $text
       end
       text playersLabel

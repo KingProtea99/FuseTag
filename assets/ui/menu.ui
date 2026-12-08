@@ -20,6 +20,7 @@ board menu 1920 1080
       size fill hug
       key game.title
       fontSize 44
+      font $display
       color $text
       textAlign center
     end

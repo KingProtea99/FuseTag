@@ -27,6 +27,7 @@ board message 1920 1080
       size fill hug
       content {title}
       fontSize 36
+      font $display
       color $text
       textAlign center
     end

@@ -27,6 +27,7 @@ board pause 1920 1080
       key pause.title
       visible offline
       fontSize 40
+      font $display
       color $text
       textAlign center
     end
@@ -35,6 +36,7 @@ board pause 1920 1080
       key pause.titleOnline
       visible !offline
       fontSize 30
+      font $display
       color $text
       textAlign center
     end

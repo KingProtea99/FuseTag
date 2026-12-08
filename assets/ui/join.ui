@@ -18,6 +18,7 @@ board join 1920 1080
     text title
       key join.title
       fontSize 40
+      font $display
       color $text
     end
     text lanLabel

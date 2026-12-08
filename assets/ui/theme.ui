@@ -126,3 +126,7 @@ style hudButton
   on hover fill $buttonHover
   on pressed fill $buttonPressed
 end
+
+# Fonts (assets/fonts, SIL OFL): display = titles, banners, countdown (docs/ART_DIRECTION.md 3); bold = numbers and key caps
+font display SongMyung-Regular
+font bold Pretendard-Bold

@@ -20,6 +20,7 @@ board title 1920 1080
     constraints center center
     key game.title
     fontSize 104
+    font $display
     color $text
     textAlign center
   end

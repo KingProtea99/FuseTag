@@ -47,6 +47,8 @@
 | 라틴 장식 | Cinzel (OFL) | 로고, 영문 장식 |
 | 본문·수치 | Pretendard Medium + Bold (OFL) | 나머지 전부 |
 
+theme.ui 글꼴 토큰: `font $display`(송명: 배너, 화면 제목, 카운트다운, 결과), `font $bold`(Pretendard Bold: 시간, 키캡). 나머지는 기본 Pretendard Medium.
+
 크기 토큰 (1080p px, UI 배율이 곱해짐): `fontMicro 14` · `fontLabel 16` · `fontList 18` · `fontBody 20` · `fontTitle 28` · `fontBanner 40` · `fontDisplay 96`. `fontDisplay`는 역할 교체 배너에만.
 
 ## 4. 간격·모양·움직임

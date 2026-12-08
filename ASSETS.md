@@ -9,7 +9,12 @@ Everything under `assets/` and `art/` is made for this game from code:
 | `assets/lut/moonlight.cube` | `art/lut/make_moonlight_lut.py` (Python standard library) |
 | `assets/effects/*.fx`, `assets/scenes/*.scene`, `assets/tables/*.table` | written by hand / the editor |
 
-Exception: `assets/fonts/Pretendard-Medium.otf` is [Pretendard](https://github.com/orioncactus/pretendard) under the SIL Open Font License 1.1 (`assets/fonts/Pretendard-OFL.txt`, ship it next to the font).
+Exceptions (fonts, SIL Open Font License 1.1; ship each license file next to its font):
+
+| File | Font | License file | Source (downloaded 2026-12-08) |
+|---|---|---|---|
+| `assets/fonts/Pretendard-Medium.otf`, `Pretendard-Bold.otf` | [Pretendard](https://github.com/orioncactus/pretendard) | `Pretendard-OFL.txt` | `orioncactus/pretendard` `packages/pretendard/dist/public/static/` |
+| `assets/fonts/SongMyung-Regular.ttf` | Song Myung (The SongMyung Project Authors) | `SongMyung-OFL.txt` | `google/fonts` `ofl/songmyung/` |
 
 ## Third-party packs (CC0)
 

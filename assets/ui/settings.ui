@@ -25,6 +25,7 @@ board settings 1920 1080
     text title
       key settings.title
       fontSize 40
+      font $display
       color $text
     end
     frame tabs
