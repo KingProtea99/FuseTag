@@ -11,6 +11,8 @@
 #                 Without it the models keep their base colors and only get the shared material settings
 #   --height      scale one model (file name without extension) so it is that tall (1 unit = 1 m: survivors 1.7, taggers 2.1-2.4, doors 2.4)
 #   --kind        triangle budget: character 4000, prop 1500 (default prop). Over budget is a warning, never a silent decimate
+#   --keep-actions  comma list: only these animation clips are exported (a KayKit character carries 76-95; the game uses a dozen)
+#   --drop-meshes   comma list of name parts: mesh objects whose name contains one are removed (weapons, shields, props held in the hands)
 #   --make-atlas  writes the palette texture of docs/DBD_OVERHAUL.md 1.2 (16x16 cells, vertical gradients) to that png and exits
 # Rigged models: the scale goes on the armature (not applied), and the animations are kept. The importer flips z, and view/Draw.cpp turns
 # characters half way round (see make_models.py).
@@ -37,11 +39,11 @@ PALETTE = [
 
 def args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = {"pack": None, "out": None, "atlas": None, "height": {}, "kind": "prop", "make_atlas": None}
+    out = {"pack": None, "out": None, "atlas": None, "height": {}, "kind": "prop", "make_atlas": None, "keep_actions": None, "drop_meshes": None}
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--pack", "--out", "--atlas", "--kind", "--make-atlas") and i + 1 < len(argv):
+        if a in ("--pack", "--out", "--atlas", "--kind", "--make-atlas", "--keep-actions", "--drop-meshes") and i + 1 < len(argv):
             out[a[2:].replace("-", "_")] = argv[i + 1]
             i += 2
         elif a == "--height" and i + 1 < len(argv):
@@ -173,10 +175,32 @@ def triangles(meshes):
     return total
 
 
-def process(path, out_dir, atlas, heights, kind):
+def drop_meshes(parts):
+    for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
+        if any(part in obj.name for part in parts):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+
+def keep_actions(names):
+    for action in list(bpy.data.actions):
+        if action.name not in names:
+            bpy.data.actions.remove(action)
+    for obj in bpy.data.objects:  # the NLA strips and the active action must not point at removed clips
+        if obj.animation_data and obj.animation_data.action and obj.animation_data.action.name not in names:
+            obj.animation_data.action = None
+    missing = [n for n in names if n not in bpy.data.actions]
+    if missing:
+        print("  warning: clips not found:", ", ".join(missing))
+
+
+def process(path, out_dir, atlas, heights, kind, keep=None, drop=None):
     reset()
     import_file(path)
     name = os.path.splitext(os.path.basename(path))[0]
+    if drop:
+        drop_meshes(drop)
+    if keep:
+        keep_actions(keep)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     roots = [o for o in bpy.data.objects if o.parent is None]
     print(name, "- %d mesh object(s)" % len(meshes))
@@ -211,7 +235,9 @@ def main():
     files = [pack] if os.path.isfile(pack) else sorted(os.path.join(pack, f) for f in os.listdir(pack) if f.lower().endswith(EXTENSIONS))
     if not files:
         sys.exit("no model files in " + pack)
-    done = sum(1 for f in files if process(f, out_dir, atlas, a["height"], a["kind"]))
+    keep = a["keep_actions"].split(",") if a["keep_actions"] else None
+    drop = a["drop_meshes"].split(",") if a["drop_meshes"] else None
+    done = sum(1 for f in files if process(f, out_dir, atlas, a["height"], a["kind"], keep, drop))
     print("import_pack: %d of %d file(s) written to %s" % (done, len(files), out_dir))
 
 
