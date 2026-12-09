@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Moonmire 평면도 초안</title>
+<style>
+  :root { --ink0:#0A0D13; --ink1:#121722; --line:#E6EBF538; --text:#E6EBF5; --dim:#9BA4B4; --mute:#5F6878;
+          --moon:#9FB8FF; --surv:#2EC4B6; --tag:#C8102E; --gold:#E9C46A; --candle:#FFB45A; }
+  body { margin:0; background:var(--ink0); color:var(--text); font:14px/1.5 Pretendard, system-ui, sans-serif; }
+  header { padding:20px 28px 8px; }
+  h1 { margin:0; font-size:22px; font-weight:600; }
+  header p { margin:4px 0 0; color:var(--dim); }
+  .wrap { display:flex; gap:24px; padding:12px 28px 28px; align-items:flex-start; flex-wrap:wrap; }
+  svg { background:#1a1d1a; border:1px solid var(--line); max-width:100%; height:auto; }
+  aside { flex:1; min-width:300px; max-width:440px; }
+  aside h2 { font-size:15px; margin:18px 0 6px; color:var(--moon); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td { padding:3px 6px; border-bottom:1px solid #E6EBF514; vertical-align:top; }
+  .sw { display:inline-block; width:12px; height:12px; vertical-align:-2px; margin-right:6px; }
+  label { color:var(--dim); margin-right:14px; cursor:pointer; user-select:none; }
+  .lbl { font:600 11px Pretendard, system-ui, sans-serif; fill:#E6EBF5; paint-order:stroke; stroke:#0A0D13; stroke-width:3px; }
+  .lbl-s { font:10px Pretendard, system-ui, sans-serif; fill:#C9D0DC; paint-order:stroke; stroke:#0A0D13; stroke-width:3px; }
+  .lbl-big { font:700 13px Pretendard, system-ui, sans-serif; fill:#fff; paint-order:stroke; stroke:#0A0D13; stroke-width:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>달그늘 늪 (Moonmire) — 평면도 초안 v0</h1>
+  <p>104 × 88 m · 위 = 북(+z) · 1칸 = 8 m(타일 소켓) · 문서: docs/VISUAL_OVERHAUL_2026-12-10/02_MAP_SWAMP.md</p>
+</header>
+<div class="wrap">
+<div>
+  <div style="margin-bottom:8px">
+    <label><input type="checkbox" id="tGrid" checked> 8 m 격자</label>
+    <label><input type="checkbox" id="tContour" checked> 등고선</label>
+    <label><input type="checkbox" id="tTiles" checked> 추격 타일</label>
+    <label><input type="checkbox" id="tObj" checked> 가마솥·약초·스폰</label>
+    <label><input type="checkbox" id="tReach"> 가마솥 32 m 반경</label>
+  </div>
+<svg id="map" viewBox="-40 -40 912 784" width="912" height="784" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 1 m = 8 px; svg x = x*8, y = (88 - z)*8 -->
+    <radialGradient id="hill" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#5d6a4c"/><stop offset="0.55" stop-color="#4a5640"/><stop offset="1" stop-color="#3a4234" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="basin" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#15130f"/><stop offset="0.7" stop-color="#231f19"/><stop offset="1" stop-color="#2f2a22" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="reeds" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M2 9 L3 3 M6 10 L7 4 M8 8 L9 2" stroke="#6d7350" stroke-width="1"/>
+    </pattern>
+    <pattern id="water" width="14" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 3 Q3.5 1 7 3 T14 3" stroke="#1d2a33" fill="none" stroke-width="1"/>
+    </pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+
+  <!-- outside play area -->
+  <rect x="-40" y="-40" width="912" height="784" fill="#101310"/>
+  <!-- black water backdrop (NW, outside) -->
+  <path d="M-40 -40 H300 Q260 -10 200 -14 Q120 -4 60 -18 Q10 -6 -6 40 Q-14 120 -40 160 Z" fill="#0c141a"/>
+  <path d="M-40 -40 H300 Q260 -10 200 -14 Q120 -4 60 -18 Q10 -6 -6 40 Q-14 120 -40 160 Z" fill="url(#water)"/>
+  <text class="lbl-s" x="40" y="-22">검은 물 (배경, 진입 불가)</text>
+
+  <!-- play area ground -->
+  <rect x="0" y="0" width="832" height="704" fill="#33302a"/>
+  <!-- ground variation blobs -->
+  <g filter="url(#soft)" opacity="0.8">
+    <ellipse cx="140" cy="300" rx="120" ry="90" fill="#3a3a2e"/>
+    <ellipse cx="520" cy="360" rx="110" ry="70" fill="#3c3b2f"/>
+    <ellipse cx="330" cy="610" rx="150" ry="70" fill="#3b3a2c"/>
+    <ellipse cx="700" cy="440" rx="90" ry="80" fill="#2f2c26"/>
+  </g>
+
+  <!-- dry channel (-1.2 m): NW landing -> south of the boat -> SE basin -->
+  <path id="channel" d="M60 40 C120 120 150 170 210 230 S300 330 340 370 S470 430 520 470 S600 520 640 545"
+        fill="none" stroke="#221f1a" stroke-width="64" stroke-linecap="round"/>
+  <path d="M60 40 C120 120 150 170 210 230 S300 330 340 370 S470 430 520 470 S600 520 640 545"
+        fill="none" stroke="#1a1814" stroke-width="30" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- larder basin (-1.5 m), centre (82,22) r 11 -->
+  <circle cx="656" cy="528" r="104" fill="url(#basin)"/>
+  <!-- willow hill (+4 m), centre (78,68) -->
+  <ellipse cx="624" cy="160" rx="150" ry="120" fill="url(#hill)"/>
+
+  <!-- levee (+2.5 m): (6,30) -> (100,58) diagonal, three breaches -->
+  <g stroke-linecap="round">
+    <path d="M48 464 L220 400" stroke="#4d4737" stroke-width="38"/>
+    <path d="M262 384 L470 308" stroke="#4d4737" stroke-width="38"/>
+    <path d="M512 292 L640 246" stroke="#4d4737" stroke-width="38"/>
+    <path d="M682 230 L800 240" stroke="#4d4737" stroke-width="38"/>
+    <path d="M48 464 L220 400 M262 384 L470 308 M512 292 L640 246 M682 230 L800 240" stroke="#6a6249" stroke-width="10" fill="none"/>
+  </g>
+
+  <!-- reed marsh F -->
+  <path d="M200 610 C240 560 330 545 420 560 C470 572 480 640 430 680 C360 700 250 700 205 668 Z" fill="url(#reeds)" opacity="0.9"/>
+
+  <!-- contours -->
+  <g id="contour" fill="none" stroke="#E6EBF5" stroke-opacity="0.22" stroke-dasharray="3 4">
+    <ellipse cx="624" cy="160" rx="132" ry="104"/>
+    <ellipse cx="628" cy="150" rx="96" ry="74"/>
+    <ellipse cx="632" cy="140" rx="60" ry="46"/>
+    <circle cx="656" cy="528" r="86"/>
+    <circle cx="656" cy="528" r="60"/>
+    <text class="lbl-s" x="690" y="100" stroke-opacity="1">+4</text>
+    <text class="lbl-s" x="740" y="190">+2</text>
+    <text class="lbl-s" x="700" y="600">−1.5</text>
+    <text class="lbl-s" x="250" y="300">수로 −1.2</text>
+    <text class="lbl-s" x="96" y="436">둑 +2.5</text>
+  </g>
+
+  <!-- 8 m grid -->
+  <g id="grid" stroke="#E6EBF5" stroke-opacity="0.07">
+    <script>/* drawn by JS below */</script>
+  </g>
+
+  <!-- ================= landmarks ================= -->
+  <!-- A Glasswake: centre (46,44), 32x11 m, rotated -18deg -->
+  <g transform="translate(368 352) rotate(-18)">
+    <path d="M-128 -40 L100 -40 Q136 -30 140 0 Q136 30 100 40 L-128 40 Q-136 0 -128 -40 Z" fill="#4b3d31" stroke="#7d6a55" stroke-width="2"/>
+    <rect x="-70" y="-30" width="110" height="60" rx="26" fill="#9FB8FF" fill-opacity="0.18" stroke="#9FB8FF" stroke-opacity="0.7"/>
+    <rect x="-150" y="-26" width="22" height="52" fill="#3a2f26" stroke="#7d6a55"/>
+    <circle cx="70" cy="-14" r="8" fill="#5a4a3c" stroke="#9a8770"/>
+    <!-- stairs -->
+    <path d="M140 0 L170 -6" stroke="#cdbb9a" stroke-width="6"/>
+    <path d="M-128 34 L-150 58" stroke="#cdbb9a" stroke-width="6"/>
+    <path d="M0 -40 L0 -64" stroke="#cdbb9a" stroke-width="6"/>
+    <!-- hull breaches -->
+    <path d="M-30 40 h22" stroke="#111" stroke-width="7"/>
+  </g>
+  <text class="lbl-big" x="300" y="300">A 온실선 "글래스웨이크"</text>
+  <text class="lbl-s" x="300" y="314">선창 −1.2 · 갑판 +2.2 · 유리온실 +5 · 바깥 계단 3</text>
+
+  <!-- B Larder: centre (82,22), 18x12 m on stilts -->
+  <g transform="translate(656 528) rotate(8)">
+    <g fill="#7d6a55">
+      <circle cx="-64" cy="-40" r="3"/><circle cx="-32" cy="-40" r="3"/><circle cx="0" cy="-40" r="3"/><circle cx="32" cy="-40" r="3"/><circle cx="64" cy="-40" r="3"/>
+      <circle cx="-64" cy="0" r="3"/><circle cx="-32" cy="0" r="3"/><circle cx="0" cy="0" r="3"/><circle cx="32" cy="0" r="3"/><circle cx="64" cy="0" r="3"/>
+      <circle cx="-64" cy="40" r="3"/><circle cx="-32" cy="40" r="3"/><circle cx="0" cy="40" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="64" cy="40" r="3"/>
+    </g>
+    <rect x="-72" y="-48" width="144" height="96" fill="#5b4a3a" fill-opacity="0.55" stroke="#a08b70" stroke-width="2" stroke-dasharray="6 3"/>
+    <path d="M-72 -10 L-104 -22" stroke="#cdbb9a" stroke-width="6"/>
+    <path d="M72 20 L104 34" stroke="#cdbb9a" stroke-width="6"/>
+  </g>
+  <rect x="540" y="590" width="26" height="14" fill="#6B4B35" stroke="#a07a5a"/>
+  <text class="lbl-s" x="510" y="618">수문</text>
+  <text class="lbl-big" x="600" y="460">B 소금 저장고</text>
+  <text class="lbl-s" x="600" y="474">분지 −1.5 · 바닥 +2.6 · 다락 +5</text>
+
+  <!-- C Mother Willow: (78,68) -->
+  <g transform="translate(624 160)">
+    <circle r="120" fill="#2c3a2a" fill-opacity="0.45" stroke="#5c7050" stroke-opacity="0.6" stroke-dasharray="2 5"/>
+    <g stroke="#6e5b47" stroke-width="10" stroke-linecap="round" fill="none">
+      <path d="M0 0 Q-40 10 -78 36"/><path d="M0 0 Q30 30 60 66"/><path d="M0 0 Q50 -10 86 -18"/>
+      <path d="M0 0 Q-20 -40 -40 -70"/><path d="M0 0 Q20 -40 30 -76"/><path d="M0 0 Q-50 -6 -90 -20"/>
+    </g>
+    <circle r="28" fill="#4a3c30" stroke="#8a7560" stroke-width="2"/>
+    <circle r="14" fill="#1a1612"/>
+    <circle cx="0" cy="-90" r="16" fill="#9FB8FF" fill-opacity="0.15" stroke="#9FB8FF" stroke-opacity="0.5"/>
+  </g>
+  <text class="lbl-big" x="540" y="22">C 어미 버드나무</text>
+  <text class="lbl-s" x="540" y="36">언덕 +4 · 뿌리 아치 3 · 속 빈 줄기</text>
+
+  <!-- D Old Landing: (14,76) pier runs NW -->
+  <g>
+    <path d="M140 96 L40 24" stroke="#8c7558" stroke-width="22" stroke-linecap="square"/>
+    <path d="M140 96 L40 24" stroke="#5e4c3a" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="120" y="70" width="64" height="44" fill="#4b3d31" stroke="#7d6a55" transform="rotate(36 152 92)"/>
+    <path d="M20 10 Q60 -6 110 0 Q160 4 220 -8" stroke="#c9b27a" stroke-width="2" stroke-dasharray="2 6" fill="none"/>
+  </g>
+  <text class="lbl-big" x="150" y="62">D 옛 선착장</text>
+  <text class="lbl-s" x="150" y="76">부두 +1 · 보트하우스 · 부표 줄 경계</text>
+
+  <!-- ================= tiles ================= -->
+  <g id="tiles">
+    <!-- E hamlet (16,42): shacks + dryrack -->
+    <g fill="#3d3326" stroke="#a08b70" stroke-width="1.5">
+      <rect x="64" y="300" width="80" height="60" transform="rotate(-6 104 330)"/>
+      <rect x="160" y="380" width="56" height="48" transform="rotate(10 188 404)"/>
+    </g>
+    <g stroke="#b9a37a" stroke-width="3"><path d="M40 410 h40 M40 426 h40 M40 442 h40"/></g>
+    <text class="lbl" x="50" y="292">E 약초꾼 마을 · T04 ×2 · T09</text>
+
+    <!-- F reed marsh + shrine (40,14) -->
+    <g fill="none" stroke="#9aa0a8" stroke-width="6"><path d="M290 600 v-40 h44"/><path d="M360 640 h46 M383 640 v-30"/></g>
+    <circle cx="288" cy="608" r="10" fill="#1d2a33" stroke="#9FB8FF" stroke-opacity="0.5"/>
+    <text class="lbl" x="260" y="548">F 부들 습지 · T08 성소 · T03 쪽배</text>
+    <path d="M440 620 l30 -10 l6 18 z" fill="#4b3d31" stroke="#a08b70"/>
+
+    <!-- G fallen giant (66,44) -->
+    <path d="M480 360 L600 330" stroke="#5a4a3a" stroke-width="22" stroke-linecap="round"/>
+    <path d="M530 348 l14 -4" stroke="#111" stroke-width="22"/>
+    <text class="lbl" x="476" y="392">G 쓰러진 거목 · T06</text>
+
+    <!-- H boardwalk + net shed (42,78) -->
+    <path d="M220 110 L300 92 L420 90" stroke="#8c7558" stroke-width="10" fill="none"/>
+    <circle cx="300" cy="92" r="3" fill="#E6EBF5"/><circle cx="380" cy="90" r="3" fill="#E6EBF5"/>
+    <rect x="330" y="40" width="96" height="40" fill="none" stroke="#b9a37a" stroke-dasharray="2 3" stroke-width="2"/>
+    <text class="lbl" x="230" y="134">H 장대 보행로 T11 · 그물 창고 T12</text>
+
+    <!-- I wreck graveyards -->
+    <path d="M70 610 q40 -30 90 -10 q-30 40 -90 10 z" fill="#4b3d31" stroke="#a08b70"/>
+    <path d="M86 650 q30 10 60 -6" stroke="#a08b70" stroke-width="10" fill="none"/>
+    <text class="lbl" x="40" y="690">I 쪼개진 어선 T02</text>
+    <path d="M470 650 q50 -24 100 -4 q-40 30 -100 4 z" fill="#4b3d31" stroke="#a08b70"/>
+    <text class="lbl" x="480" y="690">I 뒤집힌 어선 T01</text>
+    <path d="M720 40 q46 -20 88 2 q-36 26 -88 -2 z" fill="#4b3d31" stroke="#a08b70"/>
+    <text class="lbl" x="712" y="80">I 뒤집힌 어선 T01b</text>
+
+    <!-- root arches, peat, breaches -->
+    <g fill="#5c5040"><circle cx="200" cy="200" r="7"/><circle cx="214" cy="214" r="6"/><circle cx="192" cy="222" r="6"/></g>
+    <text class="lbl-s" x="160" y="250">T05 뿌리 아치</text>
+    <g fill="#5c5040"><circle cx="760" cy="330" r="7"/><circle cx="772" cy="346" r="6"/><circle cx="748" cy="350" r="6"/></g>
+    <text class="lbl-s" x="726" y="374">T05b</text>
+    <g fill="#3a2f22"><rect x="120" y="510" width="40" height="10"/><rect x="150" y="530" width="10" height="34"/></g>
+    <text class="lbl-s" x="106" y="582">T10 이탄</text>
+    <g fill="#3a2f22"><rect x="770" y="450" width="40" height="10"/><rect x="760" y="470" width="10" height="30"/></g>
+    <text class="lbl-s" x="752" y="516">T10b</text>
+    <text class="lbl-s" x="226" y="380">T07 둑 터짐</text>
+    <text class="lbl-s" x="472" y="280">T07b</text>
+    <text class="lbl-s" x="644" y="222">T07c</text>
+    <!-- extra cabins / jungle gym near larder front (anti Grim Pantry empty front) -->
+    <g fill="none" stroke="#9aa0a8" stroke-width="6"><path d="M520 420 h36 v28"/></g>
+    <g stroke="#b9a37a" stroke-width="3"><path d="M720 410 h34 M720 424 h34"/></g>
+    <text class="lbl-s" x="500" y="412">T08b</text>
+    <text class="lbl-s" x="716" y="402">T09b</text>
+  </g>
+
+  <!-- ================= objects ================= -->
+  <g id="reach" style="display:none" fill="#FFB45A" fill-opacity="0.06" stroke="#FFB45A" stroke-opacity="0.35">
+    <circle cx="352" cy="352" r="256"/><circle cx="640" cy="528" r="256"/><circle cx="624" cy="160" r="256"/><circle cx="128" cy="368" r="256"/>
+  </g>
+  <g id="objs">
+    <!-- cauldrons -->
+    <g fill="#FFB45A" stroke="#0A0D13" stroke-width="2">
+      <circle cx="352" cy="352" r="9"/><circle cx="640" cy="528" r="9"/><circle cx="624" cy="160" r="9"/><circle cx="128" cy="368" r="9"/>
+    </g>
+    <!-- herbs: [x,z,letter,color] filled by JS -->
+    <g id="herbs"></g>
+    <!-- spawns -->
+    <g id="spawns" fill="none" stroke="#2EC4B6" stroke-width="2"></g>
+  </g>
+  <rect x="0" y="0" width="832" height="704" fill="none" stroke="#E6EBF5" stroke-opacity="0.35"/>
+  <text class="lbl-s" x="0" y="722">0</text><text class="lbl-s" x="800" y="722">104 m</text>
+  <text class="lbl-s" x="-30" y="8">88</text>
+</svg>
+</div>
+<aside>
+  <h2>범례</h2>
+  <table>
+    <tr><td><span class="sw" style="background:#FFB45A;border-radius:50%"></span>가마솥 (4)</td><td>온실선 +5 / 저장고 밑 −1.5 / 버드나무 속 +4 / 마을 오두막 0</td></tr>
+    <tr><td><span class="sw" style="border:2px solid #2EC4B6"></span>스폰 (8)</td><td>구역마다 1</td></tr>
+    <tr><td><span class="sw" style="background:#221f1a"></span>마른 수로 −1.2</td><td>S자, 배가 얹힌 곳</td></tr>
+    <tr><td><span class="sw" style="background:#4d4737"></span>둑 +2.5</td><td>터진 곳 3 = T07 (경사로 / 낙하)</td></tr>
+    <tr><td><span class="sw" style="background:#5d6a4c"></span>언덕 +4</td><td>남쪽 완경사, 북쪽 낙하</td></tr>
+    <tr><td><span class="sw" style="background:#6d7350;opacity:.7"></span>부들 습지</td><td>높이 ≤ 0.9 m (시야 유지)</td></tr>
+  </table>
+  <h2>약초 수급처 (12)</h2>
+  <table id="herbTable"></table>
+  <h2>검사할 것 (check_moonmire_nav.py)</h2>
+  <table>
+    <tr><td>데드 존</td><td>10 × 10 m 칸에 추격 구조물 0 = 오류</td></tr>
+    <tr><td>체인</td><td>루프 사이 8~15 m</td></tr>
+    <tr><td>반복</td><td>같은 타일 25 m 안 2번 금지</td></tr>
+    <tr><td>경사</td><td>30~40° 구간 금지</td></tr>
+    <tr><td>시야</td><td>40 m 안 랜드마크 1개 이상</td></tr>
+    <tr><td>가마솥</td><td>지금 면적 86%가 ≤ 32 m, 최대 48 m (반경 표시 켜기)</td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:12px;margin-top:18px">초안 v0 (2026-12-10). 좌표는 02 문서 표와 같다. 확정 후 Blender 맵 원본(art/maps/moonmire.blend)으로 옮긴다.</p>
+</aside>
+</div>
+<script>
+const S = 8, H = 88;
+const X = x => x * S, Y = z => (H - z) * S;
+const ns = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+const grid = document.getElementById("grid");
+for (let x = 0; x <= 104; x += 8) el("line", {x1: X(x), y1: 0, x2: X(x), y2: 704}, grid);
+for (let z = 0; z <= 88; z += 8) el("line", {x1: 0, y1: Y(z), x2: 832, y2: Y(z)}, grid);
+
+const herbs = [
+  ["달꽃잎", "M", "#C9D6FF", [[78,72,"버드나무 수관 달빛"],[36,12,"성소 달 웅덩이"]]],
+  ["불씨이끼", "E", "#F3722C", [[50,42,"온실선 보일러실 −1.2"],[12,50,"약초꾼 화덕"]]],
+  ["서리뿌리", "F", "#8ECAE6", [[84,20,"저장고 소금물 통 +2.6"],[10,80,"선착장 얼음 창고"]]],
+  ["별버섯", "S", "#B48CFF", [[66,40,"쓰러진 거목"],[44,80,"그물 창고 뒤"]]],
+  ["만드라고라", "D", "#7FB35E", [[86,62,"버드나무 뿌리 골짜기"],[12,14,"쪼개진 어선"]]],
+  ["도깨비꽃", "W", "#F0F0F0", [[4,84,"부두 끝 등불"],[60,30,"둑 터진 곳"]]],
+];
+const hg = document.getElementById("herbs"), ht = document.getElementById("herbTable");
+for (const [name, k, c, spots] of herbs) {
+  for (const [x, z] of spots) {
+    el("rect", {x: X(x) - 7, y: Y(z) - 7, width: 14, height: 14, fill: c, stroke: "#0A0D13", "stroke-width": 2, transform: `rotate(45 ${X(x)} ${Y(z)})`}, hg);
+    const t = el("text", {x: X(x) + 10, y: Y(z) + 4, class: "lbl"}, hg); t.textContent = k;
+  }
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><span class="sw" style="background:${c};transform:rotate(45deg)"></span>${name} (${k})</td><td>${spots.map(s => s[2]).join(" / ")}</td>`;
+  ht.appendChild(tr);
+}
+const spawns = [[30,60],[8,30],[30,30],[52,8],[94,8],[96,40],[60,84],[88,84]];
+const sg = document.getElementById("spawns");
+for (const [x, z] of spawns) el("circle", {cx: X(x), cy: Y(z), r: 6}, sg);
+
+const bind = (id, target, invert) => document.getElementById(id).addEventListener("change", e => {
+  document.getElementById(target).style.display = e.target.checked ? "" : "none";
+});
+bind("tGrid", "grid"); bind("tContour", "contour"); bind("tTiles", "tiles"); bind("tObj", "objs"); bind("tReach", "reach");
+</script>
+</body>
+</html>

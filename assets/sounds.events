@@ -260,3 +260,58 @@ spatial false
 bus ui
 priority 90
 maxInstances 2
+
+# Moonmire swamp ambience (art/sounds/make_swamp_ambience.py). Started from view/ when the swamp map lands.
+mixbus ambience
+reverb false
+
+event ambSwampBed
+clips sounds/amb_swamp_bed.wav
+bus ambience
+loop true
+spatial false
+volume 0.35
+priority 10
+maxInstances 1
+
+event ambFrogs
+clips sounds/amb_frogs.wav
+bus ambience
+loop true
+volume 0.5
+minDistance 4
+maxDistance 28
+priority 10
+maxInstances 6
+
+event ambInsects
+clips sounds/amb_insects.wav
+bus ambience
+loop true
+volume 0.25
+minDistance 3
+maxDistance 20
+priority 10
+maxInstances 6
+
+event ambCreak
+clips sounds/amb_creak_1.wav sounds/amb_creak_2.wav
+container random
+bus ambience
+volume 0.5
+pitchRandom 0.1
+minDistance 3
+maxDistance 25
+priority 15
+maxInstances 2
+cooldown 4
+
+event ambBellFar
+clips sounds/amb_bell_far.wav
+bus ambience
+volume 0.4
+minDistance 10
+maxDistance 90
+priority 15
+maxInstances 1
+cooldown 30

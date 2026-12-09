@@ -228,7 +228,11 @@ Graybox art still; a muted video of a match reads clearly.
 - [ ] Sounds: terror heartbeat, cauldron bubbles and fail blast, vaults, cabinet, barrier, swap, escape; music with a tension parameter from the nearest tagger.
 - [ ] Benchmark with 8 characters + all effects.
 
-## M9. Map 1: Magic Academy at Night
+## M9. Map 1: Moonmire (swamp)
+
+- Decided 2026-12-10: the swamp map replaces the academy as map 1 (`docs/VISUAL_OVERHAUL_2026-12-10/`, plan `art/maps/moonmire_draft.html`). Next: engine E1/E3, Blender blockout `art/maps/moonmire.blend` + `export_moonmire.py`, nav checks, 8-seed bot matches, then art. The academy items below are kept for a later map 2 rebuilt with the swamp kit.
+
+### Former map 1: Magic Academy at Night (now map 2 candidate)
 
 - [ ] Layout: graybox built 2026-12-08 as `assets/scenes/academy.scene`, written by `art/maps/make_academy_scene.py` from the plan in `art/maps/academy_draft.html` (64 m, cloister ring, tower roof +6 m, basement -3 m). Bot matches (8 seeds): 3.6 of 6 escape, first escape median 3.3 min (graybox: 2.1, 3.7 min); grabs are rare (0-4 per match). Left: make it the start scene after a human playtest, tune the first escape toward 5-8 min, then art.
 - [ ] Windows, cabinets and barriers placed for loops between rooms; statue decorations in every hall so escaped players can blend in.
