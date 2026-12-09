@@ -17,10 +17,22 @@ lowpass music 1500
 volume sfx 0.7
 lowpass sfx 900
 
+music explore
+stems sounds/music_explore_pad.wav sounds/music_explore_pulse.wav
+stemParam tension
+stemFade 2.0
+bpm 66
+transition beat
+crossfade 3.0
+volume 0.9
+
 music chase
 stems sounds/music_bass.wav sounds/music_drums.wav sounds/music_lead.wav
 stemParam tension
 stemFade 1.5
+bpm 132
+transition beat
+crossfade 1.2
 volume 0.4
 
 event tag

@@ -3,17 +3,16 @@
 #include "sim/Interact.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
 
 using namespace mealkit;
 
 namespace fusetag {
 namespace {
 
-u32 rowOrder(const PlayerSlot& p) { return p.role == Role::Tagger ? 0u : p.role == Role::Survivor ? 1u : 2u; }
-
-} // namespace
-
-namespace {
 
 std::string firstToken(const std::string& list) { return list.substr(0, list.find(' ')); }
 
@@ -27,10 +26,28 @@ std::string shortKeyName(const std::string& name) {
     return name;
 }
 
-void fillPrompt(const Interaction& i, const mealkit::loc::Strings& strings, const std::string& key, bool& show, std::string& keyOut,
-                std::string& text, bool& blocked) {
+// The mouse picture for an action bound to a mouse button only (a key or the gamepad shows its cap text), empty if none
+std::string mouseIcon(const input::Actions& actions, std::string_view action) {
+    for (u32 index = 0; index < actions.count(); ++index) {
+        if (actions.id(index) != action) continue;
+        const input::Action& b = actions.binding(index);
+        if (actions.lastDevice() == input::Device::Gamepad && !b.pad.empty()) return {};
+        if (!b.keys.empty()) return {};
+        const std::string button = firstToken(b.mouse);
+        if (button == "Left") return "ui/icons/mouse_left.png";
+        if (button == "Right") return "ui/icons/mouse_right.png";
+        if (button == "Middle") return "ui/icons/mouse_middle.png";
+        return {};
+    }
+    return {};
+}
+
+void fillPrompt(const Interaction& i, const mealkit::loc::Strings& strings, const std::string& key, const std::string& icon, bool& show,
+                std::string& keyOut, bool& mouse, std::string& iconOut, std::string& text, bool& blocked) {
     show = i.kind != InteractKind::None;
     keyOut = key;
+    iconOut = icon;
+    mouse = !icon.empty();
     text.clear();
     blocked = i.blocked != InteractBlock::None;
     if (!show) return;
@@ -53,37 +70,345 @@ std::string bindingLabel(const input::Actions& actions, std::string_view action)
     return {};
 }
 
-void fillHud(const World& world, u32 local, const SeatNames& names, const PlayerColors& colors, const loc::Strings& strings,
-             const input::Actions& actions, HudVm& vm) {
+// ---------------------------------------------------------------- top bar
+
+namespace {
+
+// The cooldown pie on a chip: frame n of 32 = n/32 of the time gone (art/ui/make_hud_icons.py), the seconds left in the middle
+void fillCooldown(PerkChipVm& chip, u32 ticksLeft, u32 ticksTotal, u32 rate) {
+    chip.cooling = ticksLeft > 0;
+    const f32 gone = 1.0f - std::min(1.0f, static_cast<f32>(ticksLeft) / static_cast<f32>(std::max(ticksTotal, 1u)));
+    char frame[40];
+    std::snprintf(frame, sizeof frame, "ui/icons/cd_%02d.png", std::clamp(static_cast<int>(gone * 32.0f), 0, 31)); // const-ok: 32 pie frames
+    chip.cdFrame = frame;
+    chip.cdText = std::to_string((ticksLeft + rate - 1) / std::max(rate, 1u));
+}
+
+bool BarCardVm::* const kUnneeded[kHerbCells] = {&BarCardVm::u0, &BarCardVm::u1, &BarCardVm::u2, &BarCardVm::u3, &BarCardVm::u4, &BarCardVm::u5};
+bool BarCardVm::* const kPending[kHerbCells] = {&BarCardVm::p0, &BarCardVm::p1, &BarCardVm::p2, &BarCardVm::p3, &BarCardVm::p4, &BarCardVm::p5};
+bool BarCardVm::* const kHave[kHerbCells] = {&BarCardVm::h0, &BarCardVm::h1, &BarCardVm::h2, &BarCardVm::h3, &BarCardVm::h4, &BarCardVm::h5};
+
+// The file name of a model without folder and extension: "models/characters/forms/flame_tagger.glb" -> "flame_tagger"
+std::string stem(const std::string& path) {
+    const size_t slash = path.find_last_of('/');
+    const size_t from = slash == std::string::npos ? 0 : slash + 1;
+    const size_t dot = path.find_last_of('.');
+    return path.substr(from, dot == std::string::npos || dot < from ? std::string::npos : dot - from);
+}
+
+// The portrait of what a player looks like now (assets/ui/portraits, art/blender/render_portraits.py): the set's form, or the chosen statue
+std::string portraitPath(const World& world, const PlayerSlot& p) {
+    if (p.role == Role::Escaped && p.statueLook < world.tables.statues.size() && !world.tables.statues[p.statueLook].model.empty())
+        return "ui/portraits/" + stem(world.tables.statues[p.statueLook].model) + ".png";
+    if (p.role == Role::Escaped) return "ui/portraits/statue_stone.png"; // still choosing: plain stone
+    if (p.setId >= world.tables.sets.size()) return "ui/portraits/flame_survivor.png";
+    const CharacterSet& set = world.tables.sets[p.setId];
+    const std::string& model = p.role == Role::Tagger ? set.taggerModel : set.survivorModel;
+    return "ui/portraits/" + (model.empty() ? world.tables.sets.ids[p.setId] + (p.role == Role::Tagger ? "_tagger" : "_survivor") : stem(model)) + ".png";
+}
+
+void fillBar(const World& world, u32 local, const SeatNames& names, HudVm& vm) {
+    const WorldState& state = world.state;
+    vm.barCount = 0;
+    for (u32 slot = 0; slot < state.playerCount && vm.barCount < vm.bar.size(); ++slot) { // seats 1..8 in order
+        const PlayerSlot& p = state.slots[slot];
+        if (!p.connected) continue;
+        BarCardVm& c = vm.bar[vm.barCount++];
+        c = BarCardVm{};
+        c.name = names[slot];
+        c.portrait = portraitPath(world, p);
+        c.tagger = p.role == Role::Tagger;
+        c.escaped = p.role == Role::Escaped;
+        c.you = slot == local && !c.tagger && !c.escaped;
+        c.youTagger = slot == local && c.tagger;
+        c.plain = !c.tagger && !c.escaped && !c.you;
+        c.healthy = p.role == Role::Survivor && p.health == Health::Healthy;
+        c.vulnerable = p.role == Role::Survivor && p.health == Health::Vulnerable;
+        c.downed = p.role == Role::Survivor && p.health == Health::Downed;
+        const bool hasSet = p.setId < world.tables.sets.size();
+        if (c.escaped) {
+            c.order = "#" + std::to_string(p.escapeOrder);
+            continue; // the order covers the card: no herbs
+        }
+        if (c.tagger) {
+            c.showAbility = hasSet;
+            if (hasSet) c.abilityIcon = "ui/icons/ability_" + world.tables.sets.ids[p.setId] + ".png";
+            continue;
+        }
+        c.showHerbs = true;
+        u8 needed = 0;
+        if (hasSet) {
+            const CharacterSet& set = world.tables.sets[p.setId];
+            for (const auto* ref : {&set.herb1, &set.herb2, &set.herb3})
+                if (ref->index < kHerbCells) needed |= static_cast<u8>(1u << ref->index);
+        }
+        for (u32 k = 0; k < kHerbCells; ++k) {
+            const bool need = (needed & (1u << k)) != 0, have = (p.herbs & (1u << k)) != 0;
+            if (need && have) c.*kHave[k] = true;
+            else if (need) c.*kPending[k] = true;
+            else c.*kUnneeded[k] = true;
+        }
+    }
+}
+
+// The terror radius heart (3.7): three steps by distance, beating at the step's rate; no direction. The red edge pulses only in the near step
+void fillHeart(const World& world, u32 local, const ViewTuning& look, f32 dt, HudViewState& st, HudVm& vm) {
+    vm.heart = false;
+    vm.terror = 0.0f;
+    vm.heart = false;
+    if (!inTerrorRadius(world, local)) {
+        st.beat = 0.0f;
+        return;
+    }
+    const f32 k = terrorFraction(world, local); // 1 at the edge, 0 on top (Soft Step shrinks a tagger's radius; decoys have one too)
+    const u32 tier = k <= look.juice.heartNear ? 2u : k <= look.juice.heartMid ? 1u : 0u;
+    const f32 bpm[] = {look.juice.heartBpm.x, look.juice.heartBpm.y, look.juice.heartBpm.z};
+    const f32 scale[] = {look.juice.heartScale.x, look.juice.heartScale.y, look.juice.heartScale.z};
+    const f32 opacity[] = {look.juice.heartOpacity.x, look.juice.heartOpacity.y, look.juice.heartOpacity.z};
+    st.beat += dt * bpm[tier] / 60.0f; // const-ok: per minute
+    st.beat -= std::floor(st.beat);
+    // a beat: a quick swell and a slower fall (lub), a smaller second one a moment later (dub)
+    const f32 lub = std::exp(-st.beat * 14.0f), dub = 0.5f * std::exp(-std::fabs(st.beat - 0.18f) * 22.0f); // const-ok: beat shape
+    const f32 pulse = std::min(1.0f, lub + dub);
+    vm.heart = true;
+    vm.heartIcon = "ui/icons/heart_" + std::to_string(tier + 1) + ".png"; // one rune lit per step closer
+    vm.heartScale = scale[tier] * (1.0f + look.juice.heartKick * pulse);
+    vm.heartOpacity = opacity[tier];
+    if (tier == 2u) vm.terror = 0.5f * pulse * (1.0f - k / std::max(look.juice.heartNear, 0.01f)) + 0.15f; // const-ok: faint, stronger closer
+}
+
+// The role edge (docs/IMPROVEMENTS_2026-12-09c/04_CAMERA_FX.md 2): only a tagger has one (purple, faint at rest, flashing on becoming the
+// tagger); a survivor has none, not even at the start. Turning back into a survivor fades the purple out; gold once on escaping
+void fillEdge(const PlayerSlot* me, bool playing, const ViewTuning& look, f32 dt, HudViewState& st, HudVm& vm) {
+    const int role = playing && me ? static_cast<int>(me->role) : -1;
+    const int tagger = static_cast<int>(Role::Tagger);
+    if (role != st.role) {
+        if (role == tagger || role == static_cast<int>(Role::Escaped)) st.edgeFlash = 1.0f;
+        st.role = role;
+    }
+    st.edgeFlash = std::max(0.0f, st.edgeFlash - dt / std::max(look.juice.edgeFlashSeconds, 0.01f));
+    const f32 flash = st.edgeFlash * st.edgeFlash;
+    const f32 on = look.juice.edgeRest + (look.juice.edgeFlash - look.juice.edgeRest) * flash;
+    if (role == tagger) st.edgeTagger = on;
+    else st.edgeTagger = std::max(0.0f, st.edgeTagger - dt * look.juice.edgeRest / std::max(look.juice.edgeFadeSeconds, 0.01f));
+    vm.edgeTagger = playing ? st.edgeTagger : 0.0f;
+    vm.edgeSurvivor = 0.0f;
+    vm.edgeEscaped = role == static_cast<int>(Role::Escaped) ? look.juice.edgeFlash * flash : 0.0f;
+}
+
+// ---------------------------------------------------------------- minimap
+
+// Another player is "seen" when they are inside my view cone, close enough and not behind a wall (a rendering rule: lockstep holds every state)
+bool seenOnMap(const World& world, const Pawn& mine, const PlayerSlot& me, const Pawn& other, const ViewTuning& look) {
+    const Vec3 d = other.position - mine.position;
+    const f32 flat2 = d.x * d.x + d.z * d.z;
+    if (flat2 > look.juice.mapSight * look.juice.mapSight) return false;
+    if (flat2 > 1.0f) { // const-ok: closer than a metre is always seen
+        const f32 inv = 1.0f / std::sqrt(flat2);
+        if ((d.x * me.aim.x + d.z * me.aim.z) * inv < look.juice.mapSightCos) return false;
+    }
+    return lineOfSight(world, mine, other.position);
+}
+
+// The level a height is on (0 catacombs, 1 ground, 2 plateau, 3 top), keeping `was` until the height is mapLevelHold past a split
+int mapLevelOf(f32 y, const ViewTuning& look, int was) {
+    const f32 split[3] = {look.juice.mapLevelSplit.x, look.juice.mapLevelSplit.y, look.juice.mapLevelSplit.z};
+    int level = 0;
+    while (level < 3 && y > split[level]) ++level;
+    if (was >= 0 && was <= 3 && level != was) {
+        const f32 edge = level > was ? split[level - 1] : split[level];
+        if (std::fabs(y - edge) < look.juice.mapLevelHold) return was;
+    }
+    return level;
+}
+
+const char* const kLevelNames[4] = {"b1", "f1", "f2", "f3"};
+
+// Minimap icons (north up, +x right, +z up; the frame is mapPixels square, centred on me, mapPpm per metre; what is off the frame sits on its
+// edge, pointing the way): herb sources and cauldrons everyone knows from the map, other players only while I see them (fading in and out),
+// the cauldrons that boiled over for a tagger, and me as an arrow turned to my view. The picture is my level's
+// (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md); things on another level carry a small up or down arrow. Holding the map action opens the
+// big map in the middle of the screen (the whole map at bigMapScale, on my level; the wheel looks at the others while held)
+void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool bigHeld, f32 wheel, HudViewState& st, HudVm& vm) {
+    const WorldState& state = world.state;
+    const PlayerSlot& me = state.slots[local];
+    const Pawn* mine = playerPawn(state, local);
+    vm.mapShow = false;
+    vm.mapDotsCount = 0;
+    vm.bigMap = false;
+    vm.bigDotsCount = 0;
+    if (!mine) return;
+    const f32 halfHeight = world.tuning.pawnHalfHeight;
+    st.mapLevel = mapLevelOf(mine->position.y - halfHeight, look, st.mapLevel);
+    const int myLevel = st.mapLevel;
+    vm.mapImage = std::string("ui/minimap_") + kLevelNames[myLevel] + ".png";
+    vm.mapOnB1 = myLevel == 0;
+    vm.mapOnF1 = myLevel == 1;
+    vm.mapOnF2 = myLevel == 2;
+    vm.mapOnF3 = myLevel == 3;
+    if (bigHeld) {
+        if (st.bigLevel < 0) st.bigLevel = myLevel;
+        if (wheel > 0.5f) st.bigLevel = std::min(st.bigLevel + 1, 3); // const-ok: one notch
+        if (wheel < -0.5f) st.bigLevel = std::max(st.bigLevel - 1, 0); // const-ok: one notch
+    } else {
+        st.bigLevel = -1;
+    }
+    struct Item {
+        Vec3 at;
+        f32 size;
+        Color color;
+        std::string icon;
+        f32 opacity;
+    };
+    std::vector<Item> items;
+    auto add = [&](Vec3 at, f32 size, Color color, const std::string& icon, f32 opacity = 1.0f) { items.push_back({at, size, color, icon, opacity}); };
+    const bool survivor = me.role == Role::Survivor;
+    const bool escaped = me.role == Role::Escaped;
+    u8 needed = 0;
+    if (me.setId < world.tables.sets.size()) {
+        const CharacterSet& set = world.tables.sets[me.setId];
+        for (const auto* ref : {&set.herb1, &set.herb2, &set.herb3})
+            if (ref->index < kHerbCells) needed |= static_cast<u8>(1u << ref->index);
+    }
+    if (survivor || escaped)
+        for (u32 i = 0; i < state.herbSpotCount; ++i) {
+            const HerbSpot& h = state.herbSpots[i];
+            if (h.herb >= world.tables.herbs.size()) continue;
+            const std::string id = world.tables.herbs.ids[h.herb];
+            const bool need = survivor && (needed & (1u << h.herb)) != 0 && (me.herbs & (1u << h.herb)) == 0;
+            if (need) add(h.position, look.juice.mapHerbSize, world.tables.herbs[h.herb].color, "ui/icons/herb_" + id + "_fill.png");
+            else add(h.position, look.juice.mapHerbSize * 0.7f, Color::rgb(150, 160, 178), "ui/icons/herb_" + id + ".png", escaped ? 0.25f : 0.5f); // const-ok: gray, small, dim
+        }
+    for (u32 i = 0; i < state.cauldronCount; ++i) {
+        const CauldronSpot& c = state.cauldrons[i];
+        if (!(survivor || escaped) && c.revealed.ready(state.tick)) continue; // a tagger only sees the ones that boiled over
+        const bool locked = !c.lockout.ready(state.tick);
+        add(c.position, look.juice.mapCauldronSize * (c.user != kNoSlot ? 1.2f : 1.0f), locked ? look.juice.lockedColor : look.juice.mapCauldronColor,
+              "ui/icons/map_cauldron.png"); // const-ok: a stirred one is a little bigger
+    }
+    for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) { // other players: only while seen, fading 0.5 s
+        f32& seen = st.seen[slot];
+        const PlayerSlot& p = state.slots[slot];
+        const Pawn* other = slot < state.playerCount && slot != local && p.connected && p.role != Role::Escaped && !hidden(p) ? playerPawn(state, slot) : nullptr;
+        bool visible = other && seenOnMap(world, *mine, me, *other, look);
+        // Ominous Aura (a tagger's perk): survivors past `amount` of stirTime flash on the map for a moment every `time`
+        if (const PerkKind* aura = me.role == Role::Tagger ? perkOf(world, local, PerkEffect::OminousAura) : nullptr; aura && other && p.role == Role::Survivor &&
+            static_cast<f32>(p.stir) >= aura->amount * static_cast<f32>(world.tuning.stirTime.value)) {
+            const u32 period = std::max(aura->time.value, 1u);
+            visible |= (state.tick % period) < period / 4; // const-ok: on for a quarter of each period
+        }
+        const f32 step = dt / std::max(look.juice.mapFadeSeconds, 0.01f);
+        seen = visible ? std::min(1.0f, seen + step) : std::max(0.0f, seen - step);
+        if (seen <= 0.0f || !other) continue;
+        const bool tagger = p.role == Role::Tagger;
+        add(other->position - Vec3{0.0f, world.tuning.pawnHalfHeight, 0.0f}, tagger ? look.juice.mapTaggerSize : look.juice.mapSurvivorSize, tagger ? look.juice.taggerColor : Color::rgb(230, 235, 245),
+              tagger ? "ui/icons/map_tagger.png" : "ui/icons/map_survivor.png", seen);
+    }
+    // Me: an arrow turned to where I look, 15 degree steps, last so it is on top, bigger than the others with a white look
+    const f32 turn = std::atan2(me.aim.x, me.aim.z) * (180.0f / 3.14159265f); // const-ok: radians to degrees
+    const i32 step = static_cast<i32>(std::lround(turn / 15.0f)) % 24;       // const-ok: 24 arrows
+    char path[48];
+    std::snprintf(path, sizeof path, "ui/icons/map_me_%02d.png", static_cast<int>((step + 24) % 24)); // const-ok: wrap
+    add(mine->position - Vec3{0.0f, halfHeight, 0.0f}, look.juice.mapMeSize, Color::rgb(255, 255, 255), path);
+
+    constexpr f32 kIcon = 24.0f; // const-ok: the base size of an icon in hud.ui
+    const f32 ppm = look.juice.mapPpm;
+    const Vec3 centre = mine->position;
+    vm.mapX = look.juice.mapPixels * 0.5f - (centre.x - look.juice.mapMinX) * ppm;
+    vm.mapY = look.juice.mapPixels * 0.5f - (look.juice.mapMaxZ - centre.z) * ppm;
+    auto emit = [&](const Item& it, int level, MapDotVm& d, f32 x, f32 y) {
+        const int at = mapLevelOf(it.at.y, look, -1);
+        d.x = x;
+        d.y = y;
+        d.scale = it.size / kIcon;
+        d.color = it.color;
+        d.icon = it.icon;
+        d.opacity = it.opacity;
+        d.up = at > level;
+        d.down = at < level;
+    };
+    for (const Item& it : items) {
+        if (vm.mapDotsCount >= vm.mapDots.size()) break;
+        const f32 half = it.size * 0.5f;
+        const f32 x = std::clamp(look.juice.mapPixels * 0.5f + (it.at.x - centre.x) * ppm, half, look.juice.mapPixels - half) - half;
+        const f32 y = std::clamp(look.juice.mapPixels * 0.5f - (it.at.z - centre.z) * ppm, half, look.juice.mapPixels - half) - half;
+        emit(it, myLevel, vm.mapDots[vm.mapDotsCount++], x, y);
+    }
+    vm.mapDots[vm.mapDotsCount - 1].up = vm.mapDots[vm.mapDotsCount - 1].down = false; // me: never marked
+    vm.mapShow = true;
+    if (st.bigLevel < 0) return;
+    vm.bigMap = true;
+    vm.bigMapImage = std::string("ui/minimap_") + kLevelNames[st.bigLevel] + ".png";
+    vm.bigThumbB1 = st.bigLevel == 0 ? 1.0f : 0.4f; // const-ok: the level shown is full, the others dim
+    vm.bigThumbF1 = st.bigLevel == 1 ? 1.0f : 0.4f; // const-ok: same
+    vm.bigThumbF2 = st.bigLevel == 2 ? 1.0f : 0.4f; // const-ok: same
+    vm.bigThumbF3 = st.bigLevel == 3 ? 1.0f : 0.4f; // const-ok: same
+    const f32 big = look.juice.bigMapScale;
+    for (const Item& it : items) {
+        if (vm.bigDotsCount >= vm.bigDots.size()) break;
+        const f32 size = it.size * 1.4f; // const-ok: icons a little bigger on the big map
+        Item scaled = it;
+        scaled.size = size;
+        const f32 x = (it.at.x - look.juice.mapMinX) * big - size * 0.5f;
+        const f32 y = (look.juice.mapMaxZ - it.at.z) * big - size * 0.5f;
+        emit(scaled, st.bigLevel, vm.bigDots[vm.bigDotsCount++], x, y);
+    }
+}
+
+} // namespace
+
+namespace {
+
+// World point -> the 1920 x 1080 board; false behind the camera
+bool toBoard(const Mat4& viewProj, const Vec3& p, f32& x, f32& y, f32& nx, f32& ny) {
+    const f32 cx = p.x * viewProj.m[0][0] + p.y * viewProj.m[1][0] + p.z * viewProj.m[2][0] + viewProj.m[3][0];
+    const f32 cy = p.x * viewProj.m[0][1] + p.y * viewProj.m[1][1] + p.z * viewProj.m[2][1] + viewProj.m[3][1];
+    const f32 cw = p.x * viewProj.m[0][3] + p.y * viewProj.m[1][3] + p.z * viewProj.m[2][3] + viewProj.m[3][3];
+    if (cw <= 0.01f) return false; // const-ok: behind the camera
+    nx = cx / cw;
+    ny = cy / cw;
+    x = (nx * 0.5f + 0.5f) * 1920.0f; // const-ok: the board is 1920 x 1080
+    y = (0.5f - ny * 0.5f) * 1080.0f; // const-ok: y grows downward
+    return true;
+}
+
+// Loud noise notifications for a tagger (docs/IMPROVEMENTS_2026-12-09b.md 6): seen through walls, clamped to the screen's edge when off it
+void fillNoises(const World& world, u32 local, const Mat4& viewProj, HudVm& vm) {
+    const WorldState& state = world.state;
+    vm.noisesCount = 0;
+    if (local >= state.playerCount || state.slots[local].role != Role::Tagger) return;
+    const PerkKind* ear = perkOf(world, local, PerkEffect::PredatorEar); // Predator's Ear: shown longer
+    const u32 lifeTicks = static_cast<u32>(static_cast<f32>(world.tuning.noiseLife.value) * (ear ? ear->amount : 1.0f));
+    const f32 life = static_cast<f32>(std::max(lifeTicks, 1u));
+    for (u32 i = 0; i < kMaxNoises && vm.noisesCount < vm.noises.size(); ++i) {
+        const NoiseSpot& n = state.noises[i];
+        if (n.born == 0 || state.tick + 1 >= n.born + lifeTicks) continue;
+        f32 x = 0.0f, y = 0.0f, nx = 0.0f, ny = 0.0f;
+        if (!toBoard(viewProj, n.position + Vec3{0.0f, 1.0f, 0.0f}, x, y, nx, ny)) continue; // const-ok: about chest height
+        const f32 age = static_cast<f32>(state.tick + 1 - n.born) / life;
+        NoiseVm& v = vm.noises[vm.noisesCount++];
+        v.x = std::clamp(x, 48.0f, 1872.0f) - 40.0f; // const-ok: kept on screen, the icon is 80 wide
+        v.y = std::clamp(y, 48.0f, 1032.0f) - 40.0f; // const-ok: same
+        v.opacity = 1.0f - age * age;
+        v.scale = 0.7f + 0.5f * std::min(1.0f, age * 4.0f); // const-ok: spreads in the first quarter
+    }
+}
+
+} // namespace
+
+void fillWorldMarks(const World& world, u32 local, const Mat4& viewProj, HudVm& vm) { fillNoises(world, local, viewProj, vm); }
+
+void fillHud(const World& world, u32 local, const SeatNames& names, const loc::Strings& strings, const input::Actions& actions, const ViewTuning& look,
+             f32 dt, HudViewState& st, HudVm& vm) {
     const WorldState& state = world.state;
     const u32 rate = reflect::tickRate();
     const u32 left = state.flow.phaseEnd.remaining(state.tick);
     const bool playing = state.flow.phase == MatchPhase::Playing;
     vm.playing = playing;
     vm.countdown = state.flow.phase == MatchPhase::Countdown ? (left + rate - 1) / rate : 0;
-    const u32 matchLeft = playing && state.matchEnd > state.tick ? state.matchEnd - state.tick : 0u;
-    vm.timeLeft = static_cast<f32>(matchLeft) / static_cast<f32>(rate);
     vm.endgame = playing && state.endgame;
 
-    vm.playersCount = 0;
-    bool taggerHeader = false;
-    for (u32 order : {1u, 2u, 0u}) // const-ok: rowOrder values: survivors, escaped, then taggers at the bottom
-        for (u32 slot = 0; slot < state.playerCount; ++slot) {
-            const PlayerSlot& p = state.slots[slot];
-            if (!p.connected || rowOrder(p) != order) continue;
-            PlayerRowVm& row = vm.players[vm.playersCount++];
-            row.name = names[slot];
-            row.color = colors[slot % colors.size()];
-            row.setColor = p.setId < world.tables.sets.size() ? world.tables.sets[p.setId].uiColor : Color{};
-            row.tagger = p.role == Role::Tagger;
-            row.firstTagger = row.tagger && !taggerHeader;
-            taggerHeader |= row.tagger;
-            row.healthy = p.role == Role::Survivor && p.health == Health::Healthy;
-            row.escaped = p.role == Role::Escaped;
-            row.vulnerable = p.role == Role::Survivor && p.health == Health::Vulnerable;
-            row.downed = p.role == Role::Survivor && p.health == Health::Downed;
-            row.you = slot == local;
-        }
+    fillBar(world, local, names, vm);
 
     const bool mine = local < state.playerCount;
     const PlayerSlot* me = mine ? &state.slots[local] : nullptr;
@@ -91,31 +416,31 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     vm.meSurvivor = playing && me && me->role == Role::Survivor;
     vm.matchOver = state.flow.phase == MatchPhase::RoundEnd;
     vm.setName = me && me->setId < world.tables.sets.size()
-                     ? strings.get("set." + world.tables.sets.ids[me->setId] + (me->role == Role::Tagger ? ".tagger" : ".survivor"))
+                     ? (me->role == Role::Tagger ? strings.get("set." + world.tables.sets.ids[me->setId]) + " · " + strings.get("set." + world.tables.sets.ids[me->setId] + ".monster")
+                                                : strings.get("set." + world.tables.sets.ids[me->setId]))
                      : std::string{};
-    vm.myState.clear();
     vm.prompt1 = vm.prompt2 = false;
     vm.prompt1Blocked = vm.prompt2Blocked = false;
     vm.showProgress = false;
     vm.progress = 0.0f;
     vm.progressLabel.clear();
     vm.attackReady = 1.0f;
-    vm.abilityReady = 1.0f;
-    vm.abilityName.clear();
     vm.perks.clear();
     vm.perkChipsCount = 0;
-    vm.objective.clear();
     vm.survivorsLeft.clear();
-    vm.exhaust = 0.0f;
-    vm.exhausted = false;
     vm.terror = 0.0f;
-    vm.herbsCount = 0;
+    vm.heart = false;
+    vm.mapShow = false;
+    vm.mapDotsCount = 0;
     vm.showStir = false;
     vm.skill = false;
     vm.skillWarn = false;
     vm.stirPaused = false;
+    vm.stirring = vm.stirCw = vm.stirCcw = vm.stirGood = vm.stirFast = vm.stirCheck = false;
     vm.meEscaped = playing && me && me->role == Role::Escaped;
     vm.choosingStatue = vm.meEscaped && me->statueLook == kNoSlot;
+    fillEdge(me, playing, look, dt, st, vm);
+    vm.hidden = playing && me && hidden(*me);
     if (!playing || !me) return;
     const u32 statueRows = world.tables.statues.size();
     if (vm.choosingStatue) {
@@ -127,21 +452,34 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         vm.statueSeconds = (me->statueDeadline.remaining(state.tick) + rate - 1) / rate;
     }
     if (me->role == Role::Escaped) {
-        vm.myState = strings.format("hud.state.escaped", {{"order", std::to_string(me->escapeOrder)}});
+        fillMap(world, local, look, dt, actions.down("map"), actions.axis("zoom"), st, vm); // the statue still sees the map (me and the players I see)
         return;
     }
-    // Remaining survivors and the goal of my role
+    // Remaining survivors
     u32 survivorsLeft = 0;
     for (u32 i = 0; i < state.playerCount; ++i) survivorsLeft += state.slots[i].connected && state.slots[i].role == Role::Survivor ? 1u : 0u;
     vm.survivorsLeft = strings.format("hud.survivorsLeft", {{"n", std::to_string(survivorsLeft)}});
-    vm.objective = strings.get(me->role == Role::Tagger ? "hud.objective.tagger" : "hud.objective.survivor");
-    // All three of my perks (gray while they don't work in my role), and the ones that do work by name
-    static const Color kKindColors[] = {Color::rgb(200, 16, 46), Color::rgb(46, 196, 182), Color::rgb(233, 196, 106)}; // tagger / mobility / wildcard
+    // A tagger's ability comes first: its icon with the cooldown pie
+    if (me->role == Role::Tagger && me->setId < world.tables.sets.size()) {
+        const CharacterSet& set = world.tables.sets[me->setId];
+        PerkChipVm& chip = vm.perkChips[vm.perkChipsCount++];
+        chip = PerkChipVm{};
+        chip.name = strings.get("ability." + world.tables.sets.ids[me->setId]);
+        chip.icon = "ui/icons/ability_" + world.tables.sets.ids[me->setId] + ".png";
+        chip.color = look.juice.taggerColor;
+        chip.working = true;
+        chip.notWorking = false;
+        const u32 abilityLeft = me->abilityReady.remaining(state.tick);
+        fillCooldown(chip, abilityLeft, std::max(set.abilityCooldown.value, 1u), rate);
+    }
+    // All three of my perks (gray while they don't work in my role); the exhausting ones show the exhaustion as a cooldown pie
+    static const Color kKindColors[] = {Color::rgb(160, 90, 240), Color::rgb(46, 196, 182), Color::rgb(233, 196, 106)}; // tagger / mobility / wildcard
     for (u32 index : {me->taggerPerk, me->mobilityPerk, me->wildcardPerk}) {
         if (index >= world.tables.perks.size()) continue;
         const PerkKind& k = world.tables.perks[index];
         const bool works = (k.slot == PerkSlot::Tagger) == (me->role == Role::Tagger);
         PerkChipVm& chip = vm.perkChips[vm.perkChipsCount++];
+        chip = PerkChipVm{};
         chip.name = strings.get("perk." + world.tables.perks.ids[index]);
         chip.icon = "ui/icons/perk_" + world.tables.perks.ids[index] + ".png";
         chip.color = kKindColors[static_cast<u32>(k.slot) % 3u]; // const-ok: three kinds
@@ -150,56 +488,37 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
         if (!works) continue;
         if (!vm.perks.empty()) vm.perks += "  ";
         vm.perks += strings.get("perk." + world.tables.perks.ids[index]);
+        // Exhaustion is a survivor's cooldown (runs down whether running or not: 1.4)
+        if (k.exhausts && me->role == Role::Survivor && me->exhaust > 0)
+            fillCooldown(chip, me->exhaust, std::max(world.tuning.exhaustTime.value, 1u), rate);
     }
-    vm.exhausted = me->exhaust > 0 && me->role == Role::Survivor; // exhaustion perks are survivor perks
-    vm.exhaust = static_cast<f32>(me->exhaust) / static_cast<f32>(std::max(world.tuning.exhaustTime.value, 1u));
-    if (inTerrorRadius(world, local))
-        vm.terror = 1.0f - nearestTaggerDistance(state, local) / std::max(world.tuning.terrorRadius, 0.01f);
+    if (me->role == Role::Survivor) fillHeart(world, local, look, dt, st, vm);
+    // No state is written out (3.4): stars, cracks, the cabinet view and the portraits show it
     if (me->role == Role::Tagger) {
-        if (me->setId < world.tables.sets.size()) {
-            const CharacterSet& set = world.tables.sets[me->setId];
-            const u32 left = me->abilityReady.remaining(state.tick);
-            vm.abilityReady = 1.0f - std::min(1.0f, static_cast<f32>(left) / static_cast<f32>(std::max(set.abilityCooldown.value, 1u)));
-            vm.abilityName = strings.get("ability." + world.tables.sets.ids[me->setId]);
-        }
-        if (!me->stunned.ready(state.tick)) vm.myState = strings.get("hud.state.stunned");
-        else if (!me->hold.ready(state.tick)) vm.myState = strings.get("hud.state.held");
-        else if (!me->attackCooldown.ready(state.tick)) vm.myState = strings.get("hud.state.cooldown");
         const u32 cd = me->attackCooldown.remaining(state.tick);
         const u32 total = std::max(world.tuning.hitCooldown.value, 1u);
         vm.attackReady = 1.0f - std::min(1.0f, static_cast<f32>(cd) / static_cast<f32>(total));
     } else {
-        vm.myState = strings.get(hidden(*me)                      ? "hud.state.hidden"
-                                 : me->health == Health::Downed     ? "hud.state.downed"
-                                 : me->health == Health::Vulnerable ? "hud.state.vulnerable"
-                                                                    : "hud.state.healthy");
-        // My three herbs, in the set's order
-        if (me->setId < world.tables.sets.size()) {
-            const CharacterSet& set = world.tables.sets[me->setId];
-            for (const auto* ref : {&set.herb1, &set.herb2, &set.herb3}) {
-                if (ref->index >= world.tables.herbs.size()) continue;
-                HerbSlotVm& h = vm.herbs[vm.herbsCount++];
-                h.name = strings.get("herb." + world.tables.herbs.ids[ref->index]);
-                h.color = world.tables.herbs[ref->index].color;
-                h.have = (me->herbs & (1u << ref->index)) != 0;
-            }
-        }
         const u32 stirTotal = std::max(world.tuning.stirTime.value, 1u);
         vm.stir = std::min(1.0f, static_cast<f32>(me->stir) / static_cast<f32>(stirTotal));
         vm.showStir = me->stir > 0 || hasAllHerbs(world, local);
-        vm.stirPaused = me->action == Action::Stir && !me->stirPause.ready(state.tick);
-        if (me->skillStart != 0) {
-            const f32 needle = static_cast<f32>(std::max(world.tuning.skillNeedle.value, 1u));
-            const u32 zone = std::min(skillZoneTicks(world, local), static_cast<u32>(needle));
-            const u32 great = std::min(world.tuning.skillGreat.value, zone);
-            vm.skill = true;
-            vm.skillWarn = state.tick + 1 < me->skillStart; // announced, the needle hasn't started
-            vm.skillNeedle = vm.skillWarn ? 0.0f : std::min(1.0f, static_cast<f32>(state.tick + 1 - me->skillStart) / needle);
-            vm.skillBefore = static_cast<f32>(me->skillZone) / needle;
-            vm.skillGreat = static_cast<f32>(great) / needle;
-            vm.skillZone = static_cast<f32>(zone - great) / needle; // the rest of the zone after the great part
+        vm.stirring = me->action == Action::Stir;
+        vm.stirPaused = vm.stirring && !me->stirPause.ready(state.tick);
+        if (vm.stirring) {
+            vm.stirCw = me->stirDir > 0;
+            vm.stirCcw = !vm.stirCw;
+            vm.stirFast = stirTooFast(world, local);
+            vm.stirGood = !vm.stirPaused && !vm.stirFast && !stirTooSlow(world, local);
+        }
+        if (vm.stirring && me->skillStart != 0) {
+            vm.skillWarn = state.tick + 1 < me->skillStart; // announced, not flipped yet
+            vm.skill = !vm.skillWarn;
+            vm.stirCheck = true;
+            const f32 window = static_cast<f32>(std::max(skillZoneTicks(world, local), 1u));
+            vm.skillLeft = vm.skill ? std::max(0.0f, 1.0f - static_cast<f32>(state.tick + 1 - me->skillStart) / window) : 1.0f;
         }
     }
+    fillMap(world, local, look, dt, actions.down("map"), actions.axis("zoom"), st, vm);
     if (me->action != Action::None) {
         static const char* kLabels[] = {"",
                                         "hud.action.heal",
@@ -215,7 +534,7 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
                                         "hud.action.pass",
                                         "hud.action.break"};
         constexpr u32 kCount = sizeof(kLabels) / sizeof(kLabels[0]);
-        vm.showProgress = true;
+        vm.showProgress = me->action != Action::Gather || botDriven(world, local); // a person's herb mission has its own window
         vm.progress = actionFraction(world, local);
         vm.progressLabel = strings.get(kLabels[static_cast<u32>(me->action) % kCount]);
     } else if (me->role == Role::Survivor && me->health == Health::Downed) {
@@ -225,8 +544,10 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const Player
     }
     if (playing && me && !vm.showProgress) {
         const Interactions found = findInteractions(world, local);
-        fillPrompt(found.primary, strings, bindingLabel(actions, "primary"), vm.prompt1, vm.prompt1Key, vm.prompt1Text, vm.prompt1Blocked);
-        fillPrompt(found.quick, strings, bindingLabel(actions, "fast"), vm.prompt2, vm.prompt2Key, vm.prompt2Text, vm.prompt2Blocked);
+        fillPrompt(found.primary, strings, bindingLabel(actions, "primary"), mouseIcon(actions, "primary"), vm.prompt1, vm.prompt1Key,
+                   vm.prompt1Mouse, vm.prompt1Icon, vm.prompt1Text, vm.prompt1Blocked);
+        fillPrompt(found.quick, strings, bindingLabel(actions, "fast"), mouseIcon(actions, "fast"), vm.prompt2, vm.prompt2Key,
+                   vm.prompt2Mouse, vm.prompt2Icon, vm.prompt2Text, vm.prompt2Blocked);
     }
 }
 

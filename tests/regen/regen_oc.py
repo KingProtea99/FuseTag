@@ -11,7 +11,7 @@ def find(seed):
         p,r=d[a],d[b]
         for i in range(8):
             g=lambda f,x=r: x[f'slots[{i}].{f}']
-            if 'gather' not in E and g('action')=='Gather' and p[f'slots[{i}].action']!='Gather' and int(d.get(b+120,{}).get(f'slots[{i}].herbs','0'))>int(g('herbs')) and d[b+120][f'slots[{i}].action']=='None': E['gather']=(b,i,int(g('actionTarget'))) # a gather that finishes
+            if 'gather' not in E and g('action')=='Gather' and p[f'slots[{i}].action']!='Gather' and int(d.get(b+160,{}).get(f'slots[{i}].herbs','0'))>int(g('herbs')) and d[b+160][f'slots[{i}].action']=='None': E['gather']=(b,i,int(g('actionTarget'))) # a gather that finishes (gatherTime 5 s = 150 ticks, and a margin)
             h0,h1=int(p[f'slots[{i}].herbs']),int(g('herbs'))
             if 'drop' not in E and h0 and not h1 and g('role')=='Tagger' and bin(h0).count('1')>=2:
                 for j in range(8):

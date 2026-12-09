@@ -1,51 +1,51 @@
 # Perks and abilities on scenes/tests/perks_b.scene (the graybox with every seat's loadout fixed and the corner platform at 2.5 m;
-# seed 40). Slots 2 (Flame) and 3 (Frost) start as taggers. Footprints last 7 s, Lightweight halves that, Hunter's Eye keeps them
+# seed 8). Slots 2 (Flame) and 3 (Frost) start as taggers. Footprints last 7 s, Lightweight halves that, Hunter's Eye keeps them
 # longer for that tagger (counted when one outlives its base life); Steady Hands is counted at each check; Herb Sense is view-only.
 # First trigger of each perk and ability:
-#   Boil Over: slot 0 misses a check at 5568: pause until 5658 (6 s, halved by Steady Hands if it has it), cauldron 1 shown to taggers for 5 s.
+#   Boil Over: slot 0 misses a check at 13611: pause until 13701 (6 s, halved by Steady Hands if it has it), cauldron 2 shown to taggers for 5 s.
 #   HuntersEye: first counted at 302.
-#   Breakfall: slot 6 at tick 15697: 1.5x until 15787, exhausted for 40 s.
+#   Breakfall: slot 2 at tick 1125: 1.5x until 1215, exhausted for 40 s.
 #   Shadow Step: slot 1 at 149: crouched running until 269.
-#   Lightweight: first counted at 585.
-#   SteadyHands: first counted at 5538.
-#   Firewall: slot 2 at 621 (cooldown until 1521).
-#   FrostField: slot 3 at 481 (cooldown until 1231).
-#   Blink: slot 0 at 3933 (cooldown until 4533).
-#   VineSnare: slot 5 at 795 (cooldown until 1545).
-#   Vine Snare root: slot 6 at 2273 for 1 s.
+#   Lightweight: first counted at 269.
+#   SteadyHands: first counted at 13171.
+#   Firewall: slot 2 at 563 (cooldown until 1463).
+#   FrostField: slot 3 at 612 (cooldown until 1362).
+#   Blink: slot 4 at 1455 (cooldown until 2055).
+#   VineSnare: slot 5 at 1014 (cooldown until 1764).
+#   Vine Snare root: slot 0 at 1054 for 1 s.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 40
+seed 8
 scene scenes/tests/perks_b.scene
-tick 5567 perkUses[2] == 0
-tick 5568 perkUses[2] == 1
-tick 5568 cauldrons[1].revealed.readyTick == 5718
-tick 5568 slots[0].stirPause.readyTick == 5658
+tick 13610 perkUses[2] == 0
+tick 13611 perkUses[2] == 1
+tick 13611 cauldrons[2].revealed.readyTick == 13761
+tick 13611 slots[0].stirPause.readyTick == 13701
 tick 301 perkUses[3] == 0
 tick 302 perkUses[3] == 2
-tick 15696 perkUses[5] == 0
-tick 15697 perkUses[5] == 1
-tick 15697 slots[6].perkBoost.readyTick == 15787
-tick 15697 slots[6].perkBoostMul == 1.5
-tick 15697 slots[6].exhaust == 1200
+tick 1124 perkUses[5] == 0
+tick 1125 perkUses[5] == 1
+tick 1125 slots[2].perkBoost.readyTick == 1215
+tick 1125 slots[2].perkBoostMul == 1.5
+tick 1125 slots[2].exhaust == 1200
 tick 148 perkUses[7] == 0
 tick 149 perkUses[7] == 2
 tick 149 slots[1].shadow.readyTick == 269
-tick 584 perkUses[8] == 0
-tick 585 perkUses[8] == 1
-tick 5537 perkUses[11] == 0
-tick 5538 perkUses[11] == 1
-tick 620 abilityUses[0] == 0
-tick 621 abilityUses[0] == 1
-tick 621 slots[2].abilityReady.readyTick == 1521
-tick 480 abilityUses[1] == 0
-tick 481 abilityUses[1] == 1
-tick 481 slots[3].abilityReady.readyTick == 1231
-tick 3932 abilityUses[2] == 0
-tick 3933 abilityUses[2] == 1
-tick 3933 slots[0].abilityReady.readyTick == 4533
-tick 794 abilityUses[3] == 0
-tick 795 abilityUses[3] == 1
-tick 795 slots[5].abilityReady.readyTick == 1545
-tick 2272 vineHits == 0
-tick 2273 vineHits == 1
-tick 2273 slots[6].rooted.readyTick == 2303
+tick 268 perkUses[8] == 0
+tick 269 perkUses[8] == 1
+tick 13170 perkUses[11] == 0
+tick 13171 perkUses[11] == 1
+tick 562 abilityUses[0] == 0
+tick 563 abilityUses[0] == 1
+tick 563 slots[2].abilityReady.readyTick == 1463
+tick 611 abilityUses[1] == 0
+tick 612 abilityUses[1] == 1
+tick 612 slots[3].abilityReady.readyTick == 1362
+tick 1454 abilityUses[2] == 0
+tick 1455 abilityUses[2] == 1
+tick 1455 slots[4].abilityReady.readyTick == 2055
+tick 1013 abilityUses[3] == 0
+tick 1014 abilityUses[3] == 1
+tick 1014 slots[5].abilityReady.readyTick == 1764
+tick 1053 vineHits == 0
+tick 1054 vineHits == 1
+tick 1054 slots[0].rooted.readyTick == 1084

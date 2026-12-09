@@ -53,6 +53,7 @@ void raise(World& world, u32 index, u32 by) {
     b.state = BarrierState::Raised;
     b.body = staticBox(world, b.center, b.halfExtents);
     world.events.push(makeEvent(EventKind::BarrierRaise, static_cast<u8>(by), b.center, 0.0f));
+    if (by < s.playerCount && isSurvivor(s.slots[by])) perkBoost(world, by, PerkEffect::Trickster); // Trickster: a burst of speed
     // Anyone standing in the wall goes out to their side; taggers are stunned
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         Pawn* pawn = s.pawns.get(s.slots[slot].pawn);
@@ -122,7 +123,7 @@ void updateBarriers(World& world) {
         }
         if (p.action != Action::None || !held || !(survivor || tagger)) continue;
         if (survivor) {
-            if (const u32 i = barrierTarget(world, slot, BarrierState::Raised); i != kNoSlot) { // pass through
+            if (const u32 i = barrierTarget(world, slot, BarrierState::Raised); i != kNoSlot && s.barriers[i].sealed.ready(s.tick)) { // pass through
                 const Vec3 from = playerPawn(s, slot)->position;
                 p.moveFrom = from;
                 p.moveTo = pastFace(world, s.barriers[i], from, -barrierSide(s.barriers[i], from));
@@ -133,7 +134,8 @@ void updateBarriers(World& world) {
                 setGhost(world, slot, true);
                 continue;
             }
-            if (const u32 i = barrierTarget(world, slot, BarrierState::Down); i != kNoSlot && s.barriers[i].user == kNoSlot) {
+            if (const u32 i = barrierTarget(world, slot, BarrierState::Down);
+                i != kNoSlot && s.barriers[i].user == kNoSlot && s.barriers[i].sealed.ready(s.tick)) { // a sealed one can't be raised
                 p.action = Action::Raise;
                 p.actionTarget = i;
                 p.actionTicks = 0;

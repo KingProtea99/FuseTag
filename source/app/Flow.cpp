@@ -270,6 +270,41 @@ void Flow::updateLobby(game::GameContext& ctx, const FlowGame& game, SaveData& s
         }
         *vm = *saved;
     }
+    // The pictures: set cards and perk diamonds (clicking one picks it: lobby.set / lobby.perkN below)
+    m_lobby.setsCount = std::min<u32>(choices, static_cast<u32>(m_lobby.sets.size()));
+    for (u32 i = 0; i < m_lobby.setsCount; ++i) {
+        PickCardVm& c = m_lobby.sets[i];
+        c.icon = i < game.choicePortraits.size() ? std::string("ui/portraits/") + game.choicePortraits[i] + "_survivor.png" : std::string();
+        c.name = ctx.strings.get(game.choices[i]);
+        c.selected = i == m_lobby.choice;
+    }
+    m_lobby.pageCharacter = !m_lobby.pagePerks;
+    if (m_lobby.choice < choices) {
+        const std::string key = game.choices[m_lobby.choice];
+        m_lobby.setName = ctx.strings.get(key);
+        // One name per character; as the tagger it turns into a monster with its own ability (set.<id>.monster, ability.<id>[.desc])
+        const std::string id = key.size() > 4 ? key.substr(4) : key; // const-ok: "set." prefix
+        m_lobby.setMonster = ctx.strings.format("lobby.monster", {{"monster", ctx.strings.get(key + ".monster")}});
+        m_lobby.setAbility = ctx.strings.get("ability." + id);
+        m_lobby.setAbilityDesc = ctx.strings.get("ability." + id + ".desc");
+        if (m_lobby.choice < game.choicePortraits.size()) {
+            m_lobby.setSurvivorPortrait = std::string("ui/portraits/") + game.choicePortraits[m_lobby.choice] + "_survivor.png";
+            m_lobby.setTaggerPortrait = std::string("ui/portraits/") + game.choicePortraits[m_lobby.choice] + "_tagger.png";
+        }
+    }
+    PickCardVm* perkLists[3] = {m_lobby.perks1.data(), m_lobby.perks2.data(), m_lobby.perks3.data()};
+    u32* perkCounts[3] = {&m_lobby.perks1Count, &m_lobby.perks2Count, &m_lobby.perks3Count};
+    const u32 chosen[3] = {m_lobby.perk1, m_lobby.perk2, m_lobby.perk3};
+    std::string* perkNames[3] = {&m_lobby.perk1Name, &m_lobby.perk2Name, &m_lobby.perk3Name};
+    for (u32 k = 0; k < 3; ++k) { // const-ok: three perk kinds
+        *perkCounts[k] = 4; // const-ok: four perks of each kind
+        for (u32 i = 0; i < 4; ++i) { // const-ok: four perks of each kind
+            perkLists[k][i].icon = game.perkIcons[k][i];
+            perkLists[k][i].name = game.perkNames[k][i];
+            perkLists[k][i].selected = i == chosen[k];
+        }
+        *perkNames[k] = game.perkNames[k][std::min<u32>(chosen[k], 3u)]; // const-ok: last perk
+    }
     m_lobby.perk1Desc = game.perkDesc[0];
     m_lobby.perk2Desc = game.perkDesc[1];
     m_lobby.perk3Desc = game.perkDesc[2];
@@ -284,7 +319,6 @@ void Flow::updateLobby(game::GameContext& ctx, const FlowGame& game, SaveData& s
         row.ready = m.ready;
         row.host = m.host;
         row.you = m.player == session.localPlayer();
-        row.color = game.playerColors.empty() ? Color{} : game.playerColors[i % game.playerColors.size()];
         row.choice.clear();
         if (choices > 0 && game.memberChoice) row.choice = ctx.strings.get(game.choices[std::min(game.memberChoice(m), choices - 1)]);
         row.ping = m.host || !ctx.settings.values().gameplay.showNetwork
@@ -313,9 +347,17 @@ void Flow::updateLobby(game::GameContext& ctx, const FlowGame& game, SaveData& s
             ctx.match.leave();
             m_menuScreen = Screen::Menu;
         } else if (a.name == "lobby.invite") ctx.match.inviteFriends();
+        else if (a.name == "lobby.tabCharacter") m_lobby.pagePerks = false;
+        else if (a.name == "lobby.tabPerks") m_lobby.pagePerks = true;
         else if (a.name == "chat.send") {
             session.sendChat(m_lobby.chatDraft);
             m_lobby.chatDraft.clear();
+        } else if (a.listIndex >= 0) { // a card: saved next frame like the select boxes were
+            const u32 i = static_cast<u32>(a.listIndex);
+            if (a.name == "lobby.set" && i < choices) m_lobby.choice = i;
+            else if (a.name == "lobby.perk1" && i < 4) m_lobby.perk1 = i; // const-ok: four perks of each kind
+            else if (a.name == "lobby.perk2" && i < 4) m_lobby.perk2 = i; // const-ok: same
+            else if (a.name == "lobby.perk3" && i < 4) m_lobby.perk3 = i; // const-ok: same
         }
     }
 }
@@ -347,7 +389,6 @@ void Flow::fillResults(game::GameContext& ctx, const FlowGame& game) {
         row.score = game.score[slot];
         row.you = slot == ctx.session.localPlayer();
         row.winner = row.rank == 1;
-        row.color = game.playerColors.empty() ? Color{} : game.playerColors[slot % game.playerColors.size()];
     }
     m_results.isHost = ctx.session.isHost();
     const f64 left = std::max(0.0, static_cast<f64>(game.resultsSeconds) - (m_time - m_resultsTime));

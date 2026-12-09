@@ -48,11 +48,6 @@ board results 1920 1080
           fontSize 28
           color $textDim
         end
-        frame swatch
-          size 18 18
-          radius $radiusRound
-          colorField color
-        end
         text name
           size fill hug
           content {name}

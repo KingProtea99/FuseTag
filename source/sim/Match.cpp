@@ -99,6 +99,7 @@ void resetRound(World& world) {
         mealkit::reflect::resetRoundFields(p); // the MEALKIT_ROUND_FIELDs of PlayerSlot: healthy survivors, no timers
         Pawn* pawn = s.pawns.get(p.pawn);
         if (pawn && pawn->ghost) setGhost(world, slot, false);
+        refreshBody(world, slot); // knocked or downed last round: back on its feet
     }
     s.escapedCount = 0;
     s.endgame = false;
@@ -106,7 +107,6 @@ void resetRound(World& world) {
     for (u32 i = 0; i < s.herbSpotCount; ++i) {
         HerbSpot& spot = s.herbSpots[i];
         spot.stock = spot.maxStock;
-        spot.progress = 0;
         spot.refillAt = {};
     }
     for (u32 i = 0; i < s.cauldronCount; ++i) {
@@ -128,6 +128,7 @@ void resetRound(World& world) {
     for (auto [id, w] : s.firewalls) s.firewalls.destroy(id);
     for (auto [id, z] : s.frostZones) s.frostZones.destroy(id);
     for (auto [id, v] : s.vines) s.vines.destroy(id);
+    for (auto [id, d] : s.decoys) s.decoys.destroy(id);
     for (u32 i = 0; i < s.cabinetCount; ++i) {
         s.cabinets[i].occupant = kNoSlot;
         s.cabinets[i].user = kNoSlot;

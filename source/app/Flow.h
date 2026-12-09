@@ -22,7 +22,6 @@ namespace fusetag {
 
 // What the game tells the screen flow every frame (GameSession fills it)
 struct FlowGame {
-    std::span<const mealkit::Color> playerColors; // per player index (lobby, results)
     mealkit::f32 resultsSeconds = 20.0f;          // results → the host returns everyone to the lobby after this
     mealkit::f32 chatShowSeconds = 8.0f;          // new chat lines stay on the HUD this long during a match
     // Lobby choice (match start data): option string keys, the same keys as the select box in ui/lobby.ui. Empty = no choice (hidden)
@@ -30,6 +29,11 @@ struct FlowGame {
     mealkit::u32 (*memberChoice)(const mealkit::session::LobbyMember& member) = nullptr; // another player's choice (from their loadout)
     // Descriptions of the three perks the save has chosen (tagger, mobility, wildcard), filled by the game for the loadout screen
     std::array<std::string, 3> perkDesc;
+    // The lobby's pictures: each choice's portraits (survivor, tagger) and its two form names, each perk kind's four perks (icon, name)
+    std::span<const char* const> choicePortraits; // "<form>" of ui/portraits/<form>_survivor.png, by choice
+    std::span<const char* const> choiceForms;     // string keys "set.<id>" (+ ".monster", and "ability.<id>[.desc]")
+    std::array<std::array<std::string, 4>, 3> perkIcons;
+    std::array<std::array<std::string, 4>, 3> perkNames;
     // The match (only while the simulation runs)
     bool inMatch = false;
     bool results = false; // the simulation reached its results phase (same tick for everyone)

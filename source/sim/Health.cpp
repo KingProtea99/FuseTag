@@ -1,7 +1,7 @@
 // Survivor states: healthy → (hit) vulnerable → (hit) downed. Each state recovers on its own timer: downed → vulnerable after
 // downedToVulnerable, vulnerable → healthy after vulnerableToHealthy; a hit sets the new state's full timer (the "reset").
 // Another survivor holding interact next to an injured one makes the timer run healMultiplier times as fast (more healers don't add).
-// A downed survivor crawls as a ghost body (sim/Players.cpp) and can't interact.
+// A downed survivor crawls as a limp ragdoll (sim/Players.cpp) and can't interact.
 #include "sim/Systems.h"
 
 namespace fusetag {
@@ -86,8 +86,14 @@ void setHealth(World& world, u32 slot, Health health) {
     PlayerSlot& p = s.slots[slot];
     p.health = health;
     p.recover = health == Health::Downed ? t.downedToVulnerable.value : health == Health::Vulnerable ? t.vulnerableToHealthy.value : 0u;
+    if (health == Health::Downed && !p.unbreakableUsed) // Unbreakable: the first time down a round, up sooner
+        if (const PerkKind* tough = perkOf(world, slot, PerkEffect::Unbreakable)) {
+            p.recover = static_cast<u32>(static_cast<f32>(p.recover) * tough->amount);
+            p.unbreakableUsed = true;
+            perkUsed(world, slot, PerkEffect::Unbreakable);
+        }
     if (health == Health::Downed) cancelAction(world, slot); // can't interact while downed
-    setGhost(world, slot, health == Health::Downed);
+    refreshBody(world, slot); // downed: a limp ragdoll; back up: a capsule
 }
 
 void updateHealing(World& world) {
@@ -120,12 +126,16 @@ void updateHealth(World& world) {
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
         if (!isSurvivor(p) || p.health == Health::Healthy) continue;
-        bool healed = false;
+        // Healers: healMultiplier times as fast (more healers don't add); Camaraderie raises the healer's rate, Last Breath gives either an extra step
+        u32 rate = 1u;
         for (u32 other = 0; other < s.playerCount; ++other) {
             const PlayerSlot& o = s.slots[other];
-            healed |= o.action == Action::Heal && o.actionTarget == slot;
+            if (o.action != Action::Heal || o.actionTarget != slot) continue;
+            f32 r = static_cast<f32>(std::max(t.healMultiplier, 1u));
+            if (const PerkKind* friendly = perkOf(world, other, PerkEffect::Camaraderie)) r *= friendly->amount;
+            rate = std::max(rate, static_cast<u32>(r + 0.5f) + (hasteTick(world, other) ? 1u : 0u)); // const-ok: rounding
         }
-        const u32 rate = healed ? std::max(t.healMultiplier, 1u) : 1u;
+        if (hasteTick(world, slot)) ++rate;
         p.recover = p.recover > rate ? p.recover - rate : 0u;
         if (p.recover > 0) continue;
         const Health next = p.health == Health::Downed ? Health::Vulnerable : Health::Healthy;

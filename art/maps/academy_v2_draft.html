@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Academy v2 Plan</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --fg: #22232a; --muted: #6a6c78; --line: #c9c7c0; --card: #ffffff;
+    --h-6: #3c3552; --h-4: #4f5f7a; --h0: #7f9b7a; --h2: #a3b37c; --h4: #c8b77e; --h8: #d39a6a; --h14: #c76b5e;
+    --water: #5d86a8; --herb: #1d1d24; --cauldron: #7a3fd0; --window: #e6e2d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #16171c; --fg: #e8e7e2; --muted: #9a9ca8; --line: #3a3c46; --card: #1f2027; --window: #2c2d35; --herb: #f2f0ea; }
+  }
+  :root[data-theme="dark"] { --bg: #16171c; --fg: #e8e7e2; --muted: #9a9ca8; --line: #3a3c46; --card: #1f2027; --window: #2c2d35; --herb: #f2f0ea; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, "Pretendard", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 640px; }
+  svg text { font: 11px system-ui, sans-serif; fill: var(--fg); }
+  svg .zone { stroke: var(--fg); stroke-opacity: .35; stroke-width: 1; }
+  svg .lbl { font-weight: 600; font-size: 12px; }
+  svg .h { fill: var(--muted); font-size: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<h1>맵 1 v2: 밤의 마법 학원 (산비탈 캠퍼스)</h1>
+<p class="sub">160 × 120 m (지금 64 × 64의 약 4.7배), 높이 −6 m ~ +14 m (지금 −3 ~ +6). 북쪽이 높은 언덕, 남서쪽이 호수. 개선안: docs/IMPROVEMENTS_2026-12-09b.md 2장.</p>
+
+<h2>평면도</h2>
+<div class="card">
+<svg viewBox="0 0 820 640" role="img" aria-label="학원 v2 평면도: 높이별 색으로 구역 표시">
+  <!-- 1 m = 5 px; x -80..80 → 10..810, z +60..-60 → 10..610 -->
+  <rect x="10" y="10" width="800" height="600" fill="var(--h0)" opacity=".25" class="zone"/>
+  <!-- lake -->
+  <path d="M10 460 Q120 430 210 470 Q230 540 200 610 L10 610 Z" fill="var(--water)" opacity=".85"/>
+  <!-- boathouse -4 -->
+  <rect x="140" y="440" width="80" height="55" fill="var(--h-4)" class="zone"/>
+  <text x="150" y="462" class="lbl" style="fill:#fff">보트하우스</text><text x="150" y="477" class="h" style="fill:#dde">−4 m</text>
+  <!-- gate plaza 0 -->
+  <rect x="310" y="520" width="200" height="90" fill="var(--h0)" class="zone"/>
+  <text x="370" y="565" class="lbl">정문 광장</text><text x="370" y="580" class="h">0 m · 스폰</text>
+  <!-- fountain garden 0 -->
+  <rect x="310" y="390" width="200" height="130" fill="var(--h0)" opacity=".8" class="zone"/>
+  <text x="360" y="420" class="lbl">분수 정원 (울타리 미로)</text><text x="360" y="435" class="h">0 m · 생울타리, 정자</text>
+  <circle cx="410" cy="470" r="18" fill="var(--water)"/>
+  <!-- greenhouse terrace +2 -->
+  <rect x="535" y="430" width="185" height="150" fill="var(--h2)" class="zone"/>
+  <text x="550" y="455" class="lbl">온실 테라스</text><text x="550" y="470" class="h">+2 m · 유리 지붕 +6 m 캣워크</text>
+  <!-- forest graveyard slope -->
+  <polygon points="660,180 810,180 810,430 720,430 660,330" fill="var(--h4)" opacity=".75" class="zone"/>
+  <text x="690" y="250" class="lbl">숲 묘지</text><text x="690" y="265" class="h">0 → +6 m 경사</text><text x="690" y="280" class="h">언덕 위 납골당 +6</text>
+  <!-- dormitory west -->
+  <rect x="60" y="210" width="190" height="200" fill="var(--h0)" class="zone"/>
+  <rect x="60" y="210" width="190" height="40" fill="var(--h4)" class="zone"/>
+  <text x="80" y="290" class="lbl">기숙사 동</text><text x="80" y="305" class="h">0 m 복도 + 4 m 발코니</text><text x="80" y="320" class="h">발코니에서 정원으로 뛰어내림</text>
+  <!-- cloister -->
+  <rect x="310" y="235" width="200" height="155" fill="var(--h0)" class="zone"/>
+  <rect x="330" y="255" width="160" height="115" fill="var(--h0)" opacity=".5" stroke="var(--fg)" stroke-dasharray="4 3" stroke-opacity=".4"/>
+  <text x="352" y="300" class="lbl">회랑 중정</text><text x="352" y="315" class="h">0 m · 2층 회랑 +4 m</text><text x="352" y="330" class="h">우물 계단 → 지하 묘지</text>
+  <!-- great hall +4 -->
+  <rect x="300" y="135" width="220" height="100" fill="var(--h4)" class="zone"/>
+  <text x="360" y="175" class="lbl">대강당</text><text x="360" y="190" class="h">+4 m · 남쪽 테라스 낙하 4 m</text>
+  <!-- library NW -->
+  <rect x="60" y="35" width="210" height="160" fill="var(--h4)" class="zone"/>
+  <rect x="80" y="55" width="90" height="120" fill="var(--h8)" opacity=".85" class="zone"/>
+  <text x="180" y="95" class="lbl">도서관</text><text x="180" y="110" class="h">+4 m 서가 미로</text><text x="90" y="150" class="h" style="fill:#fff">+8 m 중층</text>
+  <!-- alchemy tower NE -->
+  <circle cx="630" cy="110" r="70" fill="var(--h4)" class="zone"/>
+  <circle cx="630" cy="110" r="38" fill="var(--h8)" class="zone"/>
+  <circle cx="630" cy="110" r="16" fill="var(--h14)" class="zone"/>
+  <text x="570" y="198" class="lbl">연금술 탑</text><text x="570" y="213" class="h">+4 → +12 m 나선 계단</text>
+  <!-- observatory -->
+  <rect x="335" y="20" width="150" height="90" rx="40" fill="var(--h14)" class="zone"/>
+  <text x="370" y="60" class="lbl" style="fill:#fff">천문대</text><text x="370" y="75" class="h" style="fill:#fee">+14 m (최고점)</text>
+  <!-- bridges -->
+  <line x1="270" y1="80" x2="335" y2="65" stroke="var(--h8)" stroke-width="7"/>
+  <line x1="485" y1="65" x2="592" y2="105" stroke="var(--h8)" stroke-width="7"/>
+  <text x="278" y="62" class="h">+8→+14 다리</text><text x="505" y="70" class="h">+12→+14 다리</text>
+  <!-- rampart -->
+  <line x1="20" y1="22" x2="320" y2="22" stroke="var(--h8)" stroke-width="5" stroke-dasharray="10 4"/>
+  <text x="30" y="17" class="h">북쪽 성벽 길 +8 m</text>
+  <!-- catacombs outline -->
+  <rect x="210" y="330" width="250" height="140" fill="none" stroke="var(--h-6)" stroke-width="3" stroke-dasharray="8 5"/>
+  <text x="218" y="463" class="lbl" style="fill:var(--h-6)">지하 묘지 −6 m (점선: 지상 아래)</text>
+  <!-- cliff ledges (drop-down edges) -->
+  <path d="M300 235 L520 235" stroke="#b33" stroke-width="3"/>
+  <path d="M60 250 L250 250" stroke="#b33" stroke-width="3"/>
+  <path d="M535 430 L720 430" stroke="#b33" stroke-width="2"/>
+  <!-- ramps / stairs (arrows point uphill) -->
+  <g stroke="var(--fg)" stroke-width="2" fill="none" marker-end="url(#up)" opacity=".7">
+    <path d="M260 330 L260 260"/><path d="M525 330 L525 245"/><path d="M410 390 L410 245"/><path d="M640 400 L640 200"/>
+    <path d="M250 150 L295 165"/><path d="M200 470 L240 410"/>
+  </g>
+  <defs><marker id="up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--fg)"/></marker></defs>
+
+  <!-- cauldrons -->
+  <g fill="var(--cauldron)" stroke="#fff" stroke-width="1.5">
+    <circle cx="455" cy="440" r="9"/>
+    <circle cx="410" cy="185" r="9"/><circle cx="300" cy="400" r="9"/><circle cx="760" cy="215" r="9"/><circle cx="180" cy="480" r="9"/>
+  </g>
+  <!-- herb sources: letter = herb, shape by height band -->
+  <g font-weight="700" font-size="11">
+    <!-- M moonpetal --><text x="404" y="45" style="fill:var(--herb)">●M</text><text x="690" y="445" style="fill:var(--herb)">●M</text><text x="100" y="525" style="fill:#fff">●M</text>
+    <!-- E embermoss --><text x="620" y="115" style="fill:#fff">●E</text><text x="250" y="380" style="fill:var(--h-6)">●E</text><text x="95" y="370" style="fill:var(--herb)">●E</text>
+    <!-- F frostroot --><text x="400" y="350" style="fill:var(--h-6)">●F</text><text x="190" y="455" style="fill:#fff">●F</text><text x="230" y="30" style="fill:var(--herb)">●F</text>
+    <!-- S starcap --><text x="570" y="510" style="fill:var(--herb)">●S</text><text x="740" y="330" style="fill:var(--herb)">●S</text><text x="105" y="75" style="fill:#fff">●S</text>
+    <!-- D mandrake --><text x="335" y="495" style="fill:var(--herb)">●D</text><text x="785" y="200" style="fill:var(--herb)">●D</text><text x="470" y="150" style="fill:var(--herb)">●D</text>
+    <!-- W wispbloom --><text x="215" y="130" style="fill:var(--herb)">●W</text><text x="680" y="390" style="fill:var(--herb)">●W</text><text x="330" y="455" style="fill:var(--h-6)">●W</text>
+  </g>
+  <text x="14" y="632" class="h">● 글자 = 약초 수급처(M 달꽃잎, E 불씨이끼, F 서리뿌리, S 별버섯, D 만드라고라, W 도깨비꽃) · 보라 원 = 가마솥 5개 · 빨간 선 = 뛰어내릴 수 있는 낭떠러지 · 화살표 = 오르막</text>
+</svg>
+<div class="legend">
+  <span><i class="sw" style="background:var(--h-6)"></i>−6 지하</span>
+  <span><i class="sw" style="background:var(--h-4)"></i>−4 호숫가</span>
+  <span><i class="sw" style="background:var(--h0)"></i>0 지면</span>
+  <span><i class="sw" style="background:var(--h2)"></i>+2 테라스</span>
+  <span><i class="sw" style="background:var(--h4)"></i>+4 본관층</span>
+  <span><i class="sw" style="background:var(--h8)"></i>+8 중층·성벽</span>
+  <span><i class="sw" style="background:var(--h14)"></i>+12~14 탑·천문대</span>
+  <span><i class="sw" style="background:var(--water)"></i>호수(빠지면 낙사 대신 느린 수영)</span>
+</div>
+</div>
+
+<h2>단면도 (남 → 북, x = 0 근처)</h2>
+<div class="card">
+<svg viewBox="0 0 820 240" role="img" aria-label="남북 단면: 지하 묘지부터 천문대까지의 높이 차">
+  <!-- y: +14 → 20, -6 → 220 (10 px per m); x: z -60..60 → 10..810 -->
+  <line x1="10" y1="160" x2="810" y2="160" stroke="var(--line)"/><text x="12" y="156" class="h">0 m</text>
+  <line x1="10" y1="120" x2="810" y2="120" stroke="var(--line)" stroke-dasharray="3 3"/><text x="12" y="116" class="h">+4</text>
+  <line x1="10" y1="80" x2="810" y2="80" stroke="var(--line)" stroke-dasharray="3 3"/><text x="12" y="76" class="h">+8</text>
+  <line x1="10" y1="20" x2="810" y2="20" stroke="var(--line)" stroke-dasharray="3 3"/><text x="12" y="16" class="h">+14</text>
+  <line x1="10" y1="220" x2="810" y2="220" stroke="var(--line)" stroke-dasharray="3 3"/><text x="12" y="216" class="h">−6</text>
+  <path d="M10 160 L330 160 L330 160 L520 160 L520 120 L640 120 L660 80 L700 80 L700 20 L790 20 L790 240 L10 240 Z" fill="var(--h0)" opacity=".55"/>
+  <rect x="210" y="200" width="300" height="20" fill="var(--h-6)"/>
+  <text x="230" y="214" style="fill:#fff">지하 묘지 −6 (가마솥·E·F·W)</text>
+  <text x="60" y="150" class="lbl">정문 0</text><text x="190" y="150" class="lbl">분수 정원 0</text>
+  <text x="360" y="150" class="lbl">회랑 0 / 2층 +4</text><rect x="340" y="120" width="170" height="6" fill="var(--h4)"/>
+  <text x="525" y="112" class="lbl">대강당 +4</text>
+  <path d="M520 120 L520 160" stroke="#b33" stroke-width="3"/><text x="470" y="140" class="h" style="fill:#b33">낙하 4 m</text>
+  <text x="640" y="72" class="lbl">성벽 길 +8</text>
+  <text x="705" y="14" class="lbl">천문대 +14</text>
+  <path d="M370 160 L370 220" stroke="var(--fg)" stroke-width="2" stroke-dasharray="3 2"/><text x="376" y="190" class="h">우물 계단</text>
+</svg>
+</div>
+
+<h2>구역별 역할</h2>
+<div class="card">
+<table>
+<thead><tr><th>구역</th><th>높이</th><th>성격</th><th>약초·가마솥</th></tr></thead>
+<tbody>
+<tr><td>정문 광장</td><td>0</td><td>시작 지점. 탁 트여 위험. 창틀 2개로 정원과 연결</td><td>—</td></tr>
+<tr><td>분수 정원</td><td>0</td><td>생울타리 미로, 정자. 루프(창틀 3)가 가장 많은 안전 구역</td><td>D 만드라고라, 가마솥</td></tr>
+<tr><td>보트하우스·호숫가</td><td>−4</td><td>호수 위 잔교, 지하 묘지로 가는 수로 터널</td><td>M(물에 비친 달), F, 가마솥</td></tr>
+<tr><td>회랑 중정</td><td>0 / +4</td><td>맵의 허브. 2층 회랑에서 중정으로 뛰어내림</td><td>—</td></tr>
+<tr><td>지하 묘지</td><td>−6</td><td>어둡고 좁음, 캐비닛 많음. 출입구 3곳(우물, 보트하우스, 묘지 납골당)</td><td>E, F, W, 가마솥</td></tr>
+<tr><td>기숙사 동</td><td>0 / +4</td><td>긴 복도, 방마다 캐비닛. 발코니 → 정원 낙하</td><td>E(벽난로)</td></tr>
+<tr><td>대강당</td><td>+4</td><td>넓은 홀, 기둥 루프. 남쪽 테라스에서 4 m 낙하</td><td>D(테라스 화분), 가마솥</td></tr>
+<tr><td>도서관</td><td>+4 / +8</td><td>서가 미로 + 중층 난간, 중층에서 천문대 다리</td><td>W, S(중층)</td></tr>
+<tr><td>연금술 탑</td><td>+4 → +12</td><td>나선 계단, 층마다 창틀. 꼭대기에서 천문대 다리</td><td>E</td></tr>
+<tr><td>천문대</td><td>+14</td><td>최고점. 올라가긴 오래 걸리고 내려오긴 빠름(다리 2개 + 낙하)</td><td>M</td></tr>
+<tr><td>온실 테라스</td><td>+2 / +6</td><td>유리 지붕 위 캣워크, 화분 넘기</td><td>S, M</td></tr>
+<tr><td>숲 묘지</td><td>0 → +6</td><td>묘비 숲, 경사. 언덕 위 납골당(지하 묘지 입구)</td><td>S, D, W, 가마솥</td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</body>
+</html>

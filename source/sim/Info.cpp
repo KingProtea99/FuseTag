@@ -14,7 +14,7 @@ bool isRunning(const World& world, u32 slot) {
     const Pawn* pawn = playerPawn(world.state, slot);
     if (!isSurvivor(p) || p.health == Health::Downed || hidden(p) || scripted(p) || !pawn || p.walking) return false;
     if (p.crouching && p.shadow.ready(world.state.tick)) return false;
-    const f32 threshold = (world.tuning.walk + world.tuning.survivorRun) * 0.5f; // const-ok: half way between walk and run
+    const f32 threshold = (world.tuning.walk + world.tuning.survivorRun) * 0.5f * world.tuning.speedScale; // const-ok: half way between walk and run
     const f32 speed2 = pawn->velocity.x * pawn->velocity.x + pawn->velocity.z * pawn->velocity.z;
     return speed2 > threshold * threshold * 0.8f; // const-ok: bots run a little slower (botSpeedScale)
 }
@@ -34,6 +34,28 @@ void exhaust(World& world, u32 slot) {
     world.events.push(makeEvent(EventKind::Exhausted, static_cast<u8>(slot), pawnAt(world.state, slot), 0.0f));
 }
 
+// Dark Affinity: underground (below the ground level) or with something solid within darkRoof above
+static bool underCover(const World& world, const Pawn& pawn) {
+    if (pawn.position.y < world.tuning.darkBelow) return true;
+    mealkit::physics::RayHit hit;
+    return world.physics.castRay(pawn.position, Vec3{0.0f, world.tuning.darkRoof, 0.0f}, hit, pawn.mover.body);
+}
+
+void loudNoise(World& world, u32 slot, const Vec3& at) {
+    WorldState& s = world.state;
+    if (slot >= s.playerCount || !isSurvivor(s.slots[slot])) return;
+    if (s.slots[slot].crouching && hasPerk(world, slot, PerkEffect::Hush)) { // Hush: crouched, no noise
+        ++s.perkUses[static_cast<u32>(PerkEffect::Hush)];
+        return;
+    }
+    NoiseSpot& n = s.noises[s.nextNoise % kMaxNoises];
+    n.position = at;
+    n.born = s.tick + 1;
+    n.slot = slot;
+    s.nextNoise = (s.nextNoise + 1) % kMaxNoises;
+    world.events.push(makeEvent(EventKind::LoudNoise, static_cast<u8>(slot), at, 0.0f));
+}
+
 void updateInfo(World& world) {
     WorldState& s = world.state;
     const Tuning& t = world.tuning;
@@ -43,20 +65,32 @@ void updateInfo(World& world) {
         const bool was = p.running;
         p.running = isRunning(world, slot);
         if (p.running && !was) startedRunning(world, slot);
-        // Exhaustion doesn't recover while running
+        p.runTicks = p.running ? p.runTicks + 1 : 0;
+        // Exhaustion runs down only while not running, like DbD (docs/IMPROVEMENTS_2026-12-09c/05_BALANCE.md 3; the second round's
+        // "always runs down" is undone)
         if (p.exhaust > 0 && !p.running && --p.exhaust == 0)
             world.events.push(makeEvent(EventKind::ExhaustEnd, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
         // Footprints
-        if (!p.running || !p.shadow.ready(s.tick) || s.tick < p.nextFootprint) continue;
+        const bool exposed = !p.exposed.ready(s.tick) && !hidden(p) && p.health != Health::Downed; // Toll: even walking
+        if (!(p.running || exposed) || !p.shadow.ready(s.tick) || s.tick < p.nextFootprint) continue;
         const Pawn* pawn = playerPawn(s, slot);
         Footprint f;
         f.position = pawn->position - Vec3{0.0f, pawn->mover.halfHeight, 0.0f};
         f.owner = slot;
+        {
+            const Vec3 v = mealkit::sim::moverVelocity(world.physics, pawn->mover);
+            const f32 len2 = v.x * v.x + v.z * v.z;
+            f.heading = len2 > 1e-4f ? Vec3{v.x, 0.0f, v.z} * (1.0f / std::sqrt(len2)) : Vec3{p.aim.x, 0.0f, p.aim.z}; // const-ok: standing still: the aim
+        }
         f.born = s.tick;
         f.life = t.footprintLife.value;
         if (const PerkKind* light = perkOf(world, slot, PerkEffect::Lightweight)) {
             f.life = static_cast<u32>(static_cast<f32>(f.life) * light->amount);
             ++s.perkUses[static_cast<u32>(PerkEffect::Lightweight)]; // counted per shortened footprint (no event: too many)
+        }
+        if (const PerkKind* dark = perkOf(world, slot, PerkEffect::DarkAffinity); dark && underCover(world, *pawn)) {
+            f.life = static_cast<u32>(static_cast<f32>(f.life) * dark->amount);
+            ++s.perkUses[static_cast<u32>(PerkEffect::DarkAffinity)];
         }
         s.footprints.create(f);
         p.nextFootprint = s.tick + std::max(t.footprintEvery.value, 1u);

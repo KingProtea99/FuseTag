@@ -82,6 +82,14 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             spot.maxStock = std::min(o.stock, kMaxStock);
             spot.stock = spot.maxStock;
             spot.respawn = o.respawn.value;
+        } else if (e.is<StatueSpot>()) {
+            const StatueSpot o = scene::readObject<StatueSpot>(e);
+            const u32 look = world.tables.statues.find(o.look.id);
+            if (look == mealkit::kNoRow) {
+                MEALKIT_WARN("Statue '%s' names no look in tables/statues.table ('%s') - skipped", e.name.c_str(), o.look.id.c_str());
+                continue;
+            }
+            addDecorStatue(world, e.position, look);
         } else if (e.is<Cauldron>()) {
             if (world.state.cauldronCount >= kMaxCauldrons) {
                 MEALKIT_WARN("More than %u cauldrons - '%s' skipped", kMaxCauldrons, e.name.c_str());
@@ -200,6 +208,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     state.firewalls.init(mealkit::session::kMaxPlayers);
     state.frostZones.init(mealkit::session::kMaxPlayers);
     state.vines.init(mealkit::session::kMaxPlayers * 2); // const-ok: a couple in flight per player
+    state.decoys.init(mealkit::session::kMaxPlayers);    // const-ok: one running per tagger is plenty
     loadScene(*this, scene, models);
     nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, tuning.nav); // only static scene bodies exist now
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
@@ -267,11 +276,14 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     updateMatch(*this);               // waiting → countdown → playing → round end → results
     respawnPawns(*this);
     movePawns(*this);
+    moveDecor(*this);  // decoration statues (damped like standing ones)
+    updatePush(*this); // taps of the primary button push what stands in front (a velocity on top of this tick's movement)
     physics.step(tickDt, 2); // splits a tick into 2 physics substeps for stability
     for (const mealkit::physics::ContactEvent& c : physics.contacts())
         events.push(makeEvent(EventKind::Impact, kNoPlayer, c.point, c.speed));
     removeFallenPawns(*this);
     sensePawns(*this);
+    senseDecor(*this);
     runRules(*this);
     updateAttacks(*this); // taggers swing: hits and downs
     updateGrabs(*this);   // taggers grab the downed: role swaps
@@ -295,6 +307,7 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     state.firewalls.endTick([this](FireWall& wall) { physics.destroy(wall.body); });
     state.frostZones.endTick();
     state.vines.endTick();
+    state.decoys.endTick();
     ++state.tick;
 }
 
@@ -333,9 +346,8 @@ f32 actionFraction(const World& world, u32 slot) {
     }
     case Action::Heal: return p.actionTarget < world.state.playerCount ? recoverFraction(world, p.actionTarget) : 0.0f;
     case Action::Gather: {
-        const HerbSpot* spot = p.actionTarget < world.state.herbSpotCount ? &world.state.herbSpots[p.actionTarget] : nullptr;
-        const u32 total = world.tuning.gatherTime.value;
-        return spot && total ? std::min(1.0f, static_cast<f32>(spot->progress) / static_cast<f32>(total)) : 0.0f;
+        const u32 total = world.tuning.gatherTime.value; // a bot's mission time (a person's mission shows its own progress)
+        return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 0.0f;
     }
     case Action::Stir: {
         const u32 total = world.tuning.stirTime.value;
@@ -346,16 +358,14 @@ f32 actionFraction(const World& world, u32 slot) {
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::Vault:
-    case Action::Pass: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
-    case Action::Enter:
-    case Action::Leave:
+    case Action::Pass:
+    case Action::Enter: // cabinet motions keep their chosen length (walking or running) in moveTicks
+    case Action::Leave: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
     case Action::Open:
     case Action::Raise:
     case Action::Break: {
         const Tuning& t = world.tuning;
-        const u32 total = p.action == Action::Enter   ? t.cabinetEnter.value
-                          : p.action == Action::Leave ? t.cabinetExit.value
-                          : p.action == Action::Open  ? t.cabinetOpen.value
+        const u32 total = p.action == Action::Open    ? t.cabinetOpen.value
                           : p.action == Action::Raise ? t.barrierRaise.value
                                                       : t.barrierBreak.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
@@ -413,8 +423,37 @@ f32 nearestTaggerDistance(const WorldState& state, u32 slot) {
     return std::sqrt(best2);
 }
 
+f32 terrorFraction(const World& world, u32 slot) {
+    const WorldState& state = world.state;
+    const Pawn* me = playerPawn(state, slot);
+    if (!me) return 1e6f; // const-ok: "none"
+    f32 best = 1e6f;      // const-ok: "none"
+    auto consider = [&](const Vec3& at, f32 radius) {
+        const f32 d = std::sqrt((at.x - me->position.x) * (at.x - me->position.x) + (at.z - me->position.z) * (at.z - me->position.z));
+        best = std::min(best, d / std::max(radius, 0.01f)); // const-ok: never divide by zero
+    };
+    for (u32 other = 0; other < state.playerCount; ++other) {
+        if (other == slot || !isTagger(state.slots[other])) continue;
+        const Pawn* t = playerPawn(state, other);
+        if (!t) continue;
+        const PerkKind* soft = perkOf(world, other, PerkEffect::SoftStep);
+        consider(t->position, world.tuning.terrorRadius - (soft ? soft->amount : 0.0f));
+    }
+    for (auto [id, d] : state.decoys) consider(d.position, world.tuning.terrorRadius);
+    return best;
+}
+
+bool lineOfSight(const World& world, const Pawn& from, const Vec3& to) {
+    mealkit::physics::RayHit hit;
+    const Vec3 d{to.x - from.position.x, 0.0f, to.z - from.position.z};
+    if (!world.physics.castRay(from.position, d, hit, from.mover.body)) return true;
+    for (auto [id, other] : world.state.pawns)
+        if (pawnOwnsBody(other, hit.body)) return true;
+    return false;
+}
+
 bool inTerrorRadius(const World& world, u32 slot) {
-    return isSurvivor(world.state.slots[slot]) && nearestTaggerDistance(world.state, slot) < world.tuning.terrorRadius;
+    return isSurvivor(world.state.slots[slot]) && terrorFraction(world, slot) < 1.0f;
 }
 
 bool footprintVisibleTo(const World& world, const Footprint& f, u32 tagger) {
@@ -425,7 +464,7 @@ bool footprintVisibleTo(const World& world, const Footprint& f, u32 tagger) {
 
 bool frozen(const WorldState& state, u32 slot) {
     const PlayerSlot& p = state.slots[slot];
-    return !p.hold.ready(state.tick) || !p.stunned.ready(state.tick);
+    return !p.hold.ready(state.tick) || !p.stunned.ready(state.tick) || !p.knocked.ready(state.tick);
 }
 bool hidden(const PlayerSlot& slot) { return slot.cabinet != kNoSlot; }
 bool scripted(const PlayerSlot& slot) { return slot.action == Action::Vault || slot.action == Action::Pass; }

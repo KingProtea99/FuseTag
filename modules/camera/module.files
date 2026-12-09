@@ -1,7 +1,7 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine camera 0.1.3 v0.1.3 32ec5467ea7d46a4f4bf6f7cce617cd4f47891d4 https://github.com/MealKit-Engine/module-camera
-2c97f9e776da58d8fb291043b4cdb59f099db467bee8e2c92fce2f325f7f39af  API.txt
-642afb5ed7327a47225850a754f4350c0a3ecf2e88c8b047aa2a42fe2038467b  include/mealkit/camera/Brain.h
+source folder /mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/modules/module-camera
+81780d35875f037b5002025f7585f5eac18d8d9e48332fb2bcfd7d6142c4a73f  API.txt
+c0705a9ad003dd4d8dd5363402e0983a7e9df3032c163c015191d2fd4da8bfed  include/mealkit/camera/Brain.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-0470522c466ffaca3c6d8e68854c82ad19cc19bf77948670560adea5582ee5cb  module.txt
-d7baedc3eaf3f5f93867d555dd88c86052dc9e30fe6f22d75e0c0397dc97abcf  src/mealkit/camera/Brain.cpp
+5af3bc9663e23d22c2ad2b0858c03b6cd3fa3686813a204625567a5111dcdf33  module.txt
+f77ef4ce59d6e5f08a293a6366fe7bed6f56398aa535e1c3b072c66ffff4e63c  src/mealkit/camera/Brain.cpp

@@ -7,14 +7,17 @@
 #include "view/Camera.h"
 #include "view/Draw.h"
 #include "view/Hud.h"
+#include "view/HerbMission.h"
 #include "view/LocalInput.h"
 #include "view/ViewTuning.h"
 
 #include "mealkit/game/SimulationGame.h"
 #include "mealkit/render/DrawList.h"
 #include "mealkit/render/Renderer.h"
+#include "mealkit/render/Sprites.h"
 #include "mealkit/scene/Scene.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,6 +58,7 @@ private:
     GameCamera m_menuCamera; // behind the menu/lobby
     LocalInput m_input;
     std::vector<mealkit::render::ReflectionProbe> m_probes; // filled every frame
+    std::unique_ptr<mealkit::render::SpriteTextures> m_sprites; // rune and star pictures of the effects (view/Vfx.cpp), made on first use
     std::vector<mealkit::render::PointLight> m_lights;      // filled every frame
     mealkit::f64 m_cameraTime = 0.0, m_menuTime = 0.0;      // last buildFrame times (camera dt)
     mealkit::f64 m_viewTime = 0.0;                          // clock for view animation (sum of update dt, stops in hitstop)
@@ -68,20 +72,28 @@ private:
     std::array<bool, mealkit::session::kMaxPlayers> m_pawnHas{};
     mealkit::u32 m_hud = 0;
     HudVm m_hudVm;
+    // Herb mission window (view/HerbMission.h): open while the simulation keeps me on Action::Gather
+    MissionGame m_mission;
+    mealkit::u32 m_missionScreen = 0;
+    mealkit::f64 m_missionSentAt = -1.0; // view time the result went out (resent if the simulation hasn't taken it)
+    void updateMission(mealkit::game::GameContext& ctx, bool mouseFree, mealkit::f32 dt);
+    HudViewState m_hudView;  // minimap fades between frames (view only)
+    f64 m_hudTime = 0.0;
+    bool m_chaseMusic = false; // the chase track plays (else the calm one)
+    f64 m_chaseSeenAt = -1.0;  // view time a chase was last seen (the music holds a while after it)
+    struct StageBubble { mealkit::Vec2 at{}; f64 born = -100.0; };
+    StageBubble m_bubbles[24]; // the stirring stage's rising bubbles (view only)
+    u32 m_bubbleNext = 0;
+    f32 m_bubbleTravel = 0.0f; // m_input.stirTravel when the last bubble rose
+    u32 m_bubbleSeed = 1;
+    f64 m_barrierUpAt[kMaxBarriers] = {}; // view time each barrier was first seen raised (rise animation)
+    bool m_barrierWasUp[kMaxBarriers] = {};
+    f32 m_barrierRise[kMaxBarriers] = {};
     SaveData m_save; // saves/progress.save
     bool m_saveLoaded = false;
     mealkit::sim::Table<PerkKind> m_perks; // the loadout screen reads the perk rows (the match reads its own copy)
     bool m_perksLoaded = false;
-    // HUD extras that live in view time: the event feed (right middle) and the role banner (top third, a moment after a role is set)
-    struct FeedLine {
-        std::string text;
-        mealkit::f64 until = 0.0;
-    };
-    std::vector<FeedLine> m_feed;
-    mealkit::f64 m_bannerUntil = 0.0;
-    int m_bannerRole = -1; // the local role the banner was last shown for (-1 none)
-    SeatNames m_names;     // player names this frame (the feed names people)
-    void addFeed(std::string text, mealkit::f64 now, const ViewTuning& look);
+    SeatNames m_names;     // player names this frame (the top bar names people)
 };
 
 } // namespace fusetag

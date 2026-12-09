@@ -51,6 +51,14 @@ MEALKIT_OBJECT(Barrier) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
+// Decoration statue (marker, at its feet): a statue the scene shows that survivors can push around like a real escaped player's statue
+// (sim/Push.cpp). The look row gives the model and size; escaped players choose among the same rows, so a decoration and a statue look alike
+MEALKIT_OBJECT(StatueSpot) {
+    static constexpr const char* kObjectLabel = "Statue";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
+    MEALKIT_FIELD(mealkit::RowRef<StatueLook>, look, {}, "Look (tables/statues.table)");
+};
+
 // Test loadout (marker): in this scene, seat `slot` (bot or person) plays with this set and these perks, and may be made to start as a tagger or a
 // survivor. For test arenas (scenarios); empty fields keep the bot's random choice
 MEALKIT_ENUM(StartRole, mealkit::u8, Random, Tagger, Survivor);

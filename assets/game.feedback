@@ -17,6 +17,12 @@ reaction Hit
   shakeSeconds 0.2
   shakeRange 12
 
+reaction Push
+  sound shove
+  shake 0.06
+  shakeSeconds 0.12
+  shakeRange 10
+
 reaction Hit.local
   players local
   hitStop 0.05

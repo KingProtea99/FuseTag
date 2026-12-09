@@ -53,6 +53,7 @@ void applyCommands(World& world, const mealkit::session::TickInputs& inputs) {
         }
         if (DebugCheat d; c.read(d)) applyCheat(world, d);
         if (StatueChoice sc; c.read(sc) && matchPlaying(world)) chooseStatue(world, c.player, sc.choice);
+        if (HerbMission hm; c.read(hm) && matchPlaying(world)) herbMissionDone(world, c.player, hm.source, hm.success);
     });
 }
 

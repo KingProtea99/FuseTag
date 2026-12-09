@@ -1,4 +1,4 @@
-// Vendored copy of module-camera 0.1.3; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-camera 0.1.5; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/camera/Brain.h"
 
 #include <algorithm>
@@ -88,8 +88,14 @@ Quat lookRotation(Vec3 forward, Vec3 up) {
 void Brain::load(const scene::Scene& flat) {
     m_cameras.clear();
     m_objects.clear();
+    m_paths.clear();
     for (const scene::Entity& e : flat.entities) {
         if (!e.name.empty()) m_objects.emplace_back(e.name, e.position);
+        if (!e.name.empty() && e.is(scene::kTypePath)) {
+            scene::ScenePath p = scene::readPath(e);
+            if (p.closed && !p.points.empty()) p.points.push_back(p.points.front());
+            m_paths.emplace_back(e.name, std::move(p.points));
+        }
         if (!e.is(scene::kTypeVirtualCamera)) continue;
         Camera c;
         c.name = e.name;
@@ -214,7 +220,11 @@ CameraPose Brain::evaluate(Camera& c, const BrainInput& in) {
         f32 fraction = 1.0f;
         if (in.ray && in.ray(c.focus, c.focus + dir * (distance + f.collisionRadius), fraction)) // spring arm
             distance = std::max(0.0f, std::min(distance, fraction * (distance + f.collisionRadius) - f.collisionRadius));
-        return looking(c.focus + dir * distance, hasLookAt ? lookPoint : c.focus, fov);
+        const Vec3 eye = c.focus + dir * distance;
+        if (hasLookAt) return looking(eye, lookPoint, fov);
+        // The spring arm can shorten to nothing against a wall: aiming at the follow point would then have no direction and the
+        // camera would stop turning, so the view direction is the arm's own (the same thing at any other length)
+        return {eye, lookRotation(dir * -1.0f), fov};
     }
     case CameraBody::FirstPerson: {
         const Vec3 forward = armDirection(c.yaw, c.pitch) * -1.0f;
@@ -229,10 +239,15 @@ CameraPose Brain::evaluate(Camera& c, const BrainInput& in) {
     }
     case CameraBody::Rail: {
         std::vector<Vec3> path;
-        for (const std::string& name : words(f.rail)) {
-            Vec3 p;
-            if (targetOf(name, in, p)) path.push_back(p);
-        }
+        const std::vector<std::string> names = words(f.rail);
+        if (names.size() == 1) // one name that is a `path` object: follow its (smooth) points
+            for (const auto& [pathName, points] : m_paths)
+                if (pathName == names[0]) path = points;
+        if (path.empty())
+            for (const std::string& name : names) {
+                Vec3 p;
+                if (targetOf(name, in, p)) path.push_back(p);
+            }
         const Vec3 at = path.empty() ? c.position : closestOnPath(path, c.focus);
         return looking(at, hasLookAt ? lookPoint : c.focus, fov);
     }

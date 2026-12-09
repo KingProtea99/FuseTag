@@ -13,8 +13,10 @@ herb3 mandrake
 color #F3722C
 uiColor #F3722C
 taggerScale 1.2 1.4 1.2
-survivorModel models/characters/Barbarian.glb
-taggerModel models/characters/Skeleton_Warrior.glb
+survivorModel models/characters/forms/flame_survivor.glb
+taggerModel models/characters/forms/flame_tagger.glb
+prop models/characters/capsule/prop_flame.glb
+monster models/characters/monster/flame
 
 row frost
 ability FrostField
@@ -28,8 +30,10 @@ herb3 wispbloom
 color #8ECAE6
 uiColor #8ECAE6
 taggerScale 1.45 1.25 1.45
-survivorModel models/characters/Mage.glb
-taggerModel models/characters/Skeleton_Mage.glb
+survivorModel models/characters/forms/frost_survivor.glb
+taggerModel models/characters/forms/frost_tagger.glb
+prop models/characters/capsule/prop_frost.glb
+monster models/characters/monster/frost
 
 row shadow
 ability Blink
@@ -41,8 +45,10 @@ herb3 embermoss
 color #7B2CBF
 uiColor #A06CF0
 taggerScale 1.0 1.55 1.0
-survivorModel models/characters/Rogue_Hooded.glb
-taggerModel models/characters/Skeleton_Rogue.glb
+survivorModel models/characters/forms/shadow_survivor.glb
+taggerModel models/characters/forms/shadow_tagger.glb
+prop models/characters/capsule/prop_shadow.glb
+monster models/characters/monster/shadow
 
 row vine
 ability VineSnare
@@ -57,5 +63,72 @@ herb3 starcap
 color #6A994E
 uiColor #7FB35E
 taggerScale 1.3 1.3 1.3
-survivorModel models/characters/Knight.glb
-taggerModel models/characters/Skeleton_Minion.glb
+survivorModel models/characters/forms/bandage_survivor.glb
+taggerModel models/characters/forms/bandage_tagger.glb
+prop models/characters/capsule/prop_vine.glb
+monster models/characters/monster/vine
+
+row wind
+ability Gust
+abilityCooldown 22
+abilityRange 6
+abilitySize 3.5
+abilityAmount 45
+herb1 moonpetal
+herb2 wispbloom
+herb3 starcap
+color #7FD1B9
+uiColor #8FE3C8
+taggerScale 1.25 1.45 1.25
+survivorModel models/characters/forms/wind_survivor.glb
+taggerModel models/characters/forms/wind_tagger.glb
+prop models/characters/capsule/prop_wind.glb
+monster models/characters/monster/wind
+
+row mirror
+ability Decoy
+abilityCooldown 30
+abilityTime 3
+abilityAmount 6.5
+herb1 moonpetal
+herb2 frostroot
+herb3 mandrake
+color #C9D3E6
+uiColor #D6E0F2
+taggerScale 1.1 1.5 1.1
+survivorModel models/characters/forms/mirror_survivor.glb
+taggerModel models/characters/forms/mirror_tagger.glb
+prop models/characters/capsule/prop_mirror.glb
+monster models/characters/monster/mirror
+
+row bell
+ability Toll
+abilityCooldown 28
+abilityRange 20
+abilityTime 4
+herb1 embermoss
+herb2 wispbloom
+herb3 mandrake
+color #C9973F
+uiColor #E2B35C
+taggerScale 1.35 1.35 1.35
+survivorModel models/characters/forms/bell_survivor.glb
+taggerModel models/characters/forms/bell_tagger.glb
+prop models/characters/capsule/prop_bell.glb
+monster models/characters/monster/bell
+
+row book
+ability SealNote
+abilityCooldown 25
+abilityRange 8
+abilityTime 10
+herb1 embermoss
+herb2 frostroot
+herb3 starcap
+color #B5835A
+uiColor #D9A577
+taggerScale 1.2 1.4 1.2
+survivorModel models/characters/forms/book_survivor.glb
+taggerModel models/characters/forms/book_tagger.glb
+prop models/characters/capsule/prop_book.glb
+monster models/characters/monster/book

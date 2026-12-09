@@ -1,73 +1,63 @@
 # MealKit UI (hand-written): HUD during a match, built to the north star frame in docs/ART_DIRECTION.md (art/ui/art_direction.html).
-# Layout as DbD (docs/DBD_OVERHAUL.md 7.2): top left the goal panel (objective, my herbs, cauldron progress, survivors left); top right the
-# time; top center the terror bar and a red screen-edge vignette; bottom left the status list (survivors, then taggers under a header);
-# bottom right my perk diamonds with the tagger's ability or my exhaustion above them; right middle the event feed; bottom center the
-# interaction prompts and hold progress; center the timing check and a small crosshair dot; the role banner across the top third.
+# Layout (docs/IMPROVEMENTS_2026-12-09.md 3): top center the player bar (portrait, nickname, six herbs per survivor; taggers on the right behind a
+# divider); top left the minimap; no clock (the match is ten minutes, a bell tolls for the endgame); bottom left my perks
+# and, for a tagger, its ability, with the cooldown pie; bottom center the interaction prompts and hold progress; center the timing check and a
+# small crosshair dot. No goal text, event feed or nicknames over heads (docs/IMPROVEMENTS_2026-12-09c/07_QUEST_UI.md 3).
 # Colors and sizes only as theme tokens; shared styles (hudPanel, hudText, keycap, track, trackFill, label, hudButton) are in theme.ui.
 # View model: HudVm (source/view/Hud.h). Text: assets/strings. Chat lines and the chat input are filled by the screen flow (source/app/Flow.cpp).
 @format ui 1
 board hud 1920 1080
+  frame edgeTagger
+    pos 0 0
+    size 1920 1080
+    constraints leftright topbottom
+    fill radial 0.5 0.5 0.78 0.78 $taggerClear $taggerEdge
+    opacityField edgeTagger
+    visible playing
+  end
+  frame edgeSurvivor
+    pos 0 0
+    size 1920 1080
+    constraints leftright topbottom
+    fill radial 0.5 0.5 0.78 0.78 $skyClear $skyEdge
+    opacityField edgeSurvivor
+    visible playing
+  end
+  frame edgeEscaped
+    pos 0 0
+    size 1920 1080
+    constraints leftright topbottom
+    fill radial 0.5 0.5 0.78 0.78 $escapedClear $escapedEdge
+    opacityField edgeEscaped
+    visible playing
+  end
+  # The door's slats in front of the eye: bigger than the screen and shifted against the peek (slatsX/Y), so they stay on the door
+  # while the look turns inside the cabinet instead of following the view
+  image cabinetSlats
+    pos -480 -270
+    size 2880 1620
+    constraints leftright topbottom
+    src textures/vfx/slats.png
+    offsetField slatsX slatsY
+    visible hidden
+  end
   frame vignette
     pos 0 0
     size 1920 1080
     constraints leftright topbottom
-    fill radial 0.5 0.5 0.75 0.75 $taggerClear $taggerEdge
+    fill radial 0.5 0.5 0.72 0.72 $dangerClear $dangerEdge
     opacityField terror
     visible meSurvivor
   end
   frame goal
-    pos 32 32
-    size 420 hug
+    pos 32 348
+    size 300 hug
     constraints left top
     layout column
-    gap 12
-    padding 16
+    gap 10
+    padding 12
     style hudPanel
     visible playing
-    text objective
-      size fill hug
-      content {objective}
-      fontSize $fontList
-      color $text
-    end
-    frame herbRow
-      size fill hug
-      layout row
-      gap 8
-      visible meSurvivor
-      list herbs
-      frame herb
-        size fill 44
-        layout row
-        align center
-        gap 8
-        padding 0 10
-        stroke $stroke $line
-        radius $radius
-        when {have} stroke $stroke $lineStrong
-        frame gem
-          size 12 12
-          rotation 45
-          colorField color
-          visible have
-        end
-        frame socket
-          size 12 12
-          rotation 45
-          stroke $stroke $textMute
-          visible !have
-        end
-        text name
-          size fill hug
-          content {name}
-          fontSize $fontLabel
-          color $textMute
-          when {have} color $text
-          maxLines 1
-          overflow ellipsis
-        end
-      end
-    end
     frame stirBox
       size fill hug
       layout column
@@ -92,243 +82,379 @@ board hud 1920 1080
       style label
     end
   end
-  frame clock
-    pos 1588 28
-    size 300 hug
-    constraints right top
-    layout column
-    align end
-    gap 4
+  frame topBar
+    pos 360 24
+    size 1200 hug
+    constraints center top
+    layout row
+    justify center
+    align start
+    gap 8
     visible playing
-    text time
-      content {timeLeft:time}
-      fontSize 48
-      font $bold
-      color $text
-      when {endgame} color $taggerText
-      textAlign right
-      style hudText
-    end
-    frame endgameTag
-      size hug hug
-      padding 0 6
-      stroke $stroke $taggerText
-      radius $radiusChip
-      visible endgame
-      text label
-        key hud.endgame
+    list bar
+    frame card
+      size 96 hug
+      layout column
+      align center
+      gap 3
+      padding 5 6
+      fill $scrim
+      stroke $stroke $line
+      radius $radius
+      when {you} stroke $strokeBold $sky
+      when {tagger} stroke $strokeBold $tagger
+      when {escaped} stroke $stroke $textMute
+      frame portraitBox
+        size 76 76
+        layout row
+        justify center
+        align center
+        when {downed} rotation -14
+        image portrait
+          size 76 76
+          src {portrait}
+          when {downed} opacity 0.45
+          when {escaped} tint $textMute
+          when {escaped} opacity 0.5
+        end
+        image crack
+          pos 0 0
+          size 76 76
+          absolute
+          src textures/vfx/crack.png
+          tint $vulnerable
+          opacity 0.8
+          visible vulnerable
+        end
+        frame orderBox
+          pos -4 6
+          size 84 64
+          absolute
+          layout row
+          justify center
+          align center
+          rotation -12
+          visible escaped
+          text order
+            content {order}
+            fontSize $fontDisplay
+            font $display
+            color $text
+            textAlign center
+            style hudText
+          end
+        end
+      end
+      text name
+        size fill hug
+        content {name}
         fontSize $fontMicro
-        color $taggerText
+        color $text
+        when {downed} color $textDim
+        when {escaped} color $textMute
+        textAlign center
+        maxLines 1
+        overflow ellipsis
+      end
+      frame herbRow
+        size hug hug
+        layout row
+        gap 2
+        visible showHerbs
+        frame herb0
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_moonpetal.png
+            tint $textMute
+            opacity 0.45
+            visible u0
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_moonpetal.png
+            tint $herbMoonpetal
+            visible p0
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_moonpetal_fill.png
+            tint $herbMoonpetal
+            visible h0
+          end
+        end
+        frame herb1
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_embermoss.png
+            tint $textMute
+            opacity 0.45
+            visible u1
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_embermoss.png
+            tint $herbEmbermoss
+            visible p1
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_embermoss_fill.png
+            tint $herbEmbermoss
+            visible h1
+          end
+        end
+        frame herb2
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_frostroot.png
+            tint $textMute
+            opacity 0.45
+            visible u2
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_frostroot.png
+            tint $herbFrostroot
+            visible p2
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_frostroot_fill.png
+            tint $herbFrostroot
+            visible h2
+          end
+        end
+        frame herb3
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_starcap.png
+            tint $textMute
+            opacity 0.45
+            visible u3
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_starcap.png
+            tint $herbStarcap
+            visible p3
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_starcap_fill.png
+            tint $herbStarcap
+            visible h3
+          end
+        end
+        frame herb4
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_mandrake.png
+            tint $textMute
+            opacity 0.45
+            visible u4
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_mandrake.png
+            tint $herbMandrake
+            visible p4
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_mandrake_fill.png
+            tint $herbMandrake
+            visible h4
+          end
+        end
+        frame herb5
+          size 14 14
+          layout row
+          image gray
+            size 14 14
+            src ui/icons/herb_wispbloom.png
+            tint $textMute
+            opacity 0.45
+            visible u5
+          end
+          image need
+            size 14 14
+            src ui/icons/herb_wispbloom.png
+            tint $herbWispbloom
+            visible p5
+          end
+          image have
+            size 14 14
+            src ui/icons/herb_wispbloom_fill.png
+            tint $herbWispbloom
+            visible h5
+          end
+        end
+      end
+      image ability
+        size 20 20
+        src {abilityIcon}
+        tint $taggerText
+        visible showAbility
+      end
+      frame youMark
+        size 18 6
+        fill $sky
+        radius 3
+        visible youTagger
       end
     end
   end
-  frame terrorTrack
-    pos 760 32
-    size 400 $barHeight
-    constraints center top
-    fill $lineFaint
-    radius $radius
-    visible meSurvivor
-    clip
-    frame fill
-      style trackFill
-      widthRatio terror
-      fill $tagger
+  frame noiseMarks
+    pos 0 0
+    size 1920 1080
+    constraints leftright topbottom
+    layout column
+    visible playing
+    list noises
+    frame host
+      size 0 0
+      image ring
+        pos 0 0
+        size 80 80
+        src ui/icons/noise.png
+        tint $escaped
+        offsetField x y
+        opacityField opacity
+        scaleField scale
+      end
     end
   end
-  frame taggerBanner
-    pos 0 230
+  frame endgameBanner
+    pos 0 120
     size 1920 hug
     constraints leftright top
     layout column
     align center
-    gap 8
-    padding 24 0
+    padding 10 0
     fill $tintTagger
-    visible bannerTagger
-    text role
-      key hud.role.tagger
-      fontSize $fontBanner
-      font $display
-      color $text
-      style hudText
-    end
-    text form
-      content {setName}
+    visible endgame
+    text label
+      key hud.endgame
       fontSize $fontBody
       color $taggerText
-    end
-  end
-  frame survivorBanner
-    pos 0 230
-    size 1920 hug
-    constraints leftright top
-    layout column
-    align center
-    gap 8
-    padding 24 0
-    fill $tintSurvivor
-    visible bannerSurvivor
-    text role
-      key hud.role.survivor
-      fontSize $fontBanner
-      font $display
-      color $text
       style hudText
     end
-    text form
-      content {setName}
-      fontSize $fontBody
-      color $survivor
-    end
   end
-  frame roster
-    pos 32 680
-    size 340 hug
-    constraints left bottom
-    layout column
-    padding 10 0
-    style hudPanel
-    visible playing
-    text survivorsHead
-      size fill hug
-      margin 0 14 4 14
-      key hud.roster.survivors
-      fontSize $fontMicro
-      color $textMute
-      letterSpacing 2
+  frame minimap
+    pos 32 32
+    size 300 300
+    constraints left top
+    radius $radius
+    clip
+    stroke $stroke $line
+    visible mapShow
+    image map
+      pos 0 0
+      size 384 320
+      src {mapImage}
+      offsetField mapX mapY
     end
-    frame rows
-      size fill hug
+    frame dots
+      pos 0 0
+      size 300 300
       layout column
-      list players
-      frame entry
-        size fill hug
-        layout column
-        frame taggersHead
-          size fill hug
-          layout column
-          gap 4
-          padding 6 14 4 14
-          visible firstTagger
-          frame divider
-            size fill $stroke
-            fill $line
-          end
-          text label
-            key hud.tag.tagger
-            fontSize $fontMicro
-            color $textMute
-            letterSpacing 2
-          end
+      list mapDots
+      frame host
+        size 0 0
+        image icon
+          pos 0 0
+          size 24 24
+          src {icon}
+          colorField color
+          scaleField scale
+          offsetField x y
+          opacityField opacity
         end
-        frame row
-          size fill 40
-          layout row
-          align center
-          gap 10
-          padding 0 14
-          when {you} fill $tintMoon
-          frame setBar
-            size 3 22
-            colorField setColor
-          end
-          frame icon
-            size 22 22
-            layout row
-            justify center
-            align center
-            frame healthy
-              size 12 12
-              radius $radiusRound
-              fill $survivor
-              visible healthy
-            end
-            frame vulnerable
-              size 14 14
-              layout row
-              justify center
-              align center
-              radius $radiusRound
-              stroke 2 $vulnerable
-              visible vulnerable
-              frame dot
-                size 6 6
-                radius $radiusRound
-                fill $vulnerable
-              end
-            end
-            frame downed
-              size 14 14
-              layout row
-              justify center
-              align center
-              radius $radiusRound
-              stroke 2 $taggerText
-              visible downed
-              frame slash
-                size 18 2
-                rotation -45
-                fill $taggerText
-              end
-            end
-            frame escaped
-              size 12 12
-              fill $escaped
-              visible escaped
-            end
-            frame tagger
-              size 12 12
-              rotation 45
-              fill $taggerText
-              visible tagger
-            end
-          end
-          frame sash
-            size 12 4
-            colorField color
-          end
-          text name
-            size fill hug
-            content {name}
-            fontSize $fontList
-            color $text
-            when {downed} color $textDim
-            when {escaped} color $escaped
-            maxLines 1
-            overflow ellipsis
-          end
-          text vulnerableTag
-            key hud.tag.vulnerable
-            visible vulnerable
-            fontSize $fontMicro
-            color $vulnerable
-          end
-          text downedTag
-            key hud.tag.downed
-            visible downed
-            fontSize $fontMicro
-            color $taggerText
-          end
-          text escapedTag
-            key hud.tag.escaped
-            visible escaped
-            fontSize $fontMicro
-            color $escaped
-          end
+        image up
+          pos 0 0
+          size 12 12
+          src ui/icons/map_up.png
+          tint $text
+          offsetField x y
+          opacityField opacity
+          visible up
+        end
+        image down
+          pos 0 0
+          size 12 12
+          src ui/icons/map_down.png
+          tint $text
+          offsetField x y
+          opacityField opacity
+          visible down
         end
       end
     end
   end
-  text myState
-    pos 610 690
-    size 700 hug
+  # the level I am on, beside the minimap (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md 1): top = highest
+  frame floors
+    pos 340 32
+    size 36 hug
+    constraints left top
+    layout column
+    gap 4
+    visible mapShow
+    text f3
+      size 36 28
+      key hud.floor.f3
+      fontSize $fontLabel
+      color $textMute
+      when {mapOnF3} color $text
+      textAlign center
+      style hudText
+    end
+    text f2
+      size 36 28
+      key hud.floor.f2
+      fontSize $fontLabel
+      color $textMute
+      when {mapOnF2} color $text
+      textAlign center
+      style hudText
+    end
+    text f1
+      size 36 28
+      key hud.floor.f1
+      fontSize $fontLabel
+      color $textMute
+      when {mapOnF1} color $text
+      textAlign center
+      style hudText
+    end
+    text b1
+      size 36 28
+      key hud.floor.b1
+      fontSize $fontLabel
+      color $textMute
+      when {mapOnB1} color $text
+      textAlign center
+      style hudText
+    end
+  end
+  image heart
+    pos 924 650
+    size 72 72
     constraints center bottom
-    content {myState}
-    fontSize $fontBody
-    color $textDim
-    textAlign center
-    style hudText
+    src {heartIcon}
+    tint $heart
+    scaleField heartScale
+    opacityField heartOpacity
+    visible heart
   end
   frame promptBox
     pos 760 740
@@ -346,12 +472,23 @@ board hud 1920 1080
       visible prompt1
       frame cap
         style keycap
+        size hug 40
+        padding 0 12
+        layout row
+        justify center
+        align center
         text key
           content {prompt1Key}
+          visible !prompt1Mouse
           fontSize $fontLabel
           font $bold
           color $text
           maxLines 1
+        end
+        image mouse
+          size 20 27
+          src {prompt1Icon}
+          visible prompt1Mouse
         end
       end
       text name
@@ -370,12 +507,23 @@ board hud 1920 1080
       visible prompt2
       frame cap
         style keycap
+        size hug 40
+        padding 0 12
+        layout row
+        justify center
+        align center
         text key
           content {prompt2Key}
+          visible !prompt2Mouse
           fontSize $fontLabel
           font $bold
           color $text
           maxLines 1
+        end
+        image mouse
+          size 20 27
+          src {prompt2Icon}
+          visible prompt2Mouse
         end
       end
       text name
@@ -424,71 +572,46 @@ board hud 1920 1080
       fill $taggerText
     end
   end
-  frame skillBox
-    pos 660 470
-    size 600 hug
+  frame stirBox
+    pos 860 440
+    size 200 200
     constraints center center
-    layout column
-    gap 8
-    visible skill
-    text label
-      size fill hug
-      key hud.skill
-      fontSize $fontBody
-      color $text
-      textAlign center
-      visible !skillWarn
-      style hudText
+    visible stirring
+    image cw
+      pos 0 0
+      size 200 200
+      src ui/icons/stir_cw.png
+      tint $textDim
+      when {stirGood} tint $survivor
+      when {stirFast} tint $error
+      when {stirCheck} tint $escaped
+      when {stirPaused} opacity 0.3
+      visible stirCw
     end
-    text warnLabel
-      size fill hug
-      key hud.skillWarn
-      fontSize $fontBody
-      color $moon
-      textAlign center
-      visible skillWarn
-      style hudText
+    image ccw
+      pos 0 0
+      size 200 200
+      src ui/icons/stir_ccw.png
+      tint $textDim
+      when {stirGood} tint $survivor
+      when {stirFast} tint $error
+      when {stirCheck} tint $escaped
+      when {stirPaused} opacity 0.3
+      visible stirCcw
     end
-    frame zoneTrack
-      size fill 12
-      layout row
+    frame window
+      pos 40 186
+      size 120 6
       fill $lineFaint
-      radius $radius
-      clip
-      frame before
+      radius 3
+      visible skill
+      frame left
         size fill fill
-        widthRatio skillBefore
-      end
-      frame great
-        size fill fill
-        widthRatio skillGreat
-        fill $text
-      end
-      frame zone
-        size fill fill
-        widthRatio skillZone
-        fill $survivor
+        widthRatio skillLeft
+        fill $escaped
+        radius 3
       end
     end
-    frame needleTrack
-      style track
-      frame needle
-        style trackFill
-        widthRatio skillNeedle
-        fill $text
-      end
-    end
-  end
-  text paused
-    pos 710 540
-    size 500 hug
-    constraints center center
-    key hud.stirPaused
-    visible stirPaused
-    fontSize $fontTitle
-    color $taggerText
-    textAlign center
-    style hudText
   end
   frame statueChoice
     pos 560 330
@@ -552,81 +675,61 @@ board hud 1920 1080
       color $textDim
     end
   end
-  frame abilityBox
-    pos 1588 868
-    size 300 hug
-    constraints right bottom
-    layout column
-    gap 6
-    visible meTagger
-    text label
-      size fill hug
-      content {abilityName}
-      style label
-      textAlign right
-    end
-    frame track
-      style track
-      frame fill
-        style trackFill
-        widthRatio abilityReady
-        fill $taggerText
-      end
-    end
-  end
-  frame exhaustBox
-    pos 1588 868
-    size 300 hug
-    constraints right bottom
-    layout column
-    gap 6
-    visible exhausted
-    text label
-      size fill hug
-      key hud.exhausted
-      style label
-      textAlign right
-    end
-    frame track
-      style track
-      frame fill
-        style trackFill
-        widthRatio exhaust
-        fill $moon
-      end
-    end
-  end
   frame perkRow
-    pos 1488 944
-    size 400 hug
-    constraints right bottom
+    pos 32 880
+    size 800 hug
+    constraints left bottom
     layout row
-    justify end
+    justify start
     align end
-    gap 16
+    gap 12
     visible playing
     list perkChips
     frame chip
-      size 104 hug
+      size 150 hug
       layout column
       align center
-      gap 24
-      padding 10 0 0 0
-      frame diamond
-        size 48 48
+      gap 8
+      frame iconBox
+        size 108 108
         layout row
         justify center
         align center
-        rotation 45
-        fill $scrim
-        stroke $strokeBold $text
-        when {notWorking} stroke $strokeBold $lineStrong
-        when {notWorking} opacity 0.35
-        image icon
-          size 30 30
-          src {icon}
-          tint $text
-          when {notWorking} tint $textMute
+        frame diamond
+          size 72 72
+          layout row
+          justify center
+          align center
+          rotation 45
+          fill $scrim
+          stroke $strokeBold $text
+          when {notWorking} stroke $strokeBold $lineStrong
+          when {notWorking} opacity 0.35
+          image icon
+            size 46 46
+            src {icon}
+            tint $text
+            when {notWorking} tint $textMute
+          end
+        end
+        image pie
+          pos 18 18
+          size 72 72
+          absolute
+          src {cdFrame}
+          visible cooling
+        end
+        text cdText
+          pos 0 38
+          size 108 hug
+          absolute
+          content {cdText}
+          fontSize $fontBody
+          font $bold
+          color $text
+          textAlign center
+          visible cooling
+          style hudText
         end
       end
       text name
@@ -638,25 +741,6 @@ board hud 1920 1080
         textAlign center
         maxLines 1
         overflow ellipsis
-        style hudText
-      end
-    end
-  end
-  frame feedBox
-    pos 1288 420
-    size 600 hug
-    constraints right center
-    layout column
-    align end
-    gap 6
-    visible playing
-    list feed
-    frame line
-      size hug hug
-      text said
-        content {text}
-        fontSize $fontList
-        color $text
         style hudText
       end
     end
@@ -695,7 +779,7 @@ board hud 1920 1080
     style hudText
   end
   frame chat
-    pos 400 640
+    pos 32 700
     size 420 hug
     constraints left bottom
     layout column
@@ -743,6 +827,162 @@ board hud 1920 1080
         fontSize $fontList
         color $text
         maxLines 1
+      end
+    end
+  end
+  # The 2D stirring stage (docs/IMPROVEMENTS_2026-12-09c/06_CAULDRON.md 3): the cauldron from above in the middle, the ladle follows the
+  # mouse round it; the runes under it light up with my progress. The first time a see-through cursor circles to show how (no text)
+  frame cauldronStage
+    pos 680 200
+    size 560 560
+    constraints center center
+    visible stage
+    image liquid
+      pos 0 0
+      size 560 560
+      src ui/cauldron/liquid.png
+      colorField liquidColor
+    end
+    image pot
+      pos 0 0
+      size 560 560
+      src ui/cauldron/cauldron.png
+    end
+    frame bubbleLayer
+      pos 0 0
+      size 560 560
+      list bubbles
+      frame host
+        size 0 0
+        image bubble
+          pos 0 0
+          size 40 40
+          src ui/cauldron/bubble.png
+          colorField color
+          offsetField x y
+          opacityField opacity
+          scaleField scale
+        end
+      end
+    end
+    image hint
+      pos 0 0
+      size 96 96
+      src ui/cauldron/hint.png
+      offsetField hintX hintY
+      visible stageHint
+    end
+    image ladle
+      pos 0 0
+      size 160 160
+      src ui/cauldron/ladle.png
+      offsetField ladleX ladleY
+    end
+  end
+  frame stageRunes
+    pos 700 780
+    size 520 56
+    constraints center center
+    visible stage
+    image runesDim
+      pos 0 0
+      size 520 56
+      src ui/cauldron/runes_dim.png
+    end
+    frame runesLitClip
+      pos 0 0
+      size 520 56
+      widthRatio stir
+      clip
+      image runesLit
+        pos 0 0
+        size 520 56
+        src ui/cauldron/runes_lit.png
+      end
+    end
+  end
+  # The big map while Tab is held (08_MAP_UI.md 2): the game behind it is shaded gray, not see-through; the level shown is big, all four
+  # levels small on its right (the wheel turns through them)
+  frame bigMap
+    pos 0 0
+    size 1920 1080
+    constraints leftright topbottom
+    fill $mapShade
+    visible bigMap
+    frame bigFrame
+      pos 492 180
+      size 864 720
+      constraints center center
+      clip
+      stroke $stroke $lineStrong
+      radius $radius
+      image bigImage
+        pos 0 0
+        size 864 720
+        src {bigMapImage}
+      end
+      frame bigDots
+        pos 0 0
+        size 864 720
+        layout column
+        list bigDots
+        frame host
+          size 0 0
+          image icon
+            pos 0 0
+            size 24 24
+            src {icon}
+            colorField color
+            scaleField scale
+            offsetField x y
+            opacityField opacity
+          end
+          image up
+            pos 0 0
+            size 16 16
+            src ui/icons/map_up.png
+            tint $text
+            offsetField x y
+            opacityField opacity
+            visible up
+          end
+          image down
+            pos 0 0
+            size 16 16
+            src ui/icons/map_down.png
+            tint $text
+            offsetField x y
+            opacityField opacity
+            visible down
+          end
+        end
+      end
+    end
+    frame bigLevels
+      pos 1376 180
+      size 192 hug
+      constraints center center
+      layout column
+      gap 12
+      image thumbF3
+        size 192 160
+        src ui/minimap_f3.png
+        opacityField bigThumbF3
+      end
+      image thumbF2
+        size 192 160
+        src ui/minimap_f2.png
+        opacityField bigThumbF2
+      end
+      image thumbF1
+        size 192 160
+        src ui/minimap_f1.png
+        opacityField bigThumbF1
+      end
+      image thumbB1
+        size 192 160
+        src ui/minimap_b1.png
+        opacityField bigThumbB1
       end
     end
   end

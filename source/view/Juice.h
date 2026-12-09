@@ -58,6 +58,9 @@ public:
     // Post and camera additions for this window's player
     void applyPost(mealkit::render::PostParams& post, f32 flashScale) const;
     f32 fovOffset() const { return m_fov.value; }
+    // Seconds since this body changed form in a role swap (large when it never did): the smoke of view/Vfx.cpp
+    f32 sinceTransform(u32 slot) const { return slot < m_pawns.size() ? static_cast<f32>(m_now - m_pawns[slot].transformedAt) : 1000.0f; }
+    f32 speedK() const { return m_speedK; } // 0..1: how far above my usual pace I am (speed lines)
     f32 cameraDip() const { return m_dip.value; } // added to the camera target height (landing)
 
     // Marker popping over a new tagger. false = none now
@@ -69,9 +72,6 @@ public:
         f32 fade = 1.0f; // 1 newest .. 0 oldest
     };
     void ghosts(std::vector<Ghost>& out) const;
-    // Arrow on the ground around me toward the nearest tagger when they're near (I'm a survivor). strength 0..1 = how near.
-    // (Placeholder until the terror radius heartbeat in M7.)
-    bool hunterArrow(Vec3& at, mealkit::Quat& rotation, f32& strength) const;
 
 private:
     struct PawnFx {
@@ -81,6 +81,7 @@ private:
         bool seen = false;
         f32 bobPhase = 0.0f;
         f64 flashUntil = 0.0, holdUntil = 0.0;
+        f64 transformedAt = -1000.0; // when this body last changed form (a role swap)
         f32 spin = 0.0f, spinVelocity = 0.0f;
         std::array<Vec3, 8> trail{}; // afterimage positions, newest first
         u32 trailCount = 0;
@@ -103,9 +104,9 @@ private:
     u8 m_local = kNoPlayer;
     bool m_localDowned = false;
     Spring m_fov, m_dip;
+    f32 m_speedK = 0.0f;
     u32 m_markerSlot = kNoSlot;
     f64 m_markerStart = -1.0;
-    u32 m_nearTagger = kNoSlot; // nearest tagger to me (when I'm a survivor)
 };
 
 } // namespace fusetag

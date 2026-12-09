@@ -128,6 +128,30 @@ ICONS = {
     "herb_sense": [lens(5, 20, 19, 6, 9), seg(5, 20, 14.5, 10.5), seg(3, 9, 5.5, 10.5), seg(9.5, 2.5, 10.5, 5), seg(20.5, 15, 18, 14)],
     # Steady hands: the timing ring with a wide success zone and the needle
     "steady_hands": [ring(12, 12, 8.5), arc(12, 12, 8.5, 285, 340, w=4.5), seg(12, 12, 15.5, 5.5), dot(12, 12, 1.8)],
+    # Hush: a finger over closed lips
+    "hush": [arc(12, 10, 6, 20, 160), seg(6.5, 12, 17.5, 12), seg(12, 4, 12, 20), dot(12, 3.5, 1.4)],
+    # Premonition: an open eye with three rays above
+    "premonition": [arc(12, 22, 12, 225, 315), arc(12, 6, 12, 45, 135), dot(12, 14, 2), seg(12, 2.5, 12, 5), seg(5, 4.5, 6.5, 6.5), seg(19, 4.5, 17.5, 6.5)],
+    # Camaraderie: two hands clasped (two arcs crossing) with a small cross
+    "camaraderie": [arc(8, 14, 5, 180, 360), arc(16, 14, 5, 180, 360), seg(3, 14, 3, 21), seg(21, 14, 21, 21), seg(12, 2.5, 12, 7.5), seg(9.5, 5, 14.5, 5)],
+    # Unbreakable: a cracked heart still whole
+    "unbreakable": [poly(12, 20.5, 4, 12, 4, 7, 7, 4, 10, 4, 12, 7, 14, 4, 17, 4, 20, 7, 20, 12, closed=True), poly(12, 8, 10.5, 11.5, 13.5, 13, 12, 16.5)],
+    # Quiet Pouch: a tied pouch with a muted wave
+    "quiet_pouch": [poly(8, 7, 5, 12, 5, 19, 8, 21.5, 16, 21.5, 19, 19, 19, 12, 16, 7), seg(8, 7, 16, 7), poly(9, 3, 12, 7, 15, 3), seg(9.5, 14.5, 14.5, 14.5)],
+    # Trickster: a barrier wall with a dash arrow past it
+    "trickster": [poly(4, 21, 4, 5, 10, 5, 10, 21), seg(4, 13, 10, 13), seg(13, 9, 21, 9), poly(18, 6, 21, 9, 18, 12), seg(14, 15, 19, 15)],
+    # Last Breath: an hourglass nearly empty
+    "last_breath": [seg(5, 3, 19, 3), seg(5, 21, 19, 21), poly(7, 3, 7, 6, 12, 12, 17, 6, 17, 3), poly(7, 21, 7, 18, 12, 12, 17, 18, 17, 21), dot(12, 18.5, 1.6)],
+    # Dark Affinity: a roof over a fading footprint
+    "dark_affinity": [poly(3, 10, 12, 3, 21, 10), ellipse(12, 16, 2, 3, filled=True), dot(12, 11.3, 0.9), seg(6, 21, 7.5, 21), seg(16.5, 21, 18, 21)],
+    # Predator's Ear: an ear with sound waves
+    "predator_ear": [arc(10, 10, 6, 150, 400), poly(14.7, 13.5, 11, 17, 11, 21), arc(10, 10, 2.5, 170, 360), arc(14, 10, 8.5, 300, 360 + 30)],
+    # Soft Step: a paw/boot with a shrinking ring
+    "soft_step": [ellipse(12, 15, 2.6, 3.6, filled=True), dot(9.5, 9.5, 1), dot(12, 8.5, 1), dot(14.5, 9.5, 1), arc(12, 13, 9, 200, 340)],
+    # Pursuer: eyes locked on a target ring
+    "pursuer": [ring(15, 12, 6), dot(15, 12, 1.6), seg(2, 9, 7, 9), seg(2, 15, 7, 15), seg(15, 2.5, 15, 5), seg(15, 19, 15, 21.5)],
+    # Ominous Aura: a cauldron with a pulse ring
+    "ominous_aura": [seg(5, 13, 19, 13), arc(12, 13, 7, 0, 180), ring(12, 7, 2), arc(12, 7, 5, 200, 340)],
 }
 
 
@@ -161,9 +185,10 @@ def main():
     for name, prims in ICONS.items():
         images[name] = render(prims)
         write_png(os.path.join(out, "perk_%s.png" % name), images[name], SIZE, SIZE)
-    if "--sheet" in sys.argv:  # review sheet: 6 x 2 on ink1 (#121722), not shipped
+    if "--sheet" in sys.argv:  # review sheet: 6 columns on ink1 (#121722), not shipped
         cols, pad, bg = 6, 24, (0x12, 0x17, 0x22)
-        w, h = cols * (SIZE + pad) + pad, 2 * (SIZE + pad) + pad
+        rows_n = (len(ICONS) + cols - 1) // cols
+        w, h = cols * (SIZE + pad) + pad, rows_n * (SIZE + pad) + pad
         canvas = [bytearray(bytes((*bg, 255)) * w) for _ in range(h)]
         for i, name in enumerate(ICONS):
             ox, oy = pad + (i % cols) * (SIZE + pad), pad + (i // cols) * (SIZE + pad)

@@ -14,7 +14,9 @@ void movePawns(World& world);         // input or bot brain → movement (role s
 void removeFallenPawns(World& world); // below tuning.fallHeight: removed, respawn wait
 void sensePawns(World& world);        // physics results → position, velocity, landing
 void respawnAll(World& world);        // round start: everyone back to the spawn points
-void setGhost(World& world, u32 slot, bool ghost); // downed: the body goes (nobody is blocked); back up: a new capsule
+void setGhost(World& world, u32 slot, bool ghost); // a script moves it: no body; back: the body its state asks for (capsule or ragdoll)
+void refreshBody(World& world, u32 slot);           // capsule ↔ limp ragdoll as the state asks (downed or knocked = ragdoll)
+void knock(World& world, u32 slot, u32 ticks, const Vec3& impulse); // a survivor thrown over as a ragdoll for ticks (push, hit)
 void setStatueBody(World& world, u32 slot);         // escaped: a new, light capsule (statueMass)
 void setPresence(World& world, const mealkit::sim::Presence& presence); // connect/disconnect mid-match (engine command)
 
@@ -65,6 +67,11 @@ mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3&
 // Info.cpp
 void updateInfo(World& world);   // who runs, footprints left and fading, exhaustion running down (not while running)
 void exhaust(World& world, u32 slot); // an exhaustion perk was used
+void herbMissionDone(World& world, u32 slot, u32 source, bool success); // a HerbMission command (Herbs.cpp)
+void perkBoost(World& world, u32 slot, PerkEffect effect); // a speed-boost perk (Trickster) triggers if the slot has it (and isn't exhausted)
+bool hasteTick(const World& world, u32 slot);              // Last Breath: this tick the slot's work takes one extra step
+// A loud noise notification at `at` (taggers see it through walls for noiseLife; bots hear it). Survivors only: a tagger's noise isn't news
+void loudNoise(World& world, u32 slot, const Vec3& at);
 
 // Perks.cpp
 void updatePerks(World& world);  // Dash, Shadow Step, Dead Hard (Breakfall in sensePawns, Leap in Windows, the rest where they act)
@@ -72,6 +79,12 @@ void perkUsed(World& world, u32 slot, PerkEffect effect); // counts it and tells
 void startedRunning(World& world, u32 slot);              // Dash (from updateInfo)
 void landed(World& world, u32 slot, f32 fallSpeed);       // Breakfall
 f32 perkSpeed(const World& world, u32 slot);              // speed multiplier from perks (boost, Shadow Step while crouched)
+
+// Push.cpp
+void addDecorStatue(World& world, const Vec3& feet, u32 look); // loadScene: a StatueSpot object becomes a movable statue
+void updatePush(World& world);   // a tap of the primary button with nothing to interact with pushes whoever is in front (survivors)
+void moveDecor(World& world);    // decoration statues: damped like standing statues, before the physics step
+void senseDecor(World& world);   // decoration statues: position and velocity after the physics step
 
 // Abilities.cpp
 void updateAbilities(World& world); // ability button → the set's ability; firewalls, frost fields and vines over time

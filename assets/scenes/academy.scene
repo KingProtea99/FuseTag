@@ -2,460 +2,457 @@
 @format scene 4
 
 sun 0.5 0.6 -0.45
-sunColor 0.32 0.4 0.66
-sky 0.05 0.08 0.18
+sunColor 0.195 0.338 0.553
+sky 0.012 0.025 0.09
 groundColor 0.04 0.04 0.05
-fog 0.06 0.08 0.15 0.018
-post toneMapping true
-post punchy true
+fog 0.02 0.04 0.095 0.0035
+hdri textures/night_sky.hdr
+hdriIntensity 0.7
+hdriRotation 0
+post toneMapping false
+post punchy false
 post exposure 0
 post lut lut/moonlight.cube
-post bloomIntensity 0.4
+post bloomIntensity 0.3
 post bloomThreshold 1
 post bloomTint 1 1 1
 post vignette 0.25
+post grain 0.05
 
 entity
 id 1
-name Ground N
+name Ground S
 kind solid
-position 0 -0.5 21
+position 0 -2.5 -37
 rotation 0 0 0 1
-scale 64 1 22
-color FF34443E
-flags 1
+scale 96 5 6
+color 0034443E
+flags 0
 end
 
 entity
 id 2
-name Ground S
+name Ground W
 kind solid
-position 0 -0.5 -21
+position -31 -2.5 -25
 rotation 0 0 0 1
-scale 64 1 22
-color FF34443E
-flags 1
+scale 34 5 18
+color 0034443E
+flags 0
 end
 
 entity
 id 3
 name Ground E
 kind solid
-position 7 -0.5 0
+position 31 -2.5 -25
 rotation 0 0 0 1
-scale 50 1 20
-color FF34443E
-flags 1
+scale 34 5 18
+color 0034443E
+flags 0
 end
 
 entity
 id 4
-name Ground W
+name Ground C
 kind solid
-position -31 -0.5 0
+position 0 -2.5 0
 rotation 0 0 0 1
-scale 2 1 20
-color FF34443E
-flags 1
+scale 96 5 32
+color 0034443E
+flags 0
 end
 
 entity
 id 5
-name Boundary N 1
+name Plateau
 kind solid
-position 0 2 32.2
+position 0 -0.5 28
 rotation 0 0 0 1
-scale 65.2 4 0.6
-color FF3A4152
+scale 96 9 24
+color 0034443E
 flags 0
 end
 
 entity
 id 6
-name Boundary S 1
+name Plateau stair W
 kind solid
-position 0 2 -32.2
-rotation 0 0 0 1
-scale 65.2 4 0.6
-color FF3A4152
+position -16 0.2223 13.1981
+rotation -0.2425 0 0 0.9701
+scale 3.4 4.0294 8.5
+color 006A7488
 flags 0
 end
 
 entity
 id 7
-name Boundary E 1
+name Plateau stair W landing
 kind solid
-position 32.2 2 0
+position -16 2 16.9731
 rotation 0 0 0 1
-scale 0.6 4 65.2
-color FF3A4152
+scale 3.4 4 1.9462
+color 006A7488
 flags 0
 end
 
 entity
 id 8
-name Boundary W 1
+name Plateau stair E
 kind solid
-position -32.2 2 0
-rotation 0 0 0 1
-scale 0.6 4 65.2
-color FF3A4152
+position 16 0.2223 13.1981
+rotation -0.2425 0 0 0.9701
+scale 3.4 4.0294 8.5
+color 006A7488
 flags 0
 end
 
 entity
 id 9
-name Storeroom floor
+name Plateau stair E landing
 kind solid
-position -24 -3.5 0
+position 16 2 16.9731
 rotation 0 0 0 1
-scale 12 1 20
-color FF3B4148
-flags 1
+scale 3.4 4 1.9462
+color 006A7488
+flags 0
 end
 
 entity
 id 10
-name Storeroom slab C
+name Plateau ramp W
 kind solid
-position -24 -0.15 0
-rotation 0 0 0 1
-scale 8 0.3 20
-color FF3B4148
+position -46.1 -0.0372 10.6791
+rotation -0.1602 0 0 0.9871
+scale 3.6 4.2947 12.6491
+color 006A7488
 flags 0
 end
 
 entity
 id 11
-name Storeroom slab W
+name Plateau ramp W landing
 kind solid
-position -29 -0.15 5
+position -46.1 2 16.7041
 rotation 0 0 0 1
-scale 2 0.3 10
-color FF3B4148
+scale 3.6 4 1.4081
+color 006A7488
 flags 0
 end
 
 entity
 id 12
-name Storeroom slab E
+name Plateau ramp E
 kind solid
-position -19 -0.15 -5
-rotation 0 0 0 1
-scale 2 0.3 10
-color FF3B4148
+position 46.1 -0.0014 11.2278
+rotation -0.1735 0 0 0.9848
+scale 3.6 4.2592 11.7047
+color 006A7488
 flags 0
 end
 
 entity
 id 13
-name Storeroom N 1
+name Plateau ramp E landing
 kind solid
-position -24 -1.65 10
+position 46.1 2 16.7528
 rotation 0 0 0 1
-scale 12.6 2.7 0.6
-color FF3A4152
+scale 3.6 4 1.5055
+color 006A7488
 flags 0
 end
 
 entity
 id 14
-name Storeroom S 1
+name Boundary N 1
 kind solid
-position -24 -1.65 -10
+position 0 2.5 40.2
 rotation 0 0 0 1
-scale 12.6 2.7 0.6
-color FF3A4152
+scale 97.2 15 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 15
-name Storeroom E 1
+name Boundary S 1
 kind solid
-position -18 -1.65 0
+position 0 2.5 -40.2
 rotation 0 0 0 1
-scale 0.6 2.7 19.4
-color FF3A4152
+scale 97.2 15 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 16
-name Storeroom W 1
+name Boundary E 1
 kind solid
-position -30 -1.65 0
+position 48.2 2.5 0
 rotation 0 0 0 1
-scale 0.6 2.7 19.4
-color FF3A4152
+scale 0.6 15 81.2
+color 004C5570
 flags 0
 end
 
 entity
 id 17
-name Storeroom stair E
+name Boundary W 1
 kind solid
-position -19 -3.1156 4.5153
-rotation 0.1452 0 0 0.9894
-scale 2 3.3735 10.4403
-color FF6A7488
+position -48.2 2.5 0
+rotation 0 0 0 1
+scale 0.6 15 81.2
+color 004C5570
 flags 0
 end
 
 entity
 id 18
-name Storeroom stair W
+name Catacomb floor
 kind solid
-position -29 -3.1156 -4.5153
-rotation -0.1452 0 0 0.9894
-scale 2 3.3735 10.4403
-color FF6A7488
+position 0 -4.5 -25
+rotation 0 0 0 1
+scale 28 1 18
+color 003B4148
 flags 0
 end
 
 entity
 id 19
-name Barrels 1
+name Catacomb slab 1
 kind solid
-position -26.3 -2.4 4.7
+position 3.75 -0.2 -32.5
 rotation 0 0 0 1
-scale 1.4 1.2 1.4
-color FF4A3A30
+scale 20.5 0.4 3
+color 0034443E
 flags 0
 end
 
 entity
 id 20
-name Barrels 2
+name Catacomb slab 2
 kind solid
-position -22.2 -2.4 -6.3
+position 0 -0.2 -29
 rotation 0 0 0 1
-scale 1.6 1.2 1.4
-color FF4A3A30
+scale 28 0.4 4
+color 0034443E
 flags 0
 end
 
 entity
 id 21
-name Crates 1
+name Catacomb slab 3
 kind solid
-position -23.5 -2.2 1.75
+position -7.75 -0.2 -25.5
 rotation 0 0 0 1
-scale 3 1.6 1.5
-color FF4A3A30
+scale 12.5 0.4 3
+color 0034443E
 flags 0
 end
 
 entity
 id 22
-name Crates 2
+name Catacomb slab 4
 kind solid
-position -25.75 -2.2 -1
+position 7.75 -0.2 -25.5
 rotation 0 0 0 1
-scale 2.5 1.6 1
-color FF4A3A30
+scale 12.5 0.4 3
+color 0034443E
 flags 0
 end
 
 entity
 id 23
-name Frostroot source
-kind HerbSource
-position -26 -3 -4
+name Catacomb slab 5
+kind solid
+position 0 -0.2 -21.5
 rotation 0 0 0 1
-scale 1 1 1
-color FF7FB35E
+scale 28 0.4 5
+color 0034443E
 flags 0
-field herb frostroot
-field stock 3
-field respawn 45
 end
 
 entity
 id 24
-name Cabinet storeroom
-kind Cabinet
-position -29.4 -2 -7.5
+name Catacomb slab 6
+kind solid
+position -3.75 -0.2 -17.5
 rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
+scale 20.5 0.4 3
+color 0034443E
 flags 0
-field door East
 end
 
 entity
 id 25
-name Storeroom torch
-kind point_light
-position -24 -0.8 0
+name Catacombs N 1
+kind solid
+position 0 -2.2 -16
 rotation 0 0 0 1
-scale 1 1 1
-color FFFFB45A
+scale 28.6 3.6 0.6
+color 004C5570
 flags 0
-field color #FFB45A
-field intensity 5
-field range 9
 end
 
 entity
 id 26
-name Cloister outer N 1
+name Catacombs S 1
 kind solid
-position -13.2 1.5 14
+position 0 -2.2 -34
 rotation 0 0 0 1
-scale 2 3 0.6
-color FF4A5266
+scale 28.6 3.6 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 27
-name Cloister outer N 2
+name Catacombs E 1
 kind solid
-position -5.9 1.5 14
+position 14 -2.2 -25
 rotation 0 0 0 1
-scale 7.8 3 0.6
-color FF4A5266
+scale 0.6 3.6 17.4
+color 004C5570
 flags 0
 end
 
 entity
 id 28
-name Cloister outer N 3
+name Catacombs W 1
 kind solid
-position 5.9 1.5 14
+position -14 -2.2 -25
 rotation 0 0 0 1
-scale 7.8 3 0.6
-color FF4A5266
+scale 0.6 3.6 17.4
+color 004C5570
 flags 0
 end
 
 entity
 id 29
-name Cloister outer N 4
+name Catacomb stair W
 kind solid
-position 13.2 1.5 14
-rotation 0 0 0 1
-scale 2 3 0.6
-color FF4A5266
+position -11.1981 -3.7777 -32.35
+rotation 0 0 -0.2425 0.9701
+scale 8.5 4.0294 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 30
-name Cloister outer S 1
+name Catacomb stair W landing
 kind solid
-position -13.2 1.5 -14
+position -14.9731 -2 -32.35
 rotation 0 0 0 1
-scale 2 3 0.6
-color FF4A5266
+scale 1.9462 4 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 31
-name Cloister outer S 2
+name Catacomb stair E
 kind solid
-position -5.9 1.5 -14
-rotation 0 0 0 1
-scale 7.8 3 0.6
-color FF4A5266
+position 11.1981 -3.7777 -17.65
+rotation 0 0 0.2425 0.9701
+scale 8.5 4.0294 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 32
-name Cloister outer S 3
+name Catacomb stair E landing
 kind solid
-position 5.9 1.5 -14
+position 14.9731 -2 -17.65
 rotation 0 0 0 1
-scale 7.8 3 0.6
-color FF4A5266
+scale 1.9462 4 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 33
-name Cloister outer S 4
+name Stair rail W N 1
 kind solid
-position 13.2 1.5 -14
+position -10.1 0.5 -31
 rotation 0 0 0 1
-scale 2 3 0.6
-color FF4A5266
+scale 7.8 1 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 34
-name Cloister outer E 1
+name Stair rail W E 1
 kind solid
-position 14 1.5 -7.9
+position -6.5 0.5 -32.65
 rotation 0 0 0 1
-scale 0.6 3 11.8
-color FF4A5266
+scale 0.6 1 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 35
-name Cloister outer E 2
+name Stair rail E S 1
 kind solid
-position 14 1.5 7.9
+position 10.1 0.5 -19
 rotation 0 0 0 1
-scale 0.6 3 11.8
-color FF4A5266
+scale 7.8 1 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 36
-name Cloister outer W 1
+name Stair rail E W 1
 kind solid
-position -14 1.5 -7.9
+position 6.5 0.5 -17.35
 rotation 0 0 0 1
-scale 0.6 3 11.8
-color FF4A5266
+scale 0.6 1 2.7
+color 004C5570
 flags 0
 end
 
 entity
 id 37
-name Cloister outer W 2
+name Stair rail W S 1
 kind solid
-position -14 1.5 7.9
+position -10.1 0.5 -34
 rotation 0 0 0 1
-scale 0.6 3 11.8
-color FF4A5266
+scale 7.8 1 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 38
-name Cloister inner N 1
+name Stair rail E N 1
 kind solid
-position -8.7 1.5 10
+position 10.1 0.5 -16
 rotation 0 0 0 1
-scale 3 3 0.6
-color FF4A5266
+scale 7.8 1 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 39
-name Cloister inner N 2
+name Catacomb nave N 1
 kind solid
-position -2.9 1.5 10
+position -8.5 -2.4 -21.5
 rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
+scale 3 3.2 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 40
-name Cloister inner N window
+name Catacomb nave N window
 kind VaultWindow
-position 0 0.5 10
+position -6 -3.5 -21.5
 rotation 0 0 0 1
 scale 2 1 0.6
 color FF8C6A48
@@ -464,53 +461,97 @@ end
 
 entity
 id 41
-name Cloister inner N 3
+name Catacomb nave N 2
 kind solid
-position 2.9 1.5 10
+position -3.1 -2.4 -21.5
 rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
+scale 3.8 3.2 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 42
-name Cloister inner N 4
+name Catacomb nave N 3
 kind solid
-position 8.7 1.5 10
+position 3.1 -2.4 -21.5
 rotation 0 0 0 1
-scale 3 3 0.6
-color FF4A5266
+scale 3.8 3.2 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 43
-name Cloister inner S 1
-kind solid
-position -8.7 1.5 -10
+name Catacomb nave N barrier
+kind Barrier
+position 6 -2.9 -21.5
 rotation 0 0 0 1
-scale 3 3 0.6
-color FF4A5266
+scale 2 2.2 0.6
+color FFA06CF0
 flags 0
 end
 
 entity
 id 44
-name Cloister inner S 2
+name Catacomb nave N 4
 kind solid
-position -2.9 1.5 -10
+position 8.5 -2.4 -21.5
 rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
+scale 3 3.2 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 45
-name Cloister inner S window
+name Catacomb nave S 1
+kind solid
+position -8.5 -2.4 -28.5
+rotation 0 0 0 1
+scale 3 3.2 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 46
+name Catacomb nave S barrier
+kind Barrier
+position -6 -2.9 -28.5
+rotation 0 0 0 1
+scale 2 2.2 0.6
+color FFA06CF0
+flags 0
+end
+
+entity
+id 47
+name Catacomb nave S 2
+kind solid
+position -3.1 -2.4 -28.5
+rotation 0 0 0 1
+scale 3.8 3.2 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 48
+name Catacomb nave S 3
+kind solid
+position 3.1 -2.4 -28.5
+rotation 0 0 0 1
+scale 3.8 3.2 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 49
+name Catacomb nave S window
 kind VaultWindow
-position 0 0.5 -10
+position 6 -3.5 -28.5
 rotation 0 0 0 1
 scale 2 1 0.6
 color FF8C6A48
@@ -518,109 +559,328 @@ flags 0
 end
 
 entity
-id 46
-name Cloister inner S 3
-kind solid
-position 2.9 1.5 -10
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 47
-name Cloister inner S 4
-kind solid
-position 8.7 1.5 -10
-rotation 0 0 0 1
-scale 3 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 48
-name Cloister inner E 1
-kind solid
-position 10 1.5 -8.5
-rotation 0 0 0 1
-scale 0.6 3 2.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 49
-name Cloister inner E 2
-kind solid
-position 10 1.5 -2.9
-rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
-flags 0
-end
-
-entity
 id 50
-name Cloister inner E window
-kind VaultWindow
-position 10 0.5 0
+name Catacomb nave S 4
+kind solid
+position 8.5 -2.4 -28.5
 rotation 0 0 0 1
-scale 0.6 1 2
-color FF8C6A48
+scale 3 3.2 0.6
+color 004C5570
 flags 0
 end
 
 entity
 id 51
-name Cloister inner E 3
+name Catacomb pillar 1
 kind solid
-position 10 1.5 2.9
+position -8.5 -2.2 -25
 rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
+scale 1 3.6 1
+color 004C5570
 flags 0
 end
 
 entity
 id 52
-name Cloister inner E 4
+name Catacomb pillar 2
 kind solid
-position 10 1.5 8.5
+position 8.5 -2.2 -25
 rotation 0 0 0 1
-scale 0.6 3 2.6
-color FF4A5266
+scale 1 3.6 1
+color 004C5570
 flags 0
 end
 
 entity
 id 53
-name Cloister inner W 1
-kind solid
-position -10 1.5 -8.5
+name Cauldron catacombs
+kind decoration
+position 5 -3.5 -25
 rotation 0 0 0 1
-scale 0.6 3 2.6
-color FF4A5266
+scale 1.2 1 1.2
+color FFFFFFFF
 flags 0
+model models/props/cauldron.glb
 end
 
 entity
 id 54
-name Cloister inner W 2
+name Cauldron catacombs block
 kind solid
-position -10 1.5 -2.9
+position 5 -3.5 -25
 rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
+scale 1.2 1 1.2
+color 00FFFFFF
 flags 0
 end
 
 entity
 id 55
-name Cloister inner W window
+name Cauldron catacombs spot
+kind Cauldron
+position 5 -3.5 -25
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 56
+name Frostroot ice store
+kind HerbSource
+position -11 -4 -18.5
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb frostroot
+field stock 2
+field respawn 60
+end
+
+entity
+id 57
+name Wispbloom catacomb
+kind HerbSource
+position 10 -4 -32
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb wispbloom
+field stock 2
+field respawn 60
+end
+
+entity
+id 58
+name Cabinet catacomb 1
+kind Cabinet
+position -13.3 -3 -24
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 59
+name Cabinet catacomb 2
+kind Cabinet
+position 13.3 -3 -26
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door West
+end
+
+entity
+id 60
+name Cabinet catacomb 3
+kind Cabinet
+position -3 -3 -33.3
+rotation 0 0 0 1
+scale 1 2 0.8
+color FF6B4A35
+flags 0
+field door North
+end
+
+entity
+id 61
+name Sarcophagus 1
+kind decoration
+position 2 -3.55 -32
+rotation 0 0 0 1
+scale 2.2 0.9 1
+color FFFFFFFF
+flags 0
+model models/props/grave.glb
+end
+
+entity
+id 62
+name Sarcophagus 1 block
+kind solid
+position 2 -3.55 -32
+rotation 0 0 0 1
+scale 2.2 0.9 1
+color 005C6068
+flags 0
+end
+
+entity
+id 63
+name Sarcophagus 2
+kind decoration
+position -4 -3.55 -18.5
+rotation 0 0 0 1
+scale 2.2 0.9 1
+color FFFFFFFF
+flags 0
+model models/props/grave.glb
+end
+
+entity
+id 64
+name Sarcophagus 2 block
+kind solid
+position -4 -3.55 -18.5
+rotation 0 0 0 1
+scale 2.2 0.9 1
+color 005C6068
+flags 0
+end
+
+entity
+id 65
+name Catacomb cauldron candle
+kind point_light
+position 5 -2.4 -25
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 4
+field range 6
+end
+
+entity
+id 66
+name Catacomb nave lamp
+kind point_light
+position -4 -1.8 -25
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9FB8FF
+field intensity 3
+field range 9
+end
+
+entity
+id 67
+name Collapse moonlight
+kind point_light
+position 0 -1 -25.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9FB8FF
+field intensity 2
+field range 6
+end
+
+entity
+id 68
+name Cloister outer S 1
+kind solid
+position -11.75 1.8 -12
+rotation 0 0 0 1
+scale 5.1 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 69
+name Cloister outer S 2
+kind solid
+position -4.4 1.8 -12
+rotation 0 0 0 1
+scale 4.8 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 70
+name Cloister outer S 3
+kind solid
+position 4.5 1.8 -12
+rotation 0 0 0 1
+scale 5 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 71
+name Cloister outer S barrier
+kind Barrier
+position 8 1.1 -12
+rotation 0 0 0 1
+scale 2 2.2 0.6
+color FFA06CF0
+flags 0
+end
+
+entity
+id 72
+name Cloister outer S 4
+kind solid
+position 11.65 1.8 -12
+rotation 0 0 0 1
+scale 5.3 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 73
+name Cloister outer N 1
+kind solid
+position -11.75 1.8 12
+rotation 0 0 0 1
+scale 5.1 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 74
+name Cloister outer N 2
+kind solid
+position 0 1.8 12
+rotation 0 0 0 1
+scale 13.6 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 75
+name Cloister outer N 3
+kind solid
+position 11.75 1.8 12
+rotation 0 0 0 1
+scale 5.1 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 76
+name Cloister outer E 1
+kind solid
+position 14 1.8 -9.85
+rotation 0 0 0 1
+scale 0.6 3.6 3.7
+color 006C7691
+flags 0
+end
+
+entity
+id 77
+name Cloister outer E window
 kind VaultWindow
-position -10 0.5 0
+position 14 0.5 -7
 rotation 0 0 0 1
 scale 0.6 1 2
 color FF8C6A48
@@ -628,274 +888,1207 @@ flags 0
 end
 
 entity
-id 56
-name Cloister inner W 3
-kind solid
-position -10 1.5 2.9
-rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 57
-name Cloister inner W 4
-kind solid
-position -10 1.5 8.5
-rotation 0 0 0 1
-scale 0.6 3 2.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 58
-name Hall N W 1
-kind solid
-position -2 1.5 16.1
-rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 59
-name Hall N E 1
-kind solid
-position 2 1.5 16.1
-rotation 0 0 0 1
-scale 0.6 3 3.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 60
-name Hall E N 1
-kind solid
-position 16.1 1.5 2
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 61
-name Hall E S 1
-kind solid
-position 16.1 1.5 -2
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 62
-name Hall W N 1
-kind solid
-position -16.1 1.5 2
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 63
-name Hall W S 1
-kind solid
-position -16.1 1.5 -2
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 64
-name Hall N barrier
-kind Barrier
-position 0 1.1 16
-rotation 0 0 0 1
-scale 3.6 2.2 0.6
-color FFA06CF0
-flags 0
-end
-
-entity
-id 65
-name Hall E barrier
-kind Barrier
-position 16 1.1 0
-rotation 0 0 0 1
-scale 0.6 2.2 3.6
-color FFA06CF0
-flags 0
-end
-
-entity
-id 66
-name Hall W barrier
-kind Barrier
-position -16 1.1 0
-rotation 0 0 0 1
-scale 0.6 2.2 3.6
-color FFA06CF0
-flags 0
-end
-
-entity
-id 67
-name Hall S barrier
-kind Barrier
-position 0 1.1 -15
-rotation 0 0 0 1
-scale 3.6 2.2 0.6
-color FFA06CF0
-flags 0
-end
-
-entity
-id 68
-name Cloister statue 1
-kind solid
-position -12 0.95 7
-rotation 0 0 0 1
-scale 0.8 1.9 0.6
-color FF8C929C
-flags 0
-end
-
-entity
-id 69
-name Cloister statue 2
-kind solid
-position 12 0.95 7
-rotation 0 0 0 1
-scale 0.8 1.9 0.6
-color FF8C929C
-flags 0
-end
-
-entity
-id 70
-name Cloister statue 3
-kind solid
-position -12 1 -7
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 71
-name Cloister statue 4
-kind solid
-position 12 1 -7
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 72
-name Tower
-kind solid
-position 0 3 0
-rotation 0 0 0 1
-scale 8 6 8
-color FF5A6377
-flags 0
-end
-
-entity
-id 73
-name Tower ramp S
-kind solid
-position 0.2959 -0.1837 -5.25
-rotation 0 0 0.1222 0.9925
-scale 8.2462 2.4403 2.5
-color FF6A7488
-flags 0
-end
-
-entity
-id 74
-name Tower landing SE
-kind solid
-position 5.25 1 -5.25
-rotation 0 0 0 1
-scale 2.5 2 2.5
-color FF6A7488
-flags 0
-end
-
-entity
-id 75
-name Tower ramp E
-kind solid
-position 5.25 0.8751 0.5312
-rotation -0.1222 0 0 0.9925
-scale 2.5 4.3806 8.2462
-color FF6A7488
-flags 0
-end
-
-entity
-id 76
-name Tower landing NE
-kind solid
-position 5.25 2 5.25
-rotation 0 0 0 1
-scale 2.5 4 2.5
-color FF6A7488
-flags 0
-end
-
-entity
-id 77
-name Tower ramp N
-kind solid
-position -0.7665 1.9339 5.25
-rotation 0 0 -0.1222 0.9925
-scale 8.2462 6.3209 2.5
-color FF6A7488
-flags 0
-end
-
-entity
 id 78
-name Tower landing NW
+name Cloister outer E 2
 kind solid
-position -5.25 3 5.25
+position 14 1.8 -4
 rotation 0 0 0 1
-scale 2.5 6 2.5
-color FF6A7488
+scale 0.6 3.6 4
+color 006C7691
 flags 0
 end
 
 entity
 id 79
-name Tower balcony W
+name Cloister outer E 3
 kind solid
-position -5.25 3 0
+position 14 1.8 6.85
 rotation 0 0 0 1
-scale 2.5 6 8
-color FF6A7488
+scale 0.6 3.6 9.7
+color 006C7691
 flags 0
 end
 
 entity
 id 80
-name Moonpetal source
+name Cloister outer W 1
+kind solid
+position -14 1.8 -9.85
+rotation 0 0 0 1
+scale 0.6 3.6 3.7
+color 006C7691
+flags 0
+end
+
+entity
+id 81
+name Cloister outer W barrier
+kind Barrier
+position -14 1.1 -7
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 82
+name Cloister outer W 2
+kind solid
+position -14 1.8 -4
+rotation 0 0 0 1
+scale 0.6 3.6 4
+color 006C7691
+flags 0
+end
+
+entity
+id 83
+name Cloister outer W 3
+kind solid
+position -14 1.8 6.85
+rotation 0 0 0 1
+scale 0.6 3.6 9.7
+color 006C7691
+flags 0
+end
+
+entity
+id 84
+name Gallery 1
+kind solid
+position 0 3.8 10.5
+rotation 0 0 0 1
+scale 28 0.4 3
+color 006C7691
+flags 0
+end
+
+entity
+id 85
+name Gallery 2
+kind solid
+position 0 3.8 -10.5
+rotation 0 0 0 1
+scale 28 0.4 3
+color 006C7691
+flags 0
+end
+
+entity
+id 86
+name Gallery 3
+kind solid
+position -12.5 3.8 0
+rotation 0 0 0 1
+scale 3 0.4 18
+color 006C7691
+flags 0
+end
+
+entity
+id 87
+name Gallery 4
+kind solid
+position 12.5 3.8 0
+rotation 0 0 0 1
+scale 3 0.4 18
+color 006C7691
+flags 0
+end
+
+entity
+id 88
+name Gallery bridge
+kind solid
+position 0 3.8 14
+rotation 0 0 0 1
+scale 4 0.4 4
+color 006C7691
+flags 0
+end
+
+entity
+id 89
+name Gallery stair W
+kind solid
+position -9.5 0.1764 -1.0882
+rotation -0.2298 0 0 0.9732
+scale 3 4.0777 8.9443
+color 006A7488
+flags 0
+end
+
+entity
+id 90
+name Gallery stair W landing
+kind solid
+position -9.5 2 2.9368
+rotation 0 0 0 1
+scale 3 4 1.8736
+color 006A7488
+flags 0
+end
+
+entity
+id 91
+name Gallery stair E
+kind solid
+position 9.5 0.1764 1.0882
+rotation 0.2298 0 0 0.9732
+scale 3 4.0777 8.9443
+color 006A7488
+flags 0
+end
+
+entity
+id 92
+name Gallery stair E landing
+kind solid
+position 9.5 2 -2.9368
+rotation 0 0 0 1
+scale 3 4 1.8736
+color 006A7488
+flags 0
+end
+
+entity
+id 93
+name Gallery pillar 1
+kind solid
+position -12.5 1.8 10.5
+rotation 0 0 0 1
+scale 0.8 3.6 0.8
+color 006C7691
+flags 0
+end
+
+entity
+id 94
+name Gallery pillar 2
+kind solid
+position 12.5 1.8 10.5
+rotation 0 0 0 1
+scale 0.8 3.6 0.8
+color 006C7691
+flags 0
+end
+
+entity
+id 95
+name Gallery pillar 3
+kind solid
+position -12.5 1.8 -10.5
+rotation 0 0 0 1
+scale 0.8 3.6 0.8
+color 006C7691
+flags 0
+end
+
+entity
+id 96
+name Gallery pillar 4
+kind solid
+position 12.5 1.8 -10.5
+rotation 0 0 0 1
+scale 0.8 3.6 0.8
+color 006C7691
+flags 0
+end
+
+entity
+id 97
+name Cloister inner N 1
+kind solid
+position -3.5 1.3 4.5
+rotation 0 0 0 1
+scale 5 2.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 98
+name Cloister inner N window
+kind VaultWindow
+position 0 0.5 4.5
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 99
+name Cloister inner N 2
+kind solid
+position 3.5 1.3 4.5
+rotation 0 0 0 1
+scale 5 2.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 100
+name Cloister inner S 1
+kind solid
+position -3.5 1.3 -4.5
+rotation 0 0 0 1
+scale 5 2.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 101
+name Cloister inner S window
+kind VaultWindow
+position 0 0.5 -4.5
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 102
+name Cloister inner S 2
+kind solid
+position 3.5 1.3 -4.5
+rotation 0 0 0 1
+scale 5 2.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 103
+name Cloister statue 1
+kind StatueSpot
+position -12.5 0 -7
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look armor
+end
+
+entity
+id 104
+name Cloister statue 2
+kind StatueSpot
+position 12.5 0 7
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look armor
+end
+
+entity
+id 105
+name Cloister statue 3
+kind StatueSpot
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look angel
+end
+
+entity
+id 106
+name Cabinet cloister
+kind Cabinet
+position 13.3 1 6
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door West
+end
+
+entity
+id 107
+name Courtyard bench 1
+kind solid
+position -3.5 0.25 -7.15
+rotation 0 0 0 1
+scale 3 0.5 0.7
+color 005E6D80
+flags 0
+end
+
+entity
+id 108
+name Courtyard bench 2
+kind solid
+position 3.5 0.25 7.15
+rotation 0 0 0 1
+scale 3 0.5 0.7
+color 005E6D80
+flags 0
+end
+
+entity
+id 109
+name Cloister lamp
+kind point_light
+position 0 2.4 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9FB8FF
+field intensity 3
+field range 10
+end
+
+entity
+id 110
+name Dorm balcony
+kind solid
+position -32.15 -0.5 12
+rotation 0 0 0 1
+scale 24.3 9 8
+color 006C7691
+flags 0
+end
+
+entity
+id 111
+name Dorm S 1
+kind solid
+position -40.75 1.7 -12
+rotation 0 0 0 1
+scale 7.1 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 112
+name Dorm S 2
+kind solid
+position -31.4 1.7 -12
+rotation 0 0 0 1
+scale 6.8 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 113
+name Dorm S window
+kind VaultWindow
+position -27 0.5 -12
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 114
+name Dorm S 3
+kind solid
+position -22.85 1.7 -12
+rotation 0 0 0 1
+scale 6.3 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 115
+name Dorm N 1
+kind solid
+position -32 1.7 8
+rotation 0 0 0 1
+scale 24.6 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 116
+name Dorm W 1
+kind solid
+position -44 1.7 -8.35
+rotation 0 0 0 1
+scale 0.6 3.4 6.7
+color 006C7691
+flags 0
+end
+
+entity
+id 117
+name Dorm W window
+kind VaultWindow
+position -44 0.5 -4
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 118
+name Dorm W 2
+kind solid
+position -44 1.7 2.35
+rotation 0 0 0 1
+scale 0.6 3.4 10.7
+color 006C7691
+flags 0
+end
+
+entity
+id 119
+name Dorm E 1
+kind solid
+position -20 1.7 -7.6
+rotation 0 0 0 1
+scale 0.6 3.4 8.2
+color 006C7691
+flags 0
+end
+
+entity
+id 120
+name Dorm E 2
+kind solid
+position -20 1.7 1.25
+rotation 0 0 0 1
+scale 0.6 3.4 3.5
+color 006C7691
+flags 0
+end
+
+entity
+id 121
+name Dorm E barrier
+kind Barrier
+position -20 1.1 4
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 122
+name Dorm E 3
+kind solid
+position -20 1.7 6.35
+rotation 0 0 0 1
+scale 0.6 3.4 2.7
+color 006C7691
+flags 0
+end
+
+entity
+id 123
+name Dorm corridor N 1
+kind solid
+position -42.7 1.7 0
+rotation 0 0 0 1
+scale 2 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 124
+name Dorm corridor N 2
+kind solid
+position -37 1.7 0
+rotation 0 0 0 1
+scale 4.6 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 125
+name Dorm corridor N 3
+kind solid
+position -30.25 1.7 0
+rotation 0 0 0 1
+scale 4.1 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 126
+name Dorm corridor N 4
+kind solid
+position -24.375 1.7 0
+rotation 0 0 0 1
+scale 2.85 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 127
+name Dorm corridor N 5
+kind solid
+position -20.525 1.7 0
+rotation 0 0 0 1
+scale 0.45 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 128
+name Dorm corridor S 1
+kind solid
+position -42.7 1.7 -4
+rotation 0 0 0 1
+scale 2 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 129
+name Dorm corridor S 2
+kind solid
+position -37 1.7 -4
+rotation 0 0 0 1
+scale 4.6 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 130
+name Dorm corridor S 3
+kind solid
+position -29.15 1.7 -4
+rotation 0 0 0 1
+scale 6.3 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 131
+name Dorm corridor S barrier
+kind Barrier
+position -25 1.1 -4
+rotation 0 0 0 1
+scale 2 2.2 0.6
+color FFA06CF0
+flags 0
+end
+
+entity
+id 132
+name Dorm corridor S 4
+kind solid
+position -22.15 1.7 -4
+rotation 0 0 0 1
+scale 3.7 3.4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 133
+name Dorm room N 1 1
+kind solid
+position -37 1.7 4
+rotation 0 0 0 1
+scale 0.6 3.4 7.4
+color 006C7691
+flags 0
+end
+
+entity
+id 134
+name Dorm room N 2 1
+kind solid
+position -30 1.7 4
+rotation 0 0 0 1
+scale 0.6 3.4 7.4
+color 006C7691
+flags 0
+end
+
+entity
+id 135
+name Dorm room N 3 1
+kind solid
+position -23.7 1.7 4
+rotation 0 0 0 1
+scale 0.6 3.4 7.4
+color 006C7691
+flags 0
+end
+
+entity
+id 136
+name Dorm room S 1 1
+kind solid
+position -37 1.7 -8
+rotation 0 0 0 1
+scale 0.6 3.4 7.4
+color 006C7691
+flags 0
+end
+
+entity
+id 137
+name Dorm room S 2 1
+kind solid
+position -30 1.7 -8
+rotation 0 0 0 1
+scale 0.6 3.4 7.4
+color 006C7691
+flags 0
+end
+
+entity
+id 138
+name Balcony planter 1
+kind VaultWindow
+position -37 4.45 12
+rotation 0 0 0 1
+scale 4 0.9 1.4
+color FF2E5A3C
+flags 0
+end
+
+entity
+id 139
+name Balcony planter 2
+kind VaultWindow
+position -27 4.45 13
+rotation 0 0 0 1
+scale 4 0.9 1.4
+color FF2E5A3C
+flags 0
+end
+
+entity
+id 140
+name Balcony statue
+kind StatueSpot
+position -32 4 10
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look bust
+end
+
+entity
+id 141
+name Dorm stair
+kind solid
+position -21.85 0.2032 5.0834
+rotation -0.2373 0 0 0.9714
+scale 3.1 4.0496 8.677
+color 006A7488
+flags 0
+end
+
+entity
+id 142
+name Dorm stair landing
+kind solid
+position -21.85 2 8.9584
+rotation 0 0 0 1
+scale 3.1 4 1.9168
+color 006A7488
+flags 0
+end
+
+entity
+id 143
+name Cabinet dorm 1
+kind Cabinet
+position -43.3 1 5
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 144
+name Cabinet dorm 2
+kind Cabinet
+position -36.3 1 5
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 145
+name Cabinet dorm 3
+kind Cabinet
+position -43.3 1 -10
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 146
+name Cabinet dorm 4
+kind Cabinet
+position -20.7 1 -10
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door West
+end
+
+entity
+id 147
+name Bed 1
+kind decoration
+position -40.5 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 148
+name Bed 1 block
+kind solid
+position -40.5 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 149
+name Bed 2
+kind decoration
+position -33.5 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 150
+name Bed 2 block
+kind solid
+position -33.5 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 151
+name Bed 3
+kind decoration
+position -27 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 152
+name Bed 3 block
+kind solid
+position -27 0.3 5.5
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 153
+name Bed 4
+kind decoration
+position -40.5 0.3 -9
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 154
+name Bed 4 block
+kind solid
+position -40.5 0.3 -9
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 155
+name Bed 5
+kind decoration
+position -33.5 0.3 -9
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 156
+name Bed 5 block
+kind solid
+position -33.5 0.3 -9
+rotation 0 0 0 1
+scale 2.8 0.6 1.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 157
+name Fireplace
+kind solid
+position -22.5 0.6 -11.35
+rotation 0 0 0 1
+scale 3 1.2 0.7
+color 004C5570
+flags 0
+end
+
+entity
+id 158
+name Embermoss dorm fireplace
 kind HerbSource
-position 0 6 0
+position -22.5 0 -10.2
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb embermoss
+field stock 2
+field respawn 60
+end
+
+entity
+id 159
+name Cauldron dorm
+kind decoration
+position -26 0.5 -7.5
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FFFFFFFF
+flags 0
+model models/props/cauldron.glb
+end
+
+entity
+id 160
+name Cauldron dorm block
+kind solid
+position -26 0.5 -7.5
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 161
+name Cauldron dorm spot
+kind Cauldron
+position -26 0.5 -7.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 162
+name Dorm fireplace
+kind point_light
+position -22.5 1.4 -10.2
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 6
+field range 8
+end
+
+entity
+id 163
+name Dorm corridor lamp
+kind point_light
+position -32 2.6 -2
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 3
+field range 10
+end
+
+entity
+id 164
+name Dorm cauldron candle
+kind point_light
+position -26 1.6 -7.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 6
+field range 8
+end
+
+entity
+id 165
+name Watch house N 1
+kind solid
+position -34 1.8 -22
+rotation 0 0 0 1
+scale 12.6 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 166
+name Watch house S 1
+kind solid
+position -37.75 1.8 -32
+rotation 0 0 0 1
+scale 5.1 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 167
+name Watch house S 2
+kind solid
+position -30.25 1.8 -32
+rotation 0 0 0 1
+scale 5.1 3.6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 168
+name Watch house E 1
+kind solid
+position -28 1.8 -30.7
+rotation 0 0 0 1
+scale 0.6 3.6 2
+color 006C7691
+flags 0
+end
+
+entity
+id 169
+name Watch house E 2
+kind solid
+position -28 1.8 -24.8
+rotation 0 0 0 1
+scale 0.6 3.6 5
+color 006C7691
+flags 0
+end
+
+entity
+id 170
+name Watch house W 1
+kind solid
+position -40 1.8 -29.85
+rotation 0 0 0 1
+scale 0.6 3.6 3.7
+color 006C7691
+flags 0
+end
+
+entity
+id 171
+name Watch house W window
+kind VaultWindow
+position -40 0.5 -27
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 172
+name Watch house W 2
+kind solid
+position -40 1.8 -24.15
+rotation 0 0 0 1
+scale 0.6 3.6 3.7
+color 006C7691
+flags 0
+end
+
+entity
+id 173
+name Watch house stair
+kind solid
+position -32.0882 0.1764 -23.65
+rotation 0 0 0.2298 0.9732
+scale 8.9443 4.0777 2.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 174
+name Watch house stair landing
+kind solid
+position -28.0632 2 -23.65
+rotation 0 0 0 1
+scale 1.8736 4 2.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 175
+name Watch house roof 1
+kind solid
+position -34 3.8 -28.5
+rotation 0 0 0 1
+scale 12 0.4 7
+color 004A3A30
+flags 0
+end
+
+entity
+id 176
+name Watch house roof 2
+kind solid
+position -38.5 3.8 -23.5
+rotation 0 0 0 1
+scale 3 0.4 3
+color 004A3A30
+flags 0
+end
+
+entity
+id 177
+name Watch house roof 3
+kind solid
+position -28.5 3.8 -23.5
+rotation 0 0 0 1
+scale 1 0.4 3
+color 004A3A30
+flags 0
+end
+
+entity
+id 178
+name Watch roof S 1
+kind solid
+position -37.9 4.5 -32
+rotation 0 0 0 1
+scale 4.8 1 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 179
+name Watch roof S 2
+kind solid
+position -30.1 4.5 -32
+rotation 0 0 0 1
+scale 4.8 1 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 180
+name Watch roof W 1
+kind solid
+position -40 4.5 -30.1
+rotation 0 0 0 1
+scale 0.6 1 3.2
+color 006C7691
+flags 0
+end
+
+entity
+id 181
+name Watch roof W 2
+kind solid
+position -40 4.5 -23.9
+rotation 0 0 0 1
+scale 0.6 1 3.2
+color 006C7691
+flags 0
+end
+
+entity
+id 182
+name Watch house table
+kind solid
+position -34.5 0.4 -29.25
+rotation 0 0 0 1
+scale 3 0.8 1.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 183
+name Cabinet watch house
+kind Cabinet
+position -39.3 1 -30
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 184
+name Moonpetal watch roof
+kind HerbSource
+position -37 4 -29.5
 rotation 0 0 0 1
 scale 1 1 1
 color FF7FB35E
@@ -906,410 +2099,115 @@ field respawn 45
 end
 
 entity
-id 81
-name Telescope
-kind solid
-position 2 6.7 2
-rotation 0 0 0 1
-scale 1 1.4 1
-color FF8C929C
-flags 0
-end
-
-entity
-id 82
-name Courtyard statue 1
-kind solid
-position -8.3 1.05 -8.3
-rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
-flags 0
-end
-
-entity
-id 83
-name Courtyard statue 2
-kind solid
-position 8.3 1.05 -8.3
-rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
-flags 0
-end
-
-entity
-id 84
-name Courtyard statue 3
-kind solid
-position -8.3 1 8.3
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 85
-name Courtyard statue 4
-kind solid
-position 8.3 0.7 8.3
-rotation 0 0 0 1
-scale 0.7 1.4 0.7
-color FFC8C0B0
-flags 0
-end
-
-entity
-id 86
-name Courtyard statue 5
-kind solid
-position -8.3 0.7 0
-rotation 0 0 0 1
-scale 0.7 1.4 0.7
-color FFC8C0B0
-flags 0
-end
-
-entity
-id 87
-name Courtyard statue 6
-kind solid
-position 8.3 1 0
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 88
-name Great hall N 1
-kind solid
-position -22 1.5 30
-rotation 0 0 0 1
-scale 16.6 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 89
-name Great hall S 1
-kind solid
-position -26.75 1.5 14
-rotation 0 0 0 1
-scale 7.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 90
-name Great hall S 2
-kind solid
-position -18.9 1.5 14
-rotation 0 0 0 1
-scale 3.8 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 91
-name Great hall S barrier
-kind Barrier
-position -16 1.1 14
-rotation 0 0 0 1
-scale 2 2.2 0.6
-color FFA06CF0
-flags 0
-end
-
-entity
-id 92
-name Great hall S 3
-kind solid
-position -14.35 1.5 14
-rotation 0 0 0 1
-scale 1.3 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 93
-name Great hall E 1
-kind solid
-position -14 1.5 15.05
-rotation 0 0 0 1
-scale 0.6 3 1.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 94
-name Great hall E 2
-kind solid
-position -14 1.5 19.6
-rotation 0 0 0 1
-scale 0.6 3 2.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 95
-name Great hall E window
-kind VaultWindow
-position -14 0.5 22
-rotation 0 0 0 1
-scale 0.6 1 2
-color FF8C6A48
-flags 0
-end
-
-entity
-id 96
-name Great hall E 3
-kind solid
-position -14 1.5 26.35
-rotation 0 0 0 1
-scale 0.6 3 6.7
-color FF4A5266
-flags 0
-end
-
-entity
-id 97
-name Great hall W 1
-kind solid
-position -30 1.5 17.55
-rotation 0 0 0 1
-scale 0.6 3 6.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 98
-name Great hall W 2
-kind solid
-position -30 1.5 26.45
-rotation 0 0 0 1
-scale 0.6 3 6.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 99
-name Hall table 1
-kind solid
-position -26.25 0.4 18
-rotation 0 0 0 1
-scale 3.5 0.8 1.2
-color FF4A3A30
-flags 0
-end
-
-entity
-id 100
-name Hall table 2
-kind solid
-position -17.75 0.4 18
-rotation 0 0 0 1
-scale 3.5 0.8 1.2
-color FF4A3A30
-flags 0
-end
-
-entity
-id 101
-name Hall table 3
-kind solid
-position -26.25 0.4 26
-rotation 0 0 0 1
-scale 3.5 0.8 1.2
-color FF4A3A30
-flags 0
-end
-
-entity
-id 102
-name Hall table 4
-kind solid
-position -17.75 0.4 26
-rotation 0 0 0 1
-scale 3.5 0.8 1.2
-color FF4A3A30
-flags 0
-end
-
-entity
-id 103
-name Cauldron 1
-kind solid
-position -22 0.5 22
-rotation 0 0 0 1
-scale 1.2 1 1.2
-color FF2A2F38
-flags 0
-end
-
-entity
-id 104
-name Cauldron 1 spot
-kind Cauldron
-position -22 0.5 22
-rotation 0 0 0 1
-scale 1 1 1
-color FFB070FF
-flags 0
-end
-
-entity
-id 105
-name Cabinet hall
-kind Cabinet
-position -29.4 1 16
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
-flags 0
-field door East
-end
-
-entity
-id 106
-name Hall statue 1
-kind solid
-position -28 0.95 29
-rotation 0 0 0 1
-scale 0.8 1.9 0.6
-color FF8C929C
-flags 0
-end
-
-entity
-id 107
-name Hall statue 2
-kind solid
-position -16 0.95 29
-rotation 0 0 0 1
-scale 0.8 1.9 0.6
-color FF8C929C
-flags 0
-end
-
-entity
-id 108
-name Cauldron 1 candle
+id 185
+name Watch house lamp
 kind point_light
-position -22 1.6 22
+position -33 2.4 -28
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #FFB45A
-field intensity 6
+field intensity 4
 field range 8
 end
 
 entity
-id 109
-name Library N 1
-kind solid
-position 0 1.5 30
+id 186
+name Watch roof lantern
+kind point_light
+position -37 5.6 -29.5
 rotation 0 0 0 1
-scale 20.6 3 0.6
-color FF4A5266
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #BFD0FF
+field intensity 3
+field range 8
+end
+
+entity
+id 187
+name Hedge gate W 1
+kind solid
+position -10.5 0.6 -20.5
+rotation 0 0 0 1
+scale 3 1.2 0.6
+color 002C4F36
 flags 0
 end
 
 entity
-id 110
-name Library S 1
-kind solid
-position -9.5 1.5 18
-rotation 0 0 0 1
-scale 1.6 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 111
-name Library S 2
-kind solid
-position -4.05 1.5 18
-rotation 0 0 0 1
-scale 4.5 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 112
-name Library S 3
-kind solid
-position 4.05 1.5 18
-rotation 0 0 0 1
-scale 4.5 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 113
-name Library S 4
-kind solid
-position 9.5 1.5 18
-rotation 0 0 0 1
-scale 1.6 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 114
-name Library E 1
-kind solid
-position 10 1.5 20.55
-rotation 0 0 0 1
-scale 0.6 3 4.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 115
-name Library E 2
-kind solid
-position 10 1.5 27.45
-rotation 0 0 0 1
-scale 0.6 3 4.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 116
-name Library W 1
-kind solid
-position -10 1.5 21.65
-rotation 0 0 0 1
-scale 0.6 3 6.7
-color FF4A5266
-flags 0
-end
-
-entity
-id 117
-name Library W window
+id 188
+name Hedge gate W window
 kind VaultWindow
-position -10 0.5 26
+position -8 0.5 -20.5
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 189
+name Hedge gate W 2
+kind solid
+position -5.5 0.6 -20.5
+rotation 0 0 0 1
+scale 3 1.2 0.6
+color 002C4F36
+flags 0
+end
+
+entity
+id 190
+name Hedge gate E 1
+kind solid
+position 4.75 0.6 -30
+rotation 0 0 0 1
+scale 3.5 1.2 0.6
+color 002C4F36
+flags 0
+end
+
+entity
+id 191
+name Hedge gate E window
+kind VaultWindow
+position 7.5 0.5 -30
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 192
+name Hedge gate E 2
+kind solid
+position 10.25 0.6 -30
+rotation 0 0 0 1
+scale 3.5 1.2 0.6
+color 002C4F36
+flags 0
+end
+
+entity
+id 193
+name Hedge stem 1
+kind solid
+position -6 0.6 -28.6
+rotation 0 0 0 1
+scale 0.6 1.2 2.2
+color 002C4F36
+flags 0
+end
+
+entity
+id 194
+name Hedge stem window
+kind VaultWindow
+position -6 0.5 -26.5
 rotation 0 0 0 1
 scale 0.6 1 2
 color FF8C6A48
@@ -1317,505 +2215,312 @@ flags 0
 end
 
 entity
-id 118
-name Library W 2
+id 195
+name Hedge stem 2
 kind solid
-position -10 1.5 28.35
+position -6 0.6 -24.25
 rotation 0 0 0 1
-scale 0.6 3 2.7
-color FF4A5266
+scale 0.6 1.2 2.5
+color 002C4F36
 flags 0
 end
 
 entity
-id 119
-name Shelf 1
-kind solid
-position -5 1.1 27
-rotation 0 0 0 1
-scale 6 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 120
-name Shelf 2
-kind solid
-position 5 1.1 27
-rotation 0 0 0 1
-scale 6 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 121
-name Shelf 3
-kind solid
-position -6 1.1 23.4
-rotation 0 0 0 1
-scale 4 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 122
-name Shelf 4
-kind solid
-position 0 1.1 23.4
-rotation 0 0 0 1
-scale 4 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 123
-name Shelf 5
-kind solid
-position 6 1.1 23.4
-rotation 0 0 0 1
-scale 4 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 124
-name Shelf 6
-kind solid
-position 0 1.1 20.6
-rotation 0 0 0 1
-scale 14 2.2 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 125
-name Wispbloom source
+id 196
+name Mandrake garden
 kind HerbSource
-position 0 0 28.6
+position -10 0 -26
 rotation 0 0 0 1
 scale 1 1 1
 color FF7FB35E
 flags 0
-field herb wispbloom
-field stock 3
-field respawn 45
+field herb mandrake
+field stock 2
+field respawn 60
 end
 
 entity
-id 126
-name Cabinet library W
-kind Cabinet
-position -9.4 1 29
+id 197
+name Garden statue 1
+kind StatueSpot
+position -12 0 -28.5
 rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
+scale 1 1 1
+color FFA8A8AC
 flags 0
-field door East
+field look stone
 end
 
 entity
-id 127
-name Cabinet library E
-kind Cabinet
-position 9.4 1 29
+id 198
+name Garden statue 2
+kind StatueSpot
+position 11 0 -23
 rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
+scale 1 1 1
+color FFA8A8AC
 flags 0
-field door West
+field look bust
 end
 
 entity
-id 128
-name Library candles
+id 199
+name Gate pillar 1
+kind solid
+position -12 2.25 -39.15
+rotation 0 0 0 1
+scale 2 4.5 1.5
+color 004C5570
+flags 0
+end
+
+entity
+id 200
+name Gate pillar 2
+kind solid
+position 12 2.25 -39.15
+rotation 0 0 0 1
+scale 2 4.5 1.5
+color 004C5570
+flags 0
+end
+
+entity
+id 201
+name Plaza statue 1
+kind StatueSpot
+position -9 0 -36.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look angel
+end
+
+entity
+id 202
+name Plaza statue 2
+kind StatueSpot
+position 9 0 -36.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFA8A8AC
+flags 0
+field look angel
+end
+
+entity
+id 203
+name Stall counter 1
+kind solid
+position -4 0.55 -37.5
+rotation 0 0 0 1
+scale 3.2 1.1 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 204
+name Stall post 1a
+kind solid
+position -5.5 1.3 -36.5
+rotation 0 0 0 1
+scale 0.2 2.6 0.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 205
+name Stall post 1b
+kind solid
+position -2.5 1.3 -36.5
+rotation 0 0 0 1
+scale 0.2 2.6 0.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 206
+name Stall counter 2
+kind solid
+position 4 0.55 -37.5
+rotation 0 0 0 1
+scale 3.2 1.1 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 207
+name Stall post 2a
+kind solid
+position 2.5 1.3 -36.5
+rotation 0 0 0 1
+scale 0.2 2.6 0.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 208
+name Stall post 2b
+kind solid
+position 5.5 1.3 -36.5
+rotation 0 0 0 1
+scale 0.2 2.6 0.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 209
+name Plaza lamp W
 kind point_light
-position 0 2.2 25
+position -9 3 -38
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #FFB45A
 field intensity 5
-field range 10
+field range 12
 end
 
 entity
-id 129
-name Alchemy N 1
-kind solid
-position 22 1.5 30
-rotation 0 0 0 1
-scale 16.6 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 130
-name Alchemy S 1
-kind solid
-position 14.75 1.5 14
-rotation 0 0 0 1
-scale 2.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 131
-name Alchemy S 2
-kind solid
-position 21 1.5 14
-rotation 0 0 0 1
-scale 5.6 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 132
-name Alchemy S 3
-kind solid
-position 28.25 1.5 14
-rotation 0 0 0 1
-scale 4.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 133
-name Alchemy E 1
-kind solid
-position 30 1.5 22
-rotation 0 0 0 1
-scale 0.6 3 15.4
-color FF4A5266
-flags 0
-end
-
-entity
-id 134
-name Alchemy W 1
-kind solid
-position 14 1.5 17.65
-rotation 0 0 0 1
-scale 0.6 3 6.7
-color FF4A5266
-flags 0
-end
-
-entity
-id 135
-name Alchemy W window
-kind VaultWindow
-position 14 0.5 22
-rotation 0 0 0 1
-scale 0.6 1 2
-color FF8C6A48
-flags 0
-end
-
-entity
-id 136
-name Alchemy W 2
-kind solid
-position 14 1.5 24.4
-rotation 0 0 0 1
-scale 0.6 3 2.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 137
-name Alchemy W 3
-kind solid
-position 14 1.5 28.95
-rotation 0 0 0 1
-scale 0.6 3 1.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 138
-name Lab table 1
-kind solid
-position 19.5 0.45 19.75
-rotation 0 0 0 1
-scale 4 0.9 1.5
-color FF4A3A30
-flags 0
-end
-
-entity
-id 139
-name Lab table 2
-kind solid
-position 26.75 0.45 19.5
-rotation 0 0 0 1
-scale 1.5 0.9 4
-color FF4A3A30
-flags 0
-end
-
-entity
-id 140
-name Lab table 3
-kind solid
-position 18.25 0.45 26
-rotation 0 0 0 1
-scale 1.5 0.9 4
-color FF4A3A30
-flags 0
-end
-
-entity
-id 141
-name Embermoss source
-kind HerbSource
-position 24 0 24
-rotation 0 0 0 1
-scale 1 1 1
-color FF7FB35E
-flags 0
-field herb embermoss
-field stock 3
-field respawn 45
-end
-
-entity
-id 142
-name Cabinet alchemy
-kind Cabinet
-position 29.4 1 28.5
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
-flags 0
-field door West
-end
-
-entity
-id 143
-name Alchemy brazier
+id 210
+name Plaza lamp E
 kind point_light
-position 24 1.6 24
+position 9 3 -38
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #FFB45A
-field intensity 7
-field range 9
+field intensity 5
+field range 12
 end
 
 entity
-id 144
-name Greenhouse N 1
-kind solid
-position 20.25 1.5 10
-rotation 0 0 0 1
-scale 5.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 145
-name Greenhouse N 2
-kind solid
-position 27.75 1.5 10
-rotation 0 0 0 1
-scale 5.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 146
-name Greenhouse S 1
-kind solid
-position 20.25 1.5 -10
-rotation 0 0 0 1
-scale 5.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 147
-name Greenhouse S 2
-kind solid
-position 27.75 1.5 -10
-rotation 0 0 0 1
-scale 5.1 3 0.6
-color FF4A5266
-flags 0
-end
-
-entity
-id 148
-name Greenhouse E 1
-kind solid
-position 30 1.5 0
-rotation 0 0 0 1
-scale 0.6 3 19.4
-color FF4A5266
-flags 0
-end
-
-entity
-id 149
-name Greenhouse W 1
-kind solid
-position 18 1.5 -5.75
-rotation 0 0 0 1
-scale 0.6 3 7.9
-color FF4A5266
-flags 0
-end
-
-entity
-id 150
-name Greenhouse W 2
-kind solid
-position 18 1.5 3.4
-rotation 0 0 0 1
-scale 0.6 3 3.2
-color FF4A5266
-flags 0
-end
-
-entity
-id 151
-name Greenhouse W window
-kind VaultWindow
-position 18 0.5 6
-rotation 0 0 0 1
-scale 0.6 1 2
-color FF8C6A48
-flags 0
-end
-
-entity
-id 152
-name Greenhouse W 3
-kind solid
-position 18 1.5 8.35
-rotation 0 0 0 1
-scale 0.6 3 2.7
-color FF4A5266
-flags 0
-end
-
-entity
-id 153
-name Planter 1
-kind VaultWindow
-position 20.8 0.45 4.5
-rotation 0 0 0 1
-scale 1.6 0.9 5
-color FF2E5A3C
-flags 0
-end
-
-entity
-id 154
-name Planter 2
-kind VaultWindow
-position 24.8 0.45 4.5
-rotation 0 0 0 1
-scale 1.6 0.9 5
-color FF2E5A3C
-flags 0
-end
-
-entity
-id 155
-name Planter 3
-kind VaultWindow
-position 20.8 0.45 -4.5
-rotation 0 0 0 1
-scale 1.6 0.9 5
-color FF2E5A3C
-flags 0
-end
-
-entity
-id 156
-name Planter 4
-kind VaultWindow
-position 24.8 0.45 -4.5
-rotation 0 0 0 1
-scale 1.6 0.9 5
-color FF2E5A3C
-flags 0
-end
-
-entity
-id 157
-name Starcap source
-kind HerbSource
-position 27.5 0 0
-rotation 0 0 0 1
-scale 1 1 1
-color FF7FB35E
-flags 0
-field herb starcap
-field stock 3
-field respawn 45
-end
-
-entity
-id 158
-name Cabinet greenhouse
-kind Cabinet
-position 29.4 1 -8
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6B4A35
-flags 0
-field door West
-end
-
-entity
-id 159
-name Greenhouse lamp
+id 211
+name Garden lamp
 kind point_light
-position 24 2.2 0
+position -9 1.6 -26
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #9FB8FF
-field intensity 4
-field range 10
+field intensity 3
+field range 8
 end
 
 entity
-id 160
-name Chapel N 1
+id 212
+name Ruin L N 1
 kind solid
-position 14.6 1.5 -14
+position 19.5 1.3 -22
 rotation 0 0 0 1
-scale 1.8 3 0.6
-color FF4A5266
+scale 3 2.6 0.6
+color 004C5570
 flags 0
 end
 
 entity
-id 161
-name Chapel N barrier
+id 213
+name Ruin L N window
+kind VaultWindow
+position 22 0.5 -22
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 214
+name Ruin L N 2
+kind solid
+position 24.5 1.3 -22
+rotation 0 0 0 1
+scale 3 2.6 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 215
+name Ruin L W 1
+kind solid
+position 18 1.3 -30
+rotation 0 0 0 1
+scale 0.6 2.6 4
+color 004C5570
+flags 0
+end
+
+entity
+id 216
+name Ruin L W barrier
 kind Barrier
-position 16.5 1.1 -14
+position 18 1.1 -27
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 217
+name Ruin L W 2
+kind solid
+position 18 1.3 -24.15
+rotation 0 0 0 1
+scale 0.6 2.6 3.7
+color 004C5570
+flags 0
+end
+
+entity
+id 218
+name Ruin T 1
+kind solid
+position 26 1.3 -36
+rotation 0 0 0 1
+scale 4 2.6 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 219
+name Ruin T window
+kind VaultWindow
+position 29 0.5 -36
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 220
+name Ruin T 2
+kind solid
+position 34.5 1.3 -36
+rotation 0 0 0 1
+scale 9 2.6 0.6
+color 004C5570
+flags 0
+end
+
+entity
+id 221
+name Ruin T barrier
+kind Barrier
+position 40 1.1 -36
 rotation 0 0 0 1
 scale 2 2.2 0.6
 color FFA06CF0
@@ -1823,76 +2528,167 @@ flags 0
 end
 
 entity
-id 162
-name Chapel N 2
+id 222
+name Ruin T 3
 kind solid
-position 21.15 1.5 -14
+position 42.5 1.3 -36
 rotation 0 0 0 1
-scale 7.3 3 0.6
-color FF4A5266
+scale 3 2.6 0.6
+color 004C5570
 flags 0
 end
 
 entity
-id 163
-name Chapel N 3
+id 223
+name Ruin T stem 1
 kind solid
-position 28.75 1.5 -14
+position 34 1.3 -34.6
+rotation 0 0 0 1
+scale 0.6 2.6 2.2
+color 004C5570
+flags 0
+end
+
+entity
+id 224
+name Ruin rubble
+kind solid
+position 23.25 0.45 -30
+rotation 0 0 0 1
+scale 2.5 0.9 2
+color 004C5570
+flags 0
+end
+
+entity
+id 225
+name Embermoss ruin hearth
+kind HerbSource
+position 21 0 -25
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb embermoss
+field stock 2
+field respawn 60
+end
+
+entity
+id 226
+name Greenhouse N 1
+kind solid
+position 31.25 1.5 -21
 rotation 0 0 0 1
 scale 3.1 3 0.6
-color FF4A5266
+color 007FA8B8
 flags 0
 end
 
 entity
-id 164
-name Chapel S 1
+id 227
+name Greenhouse N 2
 kind solid
-position 22 1.5 -30
+position 37.6 1.5 -21
 rotation 0 0 0 1
-scale 16.6 3 0.6
-color FF4A5266
+scale 4.8 3 0.6
+color 007FA8B8
 flags 0
 end
 
 entity
-id 165
-name Chapel E 1
-kind solid
-position 30 1.5 -22
-rotation 0 0 0 1
-scale 0.6 3 15.4
-color FF4A5266
-flags 0
-end
-
-entity
-id 166
-name Chapel W 1
-kind solid
-position 14 1.5 -28.95
-rotation 0 0 0 1
-scale 0.6 3 1.5
-color FF4A5266
-flags 0
-end
-
-entity
-id 167
-name Chapel W 2
-kind solid
-position 14 1.5 -24.4
-rotation 0 0 0 1
-scale 0.6 3 2.8
-color FF4A5266
-flags 0
-end
-
-entity
-id 168
-name Chapel W window
+id 228
+name Greenhouse N window
 kind VaultWindow
-position 14 0.5 -22
+position 41 0.5 -21
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 229
+name Greenhouse N 3
+kind solid
+position 43.15 1.5 -21
+rotation 0 0 0 1
+scale 2.3 3 0.6
+color 007FA8B8
+flags 0
+end
+
+entity
+id 230
+name Greenhouse S 1
+kind solid
+position 32.6 1.5 -31
+rotation 0 0 0 1
+scale 5.8 3 0.6
+color 007FA8B8
+flags 0
+end
+
+entity
+id 231
+name Greenhouse S 2
+kind solid
+position 41.4 1.5 -31
+rotation 0 0 0 1
+scale 5.8 3 0.6
+color 007FA8B8
+flags 0
+end
+
+entity
+id 232
+name Greenhouse E 1
+kind solid
+position 44 1.5 -28.85
+rotation 0 0 0 1
+scale 0.6 3 3.7
+color 007FA8B8
+flags 0
+end
+
+entity
+id 233
+name Greenhouse E barrier
+kind Barrier
+position 44 1.1 -26
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 234
+name Greenhouse E 2
+kind solid
+position 44 1.5 -23.15
+rotation 0 0 0 1
+scale 0.6 3 3.7
+color 007FA8B8
+flags 0
+end
+
+entity
+id 235
+name Greenhouse W 1
+kind solid
+position 30 1.5 -28.85
+rotation 0 0 0 1
+scale 0.6 3 3.7
+color 007FA8B8
+flags 0
+end
+
+entity
+id 236
+name Greenhouse W window
+kind VaultWindow
+position 30 0.5 -26
 rotation 0 0 0 1
 scale 0.6 1 2
 color FF8C6A48
@@ -1900,98 +2696,57 @@ flags 0
 end
 
 entity
-id 169
-name Chapel W 3
+id 237
+name Greenhouse W 2
 kind solid
-position 14 1.5 -17.65
+position 30 1.5 -23.15
 rotation 0 0 0 1
-scale 0.6 3 6.7
-color FF4A5266
+scale 0.6 3 3.7
+color 007FA8B8
 flags 0
 end
 
 entity
-id 170
-name Pew 1
-kind solid
-position 18.25 0.35 -18
+id 238
+name Planter 1
+kind VaultWindow
+position 34 0.45 -24.5
 rotation 0 0 0 1
-scale 3.5 0.7 0.8
-color FF4A3A30
+scale 4 0.9 1.4
+color FF2E5A3C
 flags 0
 end
 
 entity
-id 171
-name Pew 2
-kind solid
-position 25.75 0.35 -18
+id 239
+name Planter 2
+kind VaultWindow
+position 40 0.45 -27.5
 rotation 0 0 0 1
-scale 3.5 0.7 0.8
-color FF4A3A30
+scale 4 0.9 1.4
+color FF2E5A3C
 flags 0
 end
 
 entity
-id 172
-name Pew 3
-kind solid
-position 18.25 0.35 -26
-rotation 0 0 0 1
-scale 3.5 0.7 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 173
-name Pew 4
-kind solid
-position 25.75 0.35 -26
-rotation 0 0 0 1
-scale 3.5 0.7 0.8
-color FF4A3A30
-flags 0
-end
-
-entity
-id 174
-name Altar
-kind solid
-position 28.75 0.55 -22
-rotation 0 0 0 1
-scale 1.5 1.1 3
-color FF6E6A66
-flags 0
-end
-
-entity
-id 175
-name Cauldron 2
-kind solid
-position 22 0.5 -22
-rotation 0 0 0 1
-scale 1.2 1 1.2
-color FF2A2F38
-flags 0
-end
-
-entity
-id 176
-name Cauldron 2 spot
-kind Cauldron
-position 22 0.5 -22
+id 240
+name Starcap greenhouse
+kind HerbSource
+position 32 0 -29.5
 rotation 0 0 0 1
 scale 1 1 1
-color FFB070FF
+color FF7FB35E
 flags 0
+field herb starcap
+field stock 2
+field respawn 60
 end
 
 entity
-id 177
-name Cabinet chapel
+id 241
+name Cabinet greenhouse
 kind Cabinet
-position 29.4 1 -28.5
+position 43.3 1 -29
 rotation 0 0 0 1
 scale 0.8 2 1
 color FF6B4A35
@@ -2000,272 +2755,49 @@ field door West
 end
 
 entity
-id 178
-name Chapel statue 1
-kind solid
-position 16 1.05 -29
-rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
-flags 0
-end
-
-entity
-id 179
-name Chapel statue 2
-kind solid
-position 28 1.05 -15.5
-rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
-flags 0
-end
-
-entity
-id 180
-name Chapel statue 3
-kind solid
-position 16 1 -15.5
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 181
-name Cauldron 2 candle
+id 242
+name Ruin hearth
 kind point_light
-position 22 1.6 -22
+position 21 1.2 -25
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #FFB45A
-field intensity 6
+field intensity 5
 field range 8
 end
 
 entity
-id 182
-name Garden edge W 1
-kind solid
-position -10.75 0.6 -16
-rotation 0 0 0 1
-scale 2.5 1.2 0.6
-color FF2C4F36
-flags 0
-end
-
-entity
-id 183
-name Garden edge W window
-kind VaultWindow
-position -8.5 0.5 -16
-rotation 0 0 0 1
-scale 2 1 0.6
-color FF8C6A48
-flags 0
-end
-
-entity
-id 184
-name Garden edge W 2
-kind solid
-position -4.95 0.6 -16
-rotation 0 0 0 1
-scale 5.1 1.2 0.6
-color FF2C4F36
-flags 0
-end
-
-entity
-id 185
-name Garden edge E 1
-kind solid
-position 7.2 0.6 -16
-rotation 0 0 0 1
-scale 9.6 1.2 0.6
-color FF2C4F36
-flags 0
-end
-
-entity
-id 186
-name Hedge N W
-kind solid
-position -7 0.6 -18.5
-rotation 0 0 0 1
-scale 6 1.2 1
-color FF2C4F36
-flags 0
-end
-
-entity
-id 187
-name Hedge N E
-kind solid
-position 7 0.6 -18.5
-rotation 0 0 0 1
-scale 6 1.2 1
-color FF2C4F36
-flags 0
-end
-
-entity
-id 188
-name Hedge S
-kind solid
-position 0 0.6 -27.5
-rotation 0 0 0 1
-scale 20 1.2 1
-color FF2C4F36
-flags 0
-end
-
-entity
-id 189
-name Hedge W
-kind solid
-position -10.5 0.6 -23.5
-rotation 0 0 0 1
-scale 1 1.2 5
-color FF2C4F36
-flags 0
-end
-
-entity
-id 190
-name Hedge E
-kind solid
-position 10.5 0.6 -23.5
-rotation 0 0 0 1
-scale 1 1.2 5
-color FF2C4F36
-flags 0
-end
-
-entity
-id 191
-name Fountain W
-kind solid
-position -2.7 0.35 -23.8
-rotation 0 0 0 1
-scale 0.6 0.7 4.4
-color FF5E6D80
-flags 0
-end
-
-entity
-id 192
-name Fountain E
-kind solid
-position 2.7 0.35 -23.8
-rotation 0 0 0 1
-scale 0.6 0.7 4.4
-color FF5E6D80
-flags 0
-end
-
-entity
-id 193
-name Fountain S
-kind solid
-position 0 0.35 -26.3
-rotation 0 0 0 1
-scale 6 0.7 0.6
-color FF5E6D80
-flags 0
-end
-
-entity
-id 194
-name Mandrake source
-kind HerbSource
-position 0 0 -24
-rotation 0 0 0 1
-scale 1 1 1
-color FF7FB35E
-flags 0
-field herb mandrake
-field stock 3
-field respawn 45
-end
-
-entity
-id 195
-name Garden statue 1
-kind solid
-position -7 1 -21
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 196
-name Garden statue 2
-kind solid
-position 7 0.7 -21
-rotation 0 0 0 1
-scale 0.7 1.4 0.7
-color FFC8C0B0
-flags 0
-end
-
-entity
-id 197
-name Garden statue 3
-kind solid
-position -7 1.05 -25
-rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
-flags 0
-end
-
-entity
-id 198
-name Garden statue 4
-kind solid
-position 7 1 -25
-rotation 0 0 0 1
-scale 0.9 2 0.9
-color FFA8A8AC
-flags 0
-end
-
-entity
-id 199
-name Fountain glow
+id 243
+name Greenhouse lamp
 kind point_light
-position 0 1.2 -23.5
+position 37 2.4 -26
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
 flags 0
 field color #9FB8FF
 field intensity 4
-field range 7
+field range 10
 end
 
 entity
-id 200
-name Yard fence 1
+id 244
+name Stable N 1
 kind solid
-position -27.5 0.6 -14
+position 26.85 1.7 10
 rotation 0 0 0 1
-scale 5 1.2 0.6
-color FF3A4152
+scale 6.3 3.4 0.6
+color 004A3A30
 flags 0
 end
 
 entity
-id 201
-name Yard fence window
+id 245
+name Stable N window
 kind VaultWindow
-position -24 0.5 -14
+position 31 0.5 10
 rotation 0 0 0 1
 scale 2 1 0.6
 color FF8C6A48
@@ -2273,76 +2805,375 @@ flags 0
 end
 
 entity
-id 202
-name Yard fence 2
+id 246
+name Stable N 2
 kind solid
-position -20.5 0.6 -14
+position 35.15 1.7 10
 rotation 0 0 0 1
-scale 5 1.2 0.6
-color FF3A4152
+scale 6.3 3.4 0.6
+color 004A3A30
 flags 0
 end
 
 entity
-id 203
-name Grave 1
+id 247
+name Stable S 1
 kind solid
-position -27 0.5 -17
+position 24.75 1.7 2
 rotation 0 0 0 1
-scale 1.2 1 0.6
-color FF5C6068
+scale 2.1 3.4 0.6
+color 004A3A30
 flags 0
 end
 
 entity
-id 204
-name Grave 2
+id 248
+name Stable S 2
 kind solid
-position -17 0.5 -27
+position 31 1.7 2
 rotation 0 0 0 1
-scale 1.2 1 0.6
-color FF5C6068
+scale 5.6 3.4 0.6
+color 004A3A30
 flags 0
 end
 
 entity
-id 205
-name Grave 3
+id 249
+name Stable S 3
 kind solid
-position -27 0.5 -27
+position 37.25 1.7 2
 rotation 0 0 0 1
-scale 1.2 1 0.6
-color FF5C6068
+scale 2.1 3.4 0.6
+color 004A3A30
 flags 0
 end
 
 entity
-id 206
-name Grave 4
+id 250
+name Stable E 1
 kind solid
-position -17 0.5 -18
+position 38 1.7 3.55
 rotation 0 0 0 1
-scale 1.2 1 0.6
-color FF5C6068
+scale 0.6 3.4 2.5
+color 004A3A30
 flags 0
 end
 
 entity
-id 207
-name Cauldron 3
+id 251
+name Stable E 2
 kind solid
-position -22 0.5 -22
+position 38 1.7 8.45
+rotation 0 0 0 1
+scale 0.6 3.4 2.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 252
+name Stable W 1
+kind solid
+position 24 1.7 3.65
+rotation 0 0 0 1
+scale 0.6 3.4 2.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 253
+name Stable W window
+kind VaultWindow
+position 24 0.5 6
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 254
+name Stable W 2
+kind solid
+position 24 1.7 8.35
+rotation 0 0 0 1
+scale 0.6 3.4 2.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 255
+name Stall 1 1
+kind solid
+position 29 1 8.1
+rotation 0 0 0 1
+scale 0.6 2 3.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 256
+name Stall 2 1
+kind solid
+position 33 1 8.1
+rotation 0 0 0 1
+scale 0.6 2 3.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 257
+name Hay pile
+kind solid
+position 35.5 0.55 8.8
+rotation 0 0 0 1
+scale 3 1.1 1.6
+color 007A6A3A
+flags 0
+end
+
+entity
+id 258
+name Cabinet stable
+kind Cabinet
+position 37.3 1 4
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door West
+end
+
+entity
+id 259
+name Paddock N 1
+kind solid
+position 23.25 0.6 -2
+rotation 0 0 0 1
+scale 3.1 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 260
+name Paddock N 2
+kind solid
+position 32.1 0.6 -2
+rotation 0 0 0 1
+scale 9.8 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 261
+name Paddock N window
+kind VaultWindow
+position 38 0.5 -2
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 262
+name Paddock N 3
+kind solid
+position 41.65 0.6 -2
+rotation 0 0 0 1
+scale 5.3 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 263
+name Paddock S 1
+kind solid
+position 23.85 0.6 -14
+rotation 0 0 0 1
+scale 4.3 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 264
+name Paddock S window
+kind VaultWindow
+position 27 0.5 -14
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 265
+name Paddock S 2
+kind solid
+position 33.4 0.6 -14
+rotation 0 0 0 1
+scale 10.8 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 266
+name Paddock S 3
+kind solid
+position 42.75 0.6 -14
+rotation 0 0 0 1
+scale 3.1 1.2 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 267
+name Paddock W 1
+kind solid
+position 22 0.6 -11.35
+rotation 0 0 0 1
+scale 0.6 1.2 4.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 268
+name Paddock W window
+kind VaultWindow
+position 22 0.5 -8
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 269
+name Paddock W 2
+kind solid
+position 22 0.6 -4.65
+rotation 0 0 0 1
+scale 0.6 1.2 4.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 270
+name Paddock E 1
+kind solid
+position 44 0.6 -12.95
+rotation 0 0 0 1
+scale 0.6 1.2 1.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 271
+name Paddock E 2
+kind solid
+position 44 0.6 -8.4
+rotation 0 0 0 1
+scale 0.6 1.2 2.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 272
+name Paddock E window
+kind VaultWindow
+position 44 0.5 -6
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 273
+name Paddock E 3
+kind solid
+position 44 0.6 -3.65
+rotation 0 0 0 1
+scale 0.6 1.2 2.7
+color 004A3A30
+flags 0
+end
+
+entity
+id 274
+name Tack shed
+kind solid
+position 33 1.5 -8
+rotation 0 0 0 1
+scale 4 3 4
+color 004A3A30
+flags 0
+end
+
+entity
+id 275
+name Hay bale 1
+kind solid
+position 26 0.6 -5
+rotation 0 0 0 1
+scale 2.4 1.2 1.2
+color 007A6A3A
+flags 0
+end
+
+entity
+id 276
+name Hay bale 2
+kind solid
+position 40 0.6 -9
+rotation 0 0 0 1
+scale 1.2 1.2 2.4
+color 007A6A3A
+flags 0
+end
+
+entity
+id 277
+name Cauldron stable yard
+kind decoration
+position 41 0.5 3
 rotation 0 0 0 1
 scale 1.2 1 1.2
-color FF2A2F38
+color FFFFFFFF
+flags 0
+model models/props/cauldron.glb
+end
+
+entity
+id 278
+name Cauldron stable yard block
+kind solid
+position 41 0.5 3
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color 00FFFFFF
 flags 0
 end
 
 entity
-id 208
-name Cauldron 3 spot
+id 279
+name Cauldron stable yard spot
 kind Cauldron
-position -22 0.5 -22
+position 41 0.5 3
 rotation 0 0 0 1
 scale 1 1 1
 color FFB070FF
@@ -2350,21 +3181,24 @@ flags 0
 end
 
 entity
-id 209
-name Yard statue
-kind solid
-position -29 1.05 -29
+id 280
+name Stable lantern
+kind point_light
+position 31 2.6 5
 rotation 0 0 0 1
-scale 0.8 2.1 0.8
-color FFE0DCD2
+scale 1 1 1
+color FFFFB45A
 flags 0
+field color #FFB45A
+field intensity 5
+field range 9
 end
 
 entity
-id 210
-name Cauldron 3 candle
+id 281
+name Stable cauldron candle
 kind point_light
-position -22 1.6 -22
+position 41 1.6 3
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFB45A
@@ -2375,10 +3209,1091 @@ field range 8
 end
 
 entity
-id 211
-name Cabinet cloister SW
+id 282
+name Library N 1
+kind solid
+position -40.15 7 37
+rotation 0 0 0 1
+scale 10.3 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 283
+name Library N window
+kind VaultWindow
+position -34 4.5 37
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 284
+name Library N 2
+kind solid
+position -27.35 7 37
+rotation 0 0 0 1
+scale 11.3 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 285
+name Library S 1
+kind solid
+position -43.25 7 20
+rotation 0 0 0 1
+scale 4.1 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 286
+name Library S 2
+kind solid
+position -35.8 7 20
+rotation 0 0 0 1
+scale 6 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 287
+name Library S 3
+kind solid
+position -27.6 7 20
+rotation 0 0 0 1
+scale 3.2 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 288
+name Library S window
+kind VaultWindow
+position -25 4.5 20
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 289
+name Library S 4
+kind solid
+position -22.85 7 20
+rotation 0 0 0 1
+scale 2.3 6 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 290
+name Library E 1
+kind solid
+position -22 7 22.05
+rotation 0 0 0 1
+scale 0.6 6 3.5
+color 006C7691
+flags 0
+end
+
+entity
+id 291
+name Library E 2
+kind solid
+position -22 7 29.1
+rotation 0 0 0 1
+scale 0.6 6 5.8
+color 006C7691
+flags 0
+end
+
+entity
+id 292
+name Library E barrier
+kind Barrier
+position -22 5.1 33
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 293
+name Library E 3
+kind solid
+position -22 7 35.35
+rotation 0 0 0 1
+scale 0.6 6 2.7
+color 006C7691
+flags 0
+end
+
+entity
+id 294
+name Library W 1
+kind solid
+position -45 7 24.15
+rotation 0 0 0 1
+scale 0.6 6 7.7
+color 006C7691
+flags 0
+end
+
+entity
+id 295
+name Library W window
+kind VaultWindow
+position -45 4.5 29
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 296
+name Library W 2
+kind solid
+position -45 7 33.35
+rotation 0 0 0 1
+scale 0.6 6 6.7
+color 006C7691
+flags 0
+end
+
+entity
+id 297
+name Library mezzanine
+kind solid
+position -40.35 7.8 28.5
+rotation 0 0 0 1
+scale 8.7 0.4 13
+color 004A3A30
+flags 0
+end
+
+entity
+id 298
+name Mezzanine stair
+kind solid
+position -34.5 4.1764 26.9118
+rotation -0.2298 0 0 0.9732
+scale 3 4.0777 8.9443
+color 004A3A30
+flags 0
+end
+
+entity
+id 299
+name Mezzanine stair landing
+kind solid
+position -34.5 6 30.9368
+rotation 0 0 0 1
+scale 3 4 1.8736
+color 004A3A30
+flags 0
+end
+
+entity
+id 300
+name Mezzanine post 1
+kind solid
+position -44.15 5.8 22.25
+rotation 0 0 0 1
+scale 0.5 3.6 0.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 301
+name Mezzanine post 2
+kind solid
+position -36.25 5.8 22.25
+rotation 0 0 0 1
+scale 0.5 3.6 0.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 302
+name Mezzanine post 3
+kind solid
+position -44.15 5.8 34.75
+rotation 0 0 0 1
+scale 0.5 3.6 0.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 303
+name Mezzanine post 4
+kind solid
+position -36.25 5.8 34.75
+rotation 0 0 0 1
+scale 0.5 3.6 0.5
+color 004A3A30
+flags 0
+end
+
+entity
+id 304
+name Shelf 1
+kind decoration
+position -27.5 5 24.5
+rotation 0 0 0 1
+scale 7 2 0.8
+color FFFFFFFF
+flags 0
+model models/props/shelf.glb
+end
+
+entity
+id 305
+name Shelf 1 block
+kind solid
+position -27.5 5 24.5
+rotation 0 0 0 1
+scale 7 2 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 306
+name Shelf 2
+kind decoration
+position -27.5 5 29
+rotation 0 0 0 1
+scale 5 2 0.8
+color FFFFFFFF
+flags 0
+model models/props/shelf.glb
+end
+
+entity
+id 307
+name Shelf 2 block
+kind solid
+position -27.5 5 29
+rotation 0 0 0 1
+scale 5 2 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 308
+name Shelf 3
+kind decoration
+position -28.5 5 34
+rotation 0 0 0 1
+scale 5 2 0.8
+color FFFFFFFF
+flags 0
+model models/props/shelf.glb
+end
+
+entity
+id 309
+name Shelf 3 block
+kind solid
+position -28.5 5 34
+rotation 0 0 0 1
+scale 5 2 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 310
+name Shelf 4
+kind decoration
+position -40.5 9 26.5
+rotation 0 0 0 1
+scale 5 2 0.8
+color FFFFFFFF
+flags 0
+model models/props/shelf.glb
+end
+
+entity
+id 311
+name Shelf 4 block
+kind solid
+position -40.5 9 26.5
+rotation 0 0 0 1
+scale 5 2 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 312
+name Shelf 5
+kind decoration
+position -41 9 31.5
+rotation 0 0 0 1
+scale 4 2 0.8
+color FFFFFFFF
+flags 0
+model models/props/shelf.glb
+end
+
+entity
+id 313
+name Shelf 5 block
+kind solid
+position -41 9 31.5
+rotation 0 0 0 1
+scale 4 2 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 314
+name Starcap mezzanine
+kind HerbSource
+position -40 8 33.5
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb starcap
+field stock 2
+field respawn 60
+end
+
+entity
+id 315
+name Cabinet library
 kind Cabinet
-position -14.8 1 -10.5
+position -44.3 5 25
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 316
+name Library candles
+kind point_light
+position -28 6.4 30
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 5
+field range 11
+end
+
+entity
+id 317
+name Mezzanine candles
+kind point_light
+position -41 9.8 29
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 4
+field range 9
+end
+
+entity
+id 318
+name Great hall N 1
+kind solid
+position -9.65 6 32
+rotation 0 0 0 1
+scale 5.3 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 319
+name Great hall N window
+kind VaultWindow
+position -6 4.5 32
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 320
+name Great hall N 2
+kind solid
+position -0.1 6 32
+rotation 0 0 0 1
+scale 9.8 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 321
+name Great hall N 3
+kind solid
+position 9.75 6 32
+rotation 0 0 0 1
+scale 5.1 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 322
+name Great hall S 1
+kind solid
+position -10.25 6 20
+rotation 0 0 0 1
+scale 4.1 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 323
+name Great hall S 2
+kind solid
+position -3.9 6 20
+rotation 0 0 0 1
+scale 3.8 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 324
+name Great hall S 3
+kind solid
+position 4 6 20
+rotation 0 0 0 1
+scale 4 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 325
+name Great hall S barrier
+kind Barrier
+position 7 5.1 20
+rotation 0 0 0 1
+scale 2 2.2 0.6
+color FFA06CF0
+flags 0
+end
+
+entity
+id 326
+name Great hall S 4
+kind solid
+position 10.15 6 20
+rotation 0 0 0 1
+scale 4.3 4 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 327
+name Great hall E 1
+kind solid
+position 12 6 22.65
+rotation 0 0 0 1
+scale 0.6 4 4.7
+color 006C7691
+flags 0
+end
+
+entity
+id 328
+name Great hall E window
+kind VaultWindow
+position 12 4.5 26
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 329
+name Great hall E 2
+kind solid
+position 12 6 29.35
+rotation 0 0 0 1
+scale 0.6 4 4.7
+color 006C7691
+flags 0
+end
+
+entity
+id 330
+name Great hall W 1
+kind solid
+position -12 6 22.55
+rotation 0 0 0 1
+scale 0.6 4 4.5
+color 006C7691
+flags 0
+end
+
+entity
+id 331
+name Great hall W 2
+kind solid
+position -12 6 29.45
+rotation 0 0 0 1
+scale 0.6 4 4.5
+color 006C7691
+flags 0
+end
+
+entity
+id 332
+name Hall table 1
+kind decoration
+position -6.5 4.4 22.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 333
+name Hall table 1 block
+kind solid
+position -6.5 4.4 22.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 334
+name Hall table 2
+kind decoration
+position 6.5 4.4 22.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 335
+name Hall table 2 block
+kind solid
+position 6.5 4.4 22.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 336
+name Hall table 3
+kind decoration
+position -6.5 4.4 29.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 337
+name Hall table 3 block
+kind solid
+position -6.5 4.4 29.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 338
+name Hall table 4
+kind decoration
+position 6.5 4.4 29.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color FFFFFFFF
+flags 0
+model models/props/table.glb
+end
+
+entity
+id 339
+name Hall table 4 block
+kind solid
+position 6.5 4.4 29.5
+rotation 0 0 0 1
+scale 7 0.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 340
+name Hall pillar 1
+kind solid
+position -6 6 26
+rotation 0 0 0 1
+scale 1 4 1
+color 006C7691
+flags 0
+end
+
+entity
+id 341
+name Hall pillar 2
+kind solid
+position 6 6 26
+rotation 0 0 0 1
+scale 1 4 1
+color 006C7691
+flags 0
+end
+
+entity
+id 342
+name Cauldron great hall
+kind decoration
+position 0 4.5 26
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color FFFFFFFF
+flags 0
+model models/props/cauldron.glb
+end
+
+entity
+id 343
+name Cauldron great hall block
+kind solid
+position 0 4.5 26
+rotation 0 0 0 1
+scale 1.2 1 1.2
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 344
+name Cauldron great hall spot
+kind Cauldron
+position 0 4.5 26
+rotation 0 0 0 1
+scale 1 1 1
+color FFB070FF
+flags 0
+end
+
+entity
+id 345
+name Cabinet hall
+kind Cabinet
+position -11.3 5 30
+rotation 0 0 0 1
+scale 0.8 2 1
+color FF6B4A35
+flags 0
+field door East
+end
+
+entity
+id 346
+name Great hall candle
+kind point_light
+position 0 5.6 26
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 6
+field range 8
+end
+
+entity
+id 347
+name Great hall chandelier
+kind point_light
+position 0 7.2 23
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFB45A
+field intensity 4
+field range 10
+end
+
+entity
+id 348
+name Standing stone 1
+kind solid
+position -8 5.3 35.5
+rotation 0 0 0 1
+scale 1.2 2.6 1.2
+color 0055585E
+flags 0
+end
+
+entity
+id 349
+name Standing stone 2
+kind solid
+position -3 5.3 37.5
+rotation 0 0 0 1
+scale 1.2 2.6 1.2
+color 0055585E
+flags 0
+end
+
+entity
+id 350
+name Standing stone 3
+kind solid
+position 3 5.3 35
+rotation 0 0 0 1
+scale 1.2 2.6 1.2
+color 0055585E
+flags 0
+end
+
+entity
+id 351
+name Frostroot standing stones
+kind HerbSource
+position 0 4 37.5
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb frostroot
+field stock 2
+field respawn 60
+end
+
+entity
+id 352
+name Garden shed N 1
+kind solid
+position 18 5.4 26
+rotation 0 0 0 1
+scale 6.6 2.8 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 353
+name Garden shed S 1
+kind solid
+position 15.75 5.4 21
+rotation 0 0 0 1
+scale 2.1 2.8 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 354
+name Garden shed S 2
+kind solid
+position 20.25 5.4 21
+rotation 0 0 0 1
+scale 2.1 2.8 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 355
+name Garden shed E 1
+kind solid
+position 21 5.4 21.9
+rotation 0 0 0 1
+scale 0.6 2.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 356
+name Garden shed E window
+kind VaultWindow
+position 21 4.5 23.5
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 357
+name Garden shed E 2
+kind solid
+position 21 5.4 25.1
+rotation 0 0 0 1
+scale 0.6 2.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 358
+name Garden shed W 1
+kind solid
+position 15 5.4 21.9
+rotation 0 0 0 1
+scale 0.6 2.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 359
+name Garden shed W window
+kind VaultWindow
+position 15 4.5 23.5
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 360
+name Garden shed W 2
+kind solid
+position 15 5.4 25.1
+rotation 0 0 0 1
+scale 0.6 2.8 1.2
+color 004A3A30
+flags 0
+end
+
+entity
+id 361
+name Mandrake shed
+kind HerbSource
+position 18 4 28
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb mandrake
+field stock 2
+field respawn 60
+end
+
+entity
+id 362
+name Chapel N 1
+kind solid
+position 19 6.5 37.5
+rotation 0 0 0 1
+scale 10.6 5 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 363
+name Chapel S 1
+kind solid
+position 15.6 6.5 30
+rotation 0 0 0 1
+scale 3.8 5 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 364
+name Chapel S 2
+kind solid
+position 22.4 6.5 30
+rotation 0 0 0 1
+scale 3.8 5 0.6
+color 006C7691
+flags 0
+end
+
+entity
+id 365
+name Chapel E 1
+kind solid
+position 24 6.5 31.4
+rotation 0 0 0 1
+scale 0.6 5 2.2
+color 006C7691
+flags 0
+end
+
+entity
+id 366
+name Chapel E barrier
+kind Barrier
+position 24 5.1 33.5
+rotation 0 0 0 1
+scale 0.6 2.2 2
+color FFA06CF0
+flags 0
+end
+
+entity
+id 367
+name Chapel E 2
+kind solid
+position 24 6.5 35.85
+rotation 0 0 0 1
+scale 0.6 5 2.7
+color 006C7691
+flags 0
+end
+
+entity
+id 368
+name Chapel W 1
+kind solid
+position 14 6.5 31.4
+rotation 0 0 0 1
+scale 0.6 5 2.2
+color 006C7691
+flags 0
+end
+
+entity
+id 369
+name Chapel W window
+kind VaultWindow
+position 14 4.5 33.5
+rotation 0 0 0 1
+scale 0.6 1 2
+color FF8C6A48
+flags 0
+end
+
+entity
+id 370
+name Chapel W 2
+kind solid
+position 14 6.5 35.85
+rotation 0 0 0 1
+scale 0.6 5 2.7
+color 006C7691
+flags 0
+end
+
+entity
+id 371
+name Pew W 1
+kind solid
+position 16.6 4.35 32.5
+rotation 0 0 0 1
+scale 2.8 0.7 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 372
+name Pew E 1
+kind solid
+position 21.4 4.35 32.5
+rotation 0 0 0 1
+scale 2.8 0.7 0.8
+color 004A3A30
+flags 0
+end
+
+entity
+id 373
+name Altar rail 1
+kind solid
+position 16.15 4.5 35
+rotation 0 0 0 1
+scale 3.7 1 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 374
+name Altar rail window
+kind VaultWindow
+position 19 4.5 35
+rotation 0 0 0 1
+scale 2 1 0.6
+color FF8C6A48
+flags 0
+end
+
+entity
+id 375
+name Altar rail 2
+kind solid
+position 21.85 4.5 35
+rotation 0 0 0 1
+scale 3.7 1 0.6
+color 004A3A30
+flags 0
+end
+
+entity
+id 376
+name Wispbloom chapel
+kind HerbSource
+position 16 4 36.4
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb wispbloom
+field stock 2
+field respawn 60
+end
+
+entity
+id 377
+name Cabinet chapel
+kind Cabinet
+position 23.3 5 31.5
 rotation 0 0 0 1
 scale 0.8 2 1
 color FF6B4A35
@@ -2387,10 +4302,311 @@ field door West
 end
 
 entity
-id 212
+id 378
+name Chapel altar
+kind point_light
+position 19 6 36.4
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FFD08A
+field intensity 5
+field range 10
+end
+
+entity
+id 379
+name North yard lamp
+kind point_light
+position 0 6.4 36
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9FB8FF
+field intensity 3
+field range 9
+end
+
+entity
+id 380
+name Alchemy tower
+kind solid
+position 32 1.5 31.5
+rotation 0 0 0 1
+scale 8 13 11
+color 005A6377
+flags 0
+end
+
+entity
+id 381
+name Tower ramp S
+kind solid
+position 32.2959 3.8163 24.5
+rotation 0 0 0.1222 0.9925
+scale 8.2462 2.4403 3
+color 006A7488
+flags 0
+end
+
+entity
+id 382
+name Tower ramp S landing
+kind solid
+position 36.3209 5 24.5
+rotation 0 0 0 1
+scale 0.6419 2 3
+color 006A7488
+flags 0
+end
+
+entity
+id 383
+name Tower landing SE
+kind solid
+position 37.5 0.5 24.5
+rotation 0 0 0 1
+scale 3 11 3
+color 006A7488
+flags 0
+end
+
+entity
+id 384
+name Tower ramp E
+kind solid
+position 37.5 4.8751 30.5312
+rotation -0.1222 0 0 0.9925
+scale 3 4.3806 8.2462
+color 006A7488
+flags 0
+end
+
+entity
+id 385
+name Tower ramp E landing
+kind solid
+position 37.5 6 34.5562
+rotation 0 0 0 1
+scale 3 4 1.1124
+color 006A7488
+flags 0
+end
+
+entity
+id 386
+name Tower landing NE
+kind solid
+position 37.5 1.5 35.5
+rotation 0 0 0 1
+scale 3 13 3
+color 006A7488
+flags 0
+end
+
+entity
+id 387
+name Moonpetal tower top
+kind HerbSource
+position 31 8 32
+rotation 0 0 0 1
+scale 1 1 1
+color FF7FB35E
+flags 0
+field herb moonpetal
+field stock 2
+field respawn 60
+end
+
+entity
+id 388
+name Tower brazier
+kind point_light
+position 31 9.4 33.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #BFD0FF
+field intensity 5
+field range 10
+end
+
+entity
+id 389
+name Herb glow Frostroot ice store
+kind point_light
+position -11 -3 -18.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #7FE0FF
+field intensity 3
+field range 5
+end
+
+entity
+id 390
+name Herb glow Wispbloom catacomb
+kind point_light
+position 10 -3 -32
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #C89BFF
+field intensity 3
+field range 5
+end
+
+entity
+id 391
+name Herb glow Embermoss dorm fireplace
+kind point_light
+position -22.5 1 -10.2
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FF7A3C
+field intensity 3
+field range 5
+end
+
+entity
+id 392
+name Herb glow Moonpetal watch roof
+kind point_light
+position -37 5 -29.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #C8D8FF
+field intensity 3
+field range 5
+end
+
+entity
+id 393
+name Herb glow Mandrake garden
+kind point_light
+position -10 1 -26
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9BD46A
+field intensity 3
+field range 5
+end
+
+entity
+id 394
+name Herb glow Embermoss ruin hearth
+kind point_light
+position 21 1 -25
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #FF7A3C
+field intensity 3
+field range 5
+end
+
+entity
+id 395
+name Herb glow Starcap greenhouse
+kind point_light
+position 32 1 -29.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #F5E07A
+field intensity 3
+field range 5
+end
+
+entity
+id 396
+name Herb glow Starcap mezzanine
+kind point_light
+position -40 9 33.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #F5E07A
+field intensity 3
+field range 5
+end
+
+entity
+id 397
+name Herb glow Frostroot standing stones
+kind point_light
+position 0 5 37.5
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #7FE0FF
+field intensity 3
+field range 5
+end
+
+entity
+id 398
+name Herb glow Mandrake shed
+kind point_light
+position 18 5 28
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #9BD46A
+field intensity 3
+field range 5
+end
+
+entity
+id 399
+name Herb glow Wispbloom chapel
+kind point_light
+position 16 5 36.4
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #C89BFF
+field intensity 3
+field range 5
+end
+
+entity
+id 400
+name Herb glow Moonpetal tower top
+kind point_light
+position 31 9 32
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFB45A
+flags 0
+field color #C8D8FF
+field intensity 3
+field range 5
+end
+
+entity
+id 401
 name Spawn 1
 kind spawn
-position 12 0.9 0
+position 0 0.9 -36
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2398,10 +4614,10 @@ flags 0
 end
 
 entity
-id 213
+id 402
 name Spawn 2
 kind spawn
-position 12 0.9 12
+position -46 0.9 -14
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2409,10 +4625,10 @@ flags 0
 end
 
 entity
-id 214
+id 403
 name Spawn 3
 kind spawn
-position 0 0.9 12
+position -22 0.9 -30
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2420,10 +4636,10 @@ flags 0
 end
 
 entity
-id 215
+id 404
 name Spawn 4
 kind spawn
-position -12 0.9 12
+position 46 0.9 -32
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2431,10 +4647,10 @@ flags 0
 end
 
 entity
-id 216
+id 405
 name Spawn 5
 kind spawn
-position -12 0.9 0
+position 46 0.9 -6
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2442,10 +4658,10 @@ flags 0
 end
 
 entity
-id 217
+id 406
 name Spawn 6
 kind spawn
-position -12 0.9 -12
+position -31 4.9 18
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2453,10 +4669,10 @@ flags 0
 end
 
 entity
-id 218
+id 407
 name Spawn 7
 kind spawn
-position 0 0.9 -12
+position 8 4.9 37
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2464,10 +4680,10 @@ flags 0
 end
 
 entity
-id 219
+id 408
 name Spawn 8
 kind spawn
-position 12 0.9 -12
+position 44 4.9 28
 rotation 0 0 0 1
 scale 1 1 1
 color FFFFFFFF
@@ -2475,12 +4691,1140 @@ flags 0
 end
 
 entity
-id 220
+id 409
 name Match area
 kind MatchArea
-position 0 4 0
+position 0 3 0
 rotation 0 0 0 1
-scale 66 18 66
+scale 100 20 84
 color FF4080FF
 flags 0
+end
+
+entity
+id 410
+name Tree Pine 1
+kind decoration
+position -19 8.2179 22
+rotation 0 0.9626 0 -0.2711
+scale 4.111 8.7358 4.111
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 411
+name Tree Pine 1 block
+kind solid
+position -19 5.2166 22
+rotation 0 0 0 1
+scale 0.8222 3.4332 0.8222
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 412
+name Tree Pine 2
+kind decoration
+position -19 7.7372 36
+rotation 0 0.9993 0 -0.0374
+scale 3.6585 7.7744 3.6585
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 413
+name Tree Pine 2 block
+kind solid
+position -19 5.0469 36
+rotation 0 0 0 1
+scale 0.7317 3.0939 0.7317
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 414
+name Tree Pine 3
+kind decoration
+position -15 8.3995 30
+rotation 0 0.6055 0 -0.7959
+scale 4.2818 9.0989 4.2818
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 415
+name Tree Pine 3 block
+kind solid
+position -15 5.2807 30
+rotation 0 0 0 1
+scale 0.8564 3.5614 0.8564
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 416
+name Tree Pine 4
+kind decoration
+position -12 7.5974 38
+rotation 0 0.563 0 -0.8265
+scale 3.5269 7.4947 3.5269
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 417
+name Tree Pine 4 block
+kind solid
+position -12 4.9976 38
+rotation 0 0 0 1
+scale 0.7054 2.9952 0.7054
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 418
+name Tree Pine 5
+kind decoration
+position 26 8.494 38.5
+rotation 0 0.1312 0 0.9914
+scale 4.3708 9.288 4.3708
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 419
+name Tree Pine 5 block
+kind solid
+position 26 5.3141 38.5
+rotation 0 0 0 1
+scale 0.8742 3.6281 0.8742
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 420
+name Tree Pine 6
+kind decoration
+position 46 8.4352 38
+rotation 0 0.9348 0 -0.3551
+scale 4.3155 9.1704 4.3155
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 421
+name Tree Pine 6 block
+kind solid
+position 46 5.2933 38
+rotation 0 0 0 1
+scale 0.8631 3.5866 0.8631
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 422
+name Tree Pine 7
+kind decoration
+position 46 7.6968 31
+rotation 0 0.0471 0 0.9989
+scale 3.6205 7.6935 3.6205
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 423
+name Tree Pine 7 block
+kind solid
+position 46 5.0327 31
+rotation 0 0 0 1
+scale 0.7241 3.0654 0.7241
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 424
+name Tree Pine 8
+kind decoration
+position 41 8.2485 21
+rotation 0 0.186 0 0.9826
+scale 4.1397 8.7969 4.1397
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 425
+name Tree Pine 8 block
+kind solid
+position 41 5.2274 21
+rotation 0 0 0 1
+scale 0.8279 3.4548 0.8279
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 426
+name Tree Pine 9
+kind decoration
+position 24 7.7454 19
+rotation 0 0.689 0 0.7248
+scale 3.6663 7.7909 3.6663
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 427
+name Tree Pine 9 block
+kind solid
+position 24 5.0499 19
+rotation 0 0 0 1
+scale 0.7333 3.0997 0.7333
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 428
+name Tree Pine 10
+kind decoration
+position 46 7.5072 19
+rotation 0 0.9936 0 0.1131
+scale 3.4421 7.3145 3.4421
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 429
+name Tree Pine 10 block
+kind solid
+position 46 4.9658 19
+rotation 0 0 0 1
+scale 0.6884 2.9316 0.6884
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 430
+name Tree Pine 11
+kind decoration
+position -46.5 8.1178 18
+rotation 0 0.4751 0 -0.88
+scale 4.0167 8.5356 4.0167
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 431
+name Tree Pine 11 block
+kind solid
+position -46.5 5.1813 18
+rotation 0 0 0 1
+scale 0.8033 3.3626 0.8033
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 432
+name Tree Oak 12
+kind decoration
+position -46 3.6094 -38
+rotation 0 1 0 0.0007
+scale 5.3705 7.5187 5.3705
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 433
+name Tree Oak 12 block
+kind solid
+position -46 1.2862 -38
+rotation 0 0 0 1
+scale 0.8593 3.5723 0.8593
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 434
+name Tree Oak 13
+kind decoration
+position -46 3.3852 -25
+rotation 0 0.7668 0 0.6419
+scale 5.0503 7.0705 5.0503
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 435
+name Tree Oak 13 block
+kind solid
+position -46 1.1901 -25
+rotation 0 0 0 1
+scale 0.8081 3.3802 0.8081
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 436
+name Tree Oak 14
+kind decoration
+position -26 4.0447 -38
+rotation 0 0.4812 0 -0.8766
+scale 5.9925 8.3894 5.9925
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 437
+name Tree Oak 14 block
+kind solid
+position -26 1.4727 -38
+rotation 0 0 0 1
+scale 0.9588 3.9455 0.9588
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 438
+name Tree Oak 15
+kind decoration
+position -18 3.2112 -14
+rotation 0 0.6605 0 0.7508
+scale 4.8017 6.7224 4.8017
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 439
+name Tree Oak 15 block
+kind solid
+position -18 1.1155 -14
+rotation 0 0 0 1
+scale 0.7683 3.231 0.7683
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 440
+name Tree Pine 16
+kind decoration
+position 18 3.567 -14
+rotation 0 0.67 0 -0.7423
+scale 3.4983 7.4339 3.4983
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 441
+name Tree Pine 16 block
+kind solid
+position 18 0.9869 -14
+rotation 0 0 0 1
+scale 0.6997 2.9737 0.6997
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 442
+name Tree Oak 17
+kind decoration
+position 18 3.8621 0
+rotation 0 0.9371 0 0.349
+scale 5.7315 8.0241 5.7315
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 443
+name Tree Oak 17 block
+kind solid
+position 18 1.3945 0
+rotation 0 0 0 1
+scale 0.917 3.7889 0.917
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 444
+name Tree Oak 18
+kind decoration
+position 20 3.863 13
+rotation 0 0.0017 0 1
+scale 5.7328 8.0259 5.7328
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 445
+name Tree Oak 18 block
+kind solid
+position 20 1.3948 13
+rotation 0 0 0 1
+scale 0.9172 3.7897 0.9172
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 446
+name Tree Pine 19
+kind decoration
+position 46 4.8165 -38
+rotation 0 0.9956 0 0.0941
+scale 4.6744 9.9331 4.6744
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 447
+name Tree Pine 19 block
+kind solid
+position 46 1.4279 -38
+rotation 0 0 0 1
+scale 0.9349 3.8558 0.9349
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 448
+name Tree Oak 20
+kind decoration
+position 46 3.3118 -18
+rotation 0 0.2274 0 0.9738
+scale 4.9455 6.9237 4.9455
+color FFFFFFFF
+flags 0
+model models/props/tree_oak.glb
+end
+
+entity
+id 449
+name Tree Oak 20 block
+kind solid
+position 46 1.1586 -18
+rotation 0 0 0 1
+scale 0.7913 3.3173 0.7913
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 450
+name Tree Pine 21
+kind decoration
+position 20 3.9572 -38
+rotation 0 0.1126 0 -0.9936
+scale 3.8656 8.2144 3.8656
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 451
+name Tree Pine 21 block
+kind solid
+position 20 1.1246 -38
+rotation 0 0 0 1
+scale 0.7731 3.2492 0.7731
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 452
+name Tree Pine 22
+kind decoration
+position -46 3.5516 1
+rotation 0 0.5953 0 -0.8035
+scale 3.4839 7.4032 3.4839
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 453
+name Tree Pine 22 block
+kind solid
+position -46 0.9814 1
+rotation 0 0 0 1
+scale 0.6968 2.9629 0.6968
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 454
+name Tree Pine 23
+kind decoration
+position -18 4.2945 -36
+rotation 0 0.9864 0 0.1644
+scale 4.183 8.8889 4.183
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 455
+name Tree Pine 23 block
+kind solid
+position -18 1.2436 -36
+rotation 0 0 0 1
+scale 0.8366 3.4873 0.8366
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 456
+name Tree Pine 24
+kind decoration
+position 28 4.5512 -18
+rotation 0 0.3999 0 0.9165
+scale 4.4247 9.4024 4.4247
+color FFFFFFFF
+flags 0
+model models/props/tree_pine.glb
+end
+
+entity
+id 457
+name Tree Pine 24 block
+kind solid
+position 28 1.3342 -18
+rotation 0 0 0 1
+scale 0.8849 3.6685 0.8849
+color 00FFFFFF
+flags 0
+end
+
+entity
+id 458
+name Bush 25
+kind decoration
+position -16 0.4654 -14
+rotation 0 0.9199 0 0.3922
+scale 2.2013 1.4308 2.2013
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 459
+name Bush 26
+kind decoration
+position 16 0.4173 -14.5
+rotation 0 0.128 0 -0.9918
+scale 2.0532 1.3346 2.0532
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 460
+name Bush 27
+kind decoration
+position 20 0.4272 -17
+rotation 0 0.9727 0 -0.2321
+scale 2.0837 1.3544 2.0837
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 461
+name Bush 28
+kind decoration
+position -20 0.5516 -17
+rotation 0 0.5433 0 0.8395
+scale 2.4665 1.6032 2.4665
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 462
+name Bush 29
+kind decoration
+position -17 0.5756 4
+rotation 0 0.5791 0 0.8153
+scale 2.5404 1.6513 2.5404
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 463
+name Bush 30
+kind decoration
+position 17 0.5788 -4
+rotation 0 0.3617 0 -0.9323
+scale 2.5501 1.6576 2.5501
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 464
+name Bush 31
+kind decoration
+position -45 0.4661 -20
+rotation 0 0.9697 0 0.2443
+scale 2.2035 1.4323 2.2035
+color FFFFFFFF
+flags 0
+model models/props/bush.glb
+end
+
+entity
+id 465
+name Moon
+kind decoration
+position 166.4101 199.6921 -149.7691
+rotation 0 0 0 1
+scale 22 22 22
+color FFFFFFFF
+flags 0
+model models/props/moon.glb
+end
+
+entity
+id 466
+name Stars
+kind decoration
+position 0 -30 0
+rotation 0 0 0 1
+scale 620 620 620
+color FFFFFFFF
+flags 0
+model models/props/stars.glb
+end
+
+entity
+id 467
+name Map mesh a cobble
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_cobble.glb
+end
+
+entity
+id 468
+name Map mesh a flagstone
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_flagstone.glb
+end
+
+entity
+id 469
+name Map mesh a grass
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_grass.glb
+end
+
+entity
+id 470
+name Map mesh a hedge
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_hedge.glb
+end
+
+entity
+id 471
+name Map mesh a rock
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_rock.glb
+end
+
+entity
+id 472
+name Map mesh a roof
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_roof.glb
+end
+
+entity
+id 473
+name Map mesh a stone_dark
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_stone_dark.glb
+end
+
+entity
+id 474
+name Map mesh a stone_wall
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_stone_wall.glb
+end
+
+entity
+id 475
+name Map mesh a trim
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_trim.glb
+end
+
+entity
+id 476
+name Map mesh a wood
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_a_wood.glb
+end
+
+entity
+id 477
+name Map mesh b cobble
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_cobble.glb
+end
+
+entity
+id 478
+name Map mesh b dirt
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_dirt.glb
+end
+
+entity
+id 479
+name Map mesh b flagstone
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_flagstone.glb
+end
+
+entity
+id 480
+name Map mesh b glass
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_glass.glb
+end
+
+entity
+id 481
+name Map mesh b grass
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_grass.glb
+end
+
+entity
+id 482
+name Map mesh b hay
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_hay.glb
+end
+
+entity
+id 483
+name Map mesh b hedge
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_hedge.glb
+end
+
+entity
+id 484
+name Map mesh b rock
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_rock.glb
+end
+
+entity
+id 485
+name Map mesh b roof
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_roof.glb
+end
+
+entity
+id 486
+name Map mesh b stone_dark
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_stone_dark.glb
+end
+
+entity
+id 487
+name Map mesh b stone_wall
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_stone_wall.glb
+end
+
+entity
+id 488
+name Map mesh b trim
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_trim.glb
+end
+
+entity
+id 489
+name Map mesh b wood
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_b_wood.glb
+end
+
+entity
+id 490
+name Map mesh c cobble
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_cobble.glb
+end
+
+entity
+id 491
+name Map mesh c flagstone
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_flagstone.glb
+end
+
+entity
+id 492
+name Map mesh c rock
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_rock.glb
+end
+
+entity
+id 493
+name Map mesh c stone_dark
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_stone_dark.glb
+end
+
+entity
+id 494
+name Map mesh c stone_wall
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_stone_wall.glb
+end
+
+entity
+id 495
+name Map mesh c trim
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_trim.glb
+end
+
+entity
+id 496
+name Map mesh c wood
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_c_wood.glb
+end
+
+entity
+id 497
+name Map mesh d cobble
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_cobble.glb
+end
+
+entity
+id 498
+name Map mesh d flagstone
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_flagstone.glb
+end
+
+entity
+id 499
+name Map mesh d grass
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_grass.glb
+end
+
+entity
+id 500
+name Map mesh d hay
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_hay.glb
+end
+
+entity
+id 501
+name Map mesh d rock
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_rock.glb
+end
+
+entity
+id 502
+name Map mesh d stone_dark
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_stone_dark.glb
+end
+
+entity
+id 503
+name Map mesh d stone_wall
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_stone_wall.glb
+end
+
+entity
+id 504
+name Map mesh d trim
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_trim.glb
+end
+
+entity
+id 505
+name Map mesh d wood
+kind decoration
+position 0 0 0
+rotation 0 0 0 1
+scale 1 1 1
+color FFFFFFFF
+flags 0
+model models/environment/academy_d_wood.glb
 end

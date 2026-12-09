@@ -6,6 +6,12 @@ seed=int(sys.argv[1]); until=int(sys.argv[2]) if len(sys.argv)>2 else 9000
 d,E=find(seed, until)
 T=lambda t,f: d[t][f] if f in d.get(t,{}) else trace(SC,seed,[t],[f])[t][f]
 def q(t,f): return trace(SC,seed,[t],[f])[t][f]
+def began(t, slot, action, back=120):
+    """First tick of the run of `action` that slot is in at t-1 (the timed action that ends at t)."""
+    d2=trace(SC,seed,range(t-back,t),[f'slots[{slot}].action'])
+    b=t-1
+    while b-1 in d2 and d2[b-1][f'slots[{slot}].action']==action: b-=1
+    return b
 hdr=f'seed {seed}\nscene {SC}\n'
 upd='# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.\n'
 G=os.path.join(GAME, 'tests') + '/'
@@ -54,17 +60,18 @@ tick {tt+51} slots[{ts_}].action == None
 # cabinet
 et,es,ec=E['enter']; vt,vs,vc=E['leave']; ct,cs,cc=E['catch']
 occ=q(ct-1,f'cabinets[{cc}].occupant')
-open(G+'cabinet_rules.scenario','w').write(f'''# Cabinets on {SC} (eight plain bots; seed {seed}). Survivor slot {es} holds interact at cabinet {ec}'s door from tick {et-30} and is
-# hidden after cabinetEnter (1 s) at {et} (no body, the cabinet's occupant); slot {vs} comes back out of cabinet {vc} after cabinetExit
-# (1 s, holding from {vt-30}) at {vt}. Tagger slot {cs} holds interact at cabinet {cc}'s door from {ct-60} while slot {occ} hides in it, and
+e0=began(et,es,'Enter'); v0=began(vt,vs,'Leave')
+open(G+'cabinet_rules.scenario','w').write(f'''# Cabinets on {SC} (eight plain bots; seed {seed}). Survivor slot {es} holds interact at cabinet {ec}'s door from tick {e0} and is
+# hidden after cabinetEnter ({et-e0} ticks) at {et} (no body, the cabinet's occupant); slot {vs} comes back out of cabinet {vc} after cabinetExit
+# ({vt-v0} ticks, holding from {v0}) at {vt}. Tagger slot {cs} holds interact at cabinet {cc}'s door from {ct-60} while slot {occ} hides in it, and
 # after cabinetOpen (2 s) at {ct} the two swap roles on the spot: slot {occ} comes out as a tagger, slot {cs} is a survivor.
 {upd}{hdr}tick 0 cabinetCount == 6
-tick {et-30} slots[{es}].action == Enter
+tick {e0} slots[{es}].action == Enter
 tick {et-1} slots[{es}].cabinet == 4294967295
 tick {et} slots[{es}].cabinet == {ec}
 tick {et} cabinets[{ec}].occupant == {es}
 tick {et} pawns[{es}].ghost == true
-tick {vt-30} slots[{vs}].action == Leave
+tick {v0} slots[{vs}].action == Leave
 tick {vt-1} slots[{vs}].cabinet == {vc}
 tick {vt} slots[{vs}].cabinet == 4294967295
 tick {vt} cabinets[{vc}].occupant == 4294967295
@@ -80,10 +87,10 @@ tick {ct} cabinets[{cc}].openedAt == {ct+1}
 ''')
 # barrier
 rt,rb=E['raise']; bt,bb=E['break']; pt,ps,pb=E['pass']
-ru=q(rt-9,f'barriers[{rb}].user'); bu=q(bt-75,f'barriers[{bb}].user')
+ru=q(rt-9,f'barriers[{rb}].user'); bu=int(q(bt-1,f'barriers[{bb}].user')); b0=began(bt,bu,'Break')
 open(G+'barrier_rules.scenario','w').write(f'''# Magic barriers on {SC} (eight plain bots; seed {seed}). Survivor slot {ru} raises barriers[{rb}] holding interact from tick {rt-9}:
-# after barrierRaise (0.3 s, 9 ticks) at {rt} it is a wall (a static body). Tagger slot {bu} holds interact at barriers[{bb}] from {bt-75}
-# and breaks it after barrierBreak (2.5 s, 75 ticks) at {bt}: the body is gone and it stays broken. Survivor slot {ps} passes the raised
+# after barrierRaise (0.3 s, 9 ticks) at {rt} it is a wall (a static body). Tagger slot {bu} holds interact at barriers[{bb}] from {b0}
+# and breaks it after barrierBreak ({bt-b0} ticks) at {bt}: the body is gone and it stays broken. Survivor slot {ps} passes the raised
 # barriers[{pb}] from tick {pt} in barrierPass (1.2 s, 36 ticks).
 # Not covered yet: a tagger standing in the barrier when it's raised (stun) - no bot match here gets one.
 {upd}{hdr}tick 0 barrierCount == 3
@@ -92,8 +99,8 @@ tick {rt-9} barriers[{rb}].user == {ru}
 tick {rt-1} barriers[{rb}].state == Down
 tick {rt} barriers[{rb}].state == Raised
 tick {rt} slots[{ru}].action == None
-tick {bt-75} slots[{bu}].role == Tagger
-tick {bt-75} slots[{bu}].action == Break
+tick {b0} slots[{bu}].role == Tagger
+tick {b0} slots[{bu}].action == Break
 tick {bt-1} barriers[{bb}].state == Raised
 tick {bt} barriers[{bb}].state == Broken
 tick {bt} barriers[{bb}].body == 4294967295

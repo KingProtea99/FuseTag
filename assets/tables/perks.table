@@ -42,8 +42,8 @@ row leap
 slot Mobility
 effect Leap
 amount 1.5
-amount2 0.3
-time 2
+amount2 0
+time 3
 exhausts true
 
 row shadow_step
@@ -61,8 +61,9 @@ amount 0.5
 row dead_hard
 slot Wildcard
 effect DeadHard
-time 0.5
-exhausts true
+amount 1.5
+time 0.6
+time2 1.5
 
 row herb_sense
 slot Wildcard
@@ -73,3 +74,68 @@ slot Wildcard
 effect SteadyHands
 amount 1.5
 amount2 0.5
+
+row hush
+slot Wildcard
+effect Hush
+
+row premonition
+slot Wildcard
+effect Premonition
+amount 36
+amount2 20
+time 30
+
+row camaraderie
+slot Wildcard
+effect Camaraderie
+amount 1.5
+
+row unbreakable
+slot Wildcard
+effect Unbreakable
+amount 0.4
+
+row quiet_pouch
+slot Wildcard
+effect QuietPouch
+
+row trickster
+slot Mobility
+effect Trickster
+amount 1.5
+time 3
+exhausts true
+
+row last_breath
+slot Wildcard
+effect LastBreath
+amount 1.25
+amount2 2
+
+row dark_affinity
+slot Wildcard
+effect DarkAffinity
+amount 0.5
+
+row predator_ear
+slot Tagger
+effect PredatorEar
+amount 2
+
+row soft_step
+slot Tagger
+effect SoftStep
+amount 8
+
+row pursuer
+slot Tagger
+effect Pursuer
+amount 1.05
+time 15
+
+row ominous_aura
+slot Tagger
+effect OminousAura
+amount 0.5
+time 2

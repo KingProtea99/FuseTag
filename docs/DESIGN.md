@@ -1,6 +1,6 @@
 # FuseTag design
 
-An online asymmetric tag game for 8 players (2 taggers, 6 survivors; bots fill empty seats), magic fantasy, third person. Survivors gather three herbs and brew them alone at a cauldron to escape; an escaped survivor becomes a movable statue. A tagger who downs a survivor and grabs them **swaps roles** with them. Escape within 12 minutes to win.
+An online asymmetric tag game for 8 players (2 taggers, 6 survivors; bots fill empty seats), magic fantasy, third person. Survivors gather three herbs and brew them alone at a cauldron to escape; an escaped survivor becomes a movable statue. A tagger who downs a survivor and grabs them **swaps roles** with them. Escape within 10 minutes (no clock on screen) to win.
 
 Genre references: asymmetric chase-and-survive games (Dead by Daylight and similar) for the rules, Valve's Deadlock for UI layout. The rules, names, numbers and art here are our own. All numbers are first drafts: rule values go in `Tuning` (`assets/game.tuning`), per-map values in scene objects, rows in tables.
 
@@ -12,10 +12,10 @@ Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same conte
 |---|---|
 | Players | 8 (2 taggers, 6 survivors). Bots fill empty seats |
 | Camera | Third-person follow camera for everyone |
-| Match | One round of 12 minutes (`MatchFlow`, 1 round) |
+| Match | One round of 10 minutes, no time shown (`MatchFlow`, 1 round) |
 | Starting taggers | 2 random players (`Pcg32`, match seed) |
 | Collision | Taggers, survivors and statues all block each other (no passing through). **Except downed survivors**: they block no one |
-| Telling players apart | Sets can be picked more than once, so two players can look the same: the body wears the set color; the lobby player color is a band around the chest (view only). The status list uses the same color |
+| Telling players apart | Sets can be picked more than once, so two players can look the same. There are no player colors: nickname and portrait tell people apart (the top bar, a nickname over the head within 8 m near the middle of the screen). Each set has a survivor form and a tagger form (candle apprentice / wax wraith, scarfed knight / frozen knight, hooded fortune teller / empty hood, bandage healer / mummy); taggers have a purple aura on the floor and rising motes |
 
 Removed from the fuse version: fuse and elimination, item crates and items, `HideSpot` (→ cabinets), knocking over physics props (→ magic barriers). **Bots stay**.
 
@@ -33,7 +33,7 @@ Tagger form: basic attack (left click) + one fixed cooldown ability per set. Sur
 ## Winning and match end
 
 - **Free for all.** Escaping through a cauldron is a confirmed win for that player.
-- The match ends when no survivors are left (all escaped, or only the 2 taggers remain), or when the 12 minutes run out.
+- The match ends when no survivors are left (all escaped, or only the 2 taggers remain), or when the 10 minutes run out.
 - Everyone who hasn't escaped at the end (the 2 taggers and any survivors left) **loses**.
 - **Endgame shortening**: the moment 2 or fewer survivors are left, remaining time is cut to 3 minutes if it is longer.
 - Results: escape order, escape time, hits/downs/swaps.
@@ -140,14 +140,14 @@ On the swap tick:
 
 **Exhaustion**: mobility perks and some wildcard perks (Dead Hard) cause exhaustion (40 s); while exhausted, exhaustion perks can't be used. Exhaustion doesn't recover while running.
 
-Tagger perks belong to the player and work whenever they are a tagger. Sealing Sill and Boil Over act when any tagger has them. Exhaustion runs as a timer that only counts down while not running. Dead Hard withstands a hit, but the tagger's swing still counts as a hit for their recovery.
+Tagger perks belong to the player and work whenever they are a tagger. Boil Over acts when any tagger has it. Sealing Sill acts when the tagger who has it vaults a window himself. Exhaustion runs as a timer that only counts down while not running. Dead Hard withstands a hit, but the tagger's swing still counts as a hit for their recovery.
 
 ### Tagger perks (while a tagger)
 
 | Perk | Effect |
 |---|---|
 | Quick Hands | Opening cabinets 50% faster (strong with instant cabinet swaps: tune in playtests) |
-| Sealing Sill | A window a survivor vaults is sealed for 15 s (no one can vault). 60 s cooldown per window |
+| Sealing Sill | After the tagger who has it vaults a window, that window is sealed for survivors for 15 s (taggers still cross it). 60 s cooldown per window |
 | Boil Over | A failed cauldron timing check shows that cauldron to taggers for 5 s, and the pause becomes 6 s instead of 3 s |
 | Hunter's Eye | Footprints last 50% longer |
 
@@ -156,8 +156,8 @@ Tagger perks belong to the player and work whenever they are a tagger. Sealing S
 | Perk | Effect |
 |---|---|
 | Dash | Starting to run gives 1.5× speed for 3 s → exhausted |
-| Breakfall | Landing from 2 m or higher gives 1.5× speed for 3 s → exhausted |
-| Leap | Vaulting a window while running takes 30% less time + 1.5× speed for 2 s after landing → exhausted |
+| Breakfall | Landing from 2 m or higher gives 1.5× speed for 3 s → exhausted, and cuts the fall stiffness by 75% |
+| Leap | Vaulting a window while running (the vault itself takes as long as ever) gives 1.5× speed for 3 s after landing → exhausted |
 | Shadow Step | After crouching for 2 s, move at run speed while crouched for 4 s with no footprints → exhausted |
 
 ### Wildcard perks (while a survivor)
@@ -246,7 +246,7 @@ Built on the nav grid like the coop sample's chasers:
 
 | Key | Value | Meaning |
 |---|---|---|
-| `matchTime` | 720 | Match length (s) |
+| `matchTime` | 600 | Match length (s) |
 | `endgameSurvivors` / `endgameTime` | 2 / 180 | Endgame shortening condition and time left |
 | `taggerCount` | 2 | Taggers |
 | `vulnerableToHealthy` | 40 | Vulnerable → Healthy (s) |
@@ -281,7 +281,7 @@ Built on the nav grid like the coop sample's chasers:
 | `sim/Tag.cpp` | Grabbing the downed (hold E 1 s) + cabinet catch; `tagHold`/`escapeBoost`/`tagBackImmunity` reused. Basic attack in a new `sim/Attack.cpp` |
 | `sim/Hide.cpp` | Replaced by cabinets (catch = instant swap) |
 | `sim/Items.cpp`, `sim/Props.cpp` | Removed. Herb sources, cauldrons, windows, magic barriers added |
-| `sim/Match.cpp` | Personal escape wins, 12 min + endgame shortening, `MatchFlow` with 1 round |
+| `sim/Match.cpp` | Personal escape wins, 10 min + endgame shortening, `MatchFlow` with 1 round |
 | `sim/Bots.cpp` | Bots rewritten per role |
 | `tests/*.scenario` | Fuse/elimination scenarios replaced with swap, escape and cauldron scenarios |
 

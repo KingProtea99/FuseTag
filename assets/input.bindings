@@ -39,6 +39,11 @@ action activePerk
   keys E
   pad LeftShoulder
 
+action map
+  label Big map (hold)
+  keys Tab
+  pad Back
+
 action ping
   label Ping
   mouse Middle

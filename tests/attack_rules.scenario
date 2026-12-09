@@ -1,7 +1,7 @@
 # Tagger attacks in the cage test arena (eight plain bots: fixed sets, no perks or abilities; taggers slots 0 and 1 from tick 90).
 # The starting taggers are held for startHold (3 s): no hits before tick 180. The first hit (tick 188, slot 0) makes slot 4 vulnerable
 # with the full vulnerableToHealthy timer and a hit boost (2 s); the tagger gets hitCooldown (2.5 s). A second hit on the vulnerable
-# survivor (tick 195, slot 1) downs it (downedToVulnerable timer, ghost body).
+# survivor (tick 191, slot 1; checked at 195) downs it (downedToVulnerable timer, ghost body).
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 7
 scene scenes/tests/cage.scene
@@ -16,7 +16,7 @@ tick 188 slots[4].hitBoost.readyTick == 248
 tick 188 slots[0].hits == 1
 tick 188 slots[0].attackCooldown.readyTick == 263
 tick 195 slots[4].health == Downed
-tick 195 slots[4].recover == 599
+tick 195 slots[4].recover == 595
 tick 195 slots[1].hits == 1
 tick 195 downs == 1
 tick 195 pawns[4].ghost == true

@@ -1,10 +1,19 @@
 // Perks that act on their own (docs/DESIGN.md "Perks"). The rest act where their rule lives: Quick Hands (Cabinets.cpp), Sealing Sill
 // and Leap (Windows.cpp), Boil Over and Steady Hands (Cauldrons.cpp), Hunter's Eye and Lightweight (Info.cpp), Herb Sense (view only).
 // Exhaustion perks (Dash, Breakfall, Leap, Shadow Step, Dead Hard) only trigger while not exhausted and then exhaust (Info.cpp).
-//   Dash: starting to run → speed boost.         Breakfall: landing from amount2 m or higher → speed boost.
+//   Dash: starting to run → speed boost.         Breakfall: landing from amount2 m or higher → speed boost, and the landing stiffness (Tuning::fallStun*) cut.
 //   Shadow Step: crouched for `time` → `time2` of crouching at run speed without footprints.
 //   Dead Hard: vulnerable and running, the skill press → attacks withstood for `time` (the tagger's swing still counts as a hit).
+//              It doesn't exhaust (docs/IMPROVEMENTS_2026-12-09c/05_BALANCE.md 3): once per injury, recharged on becoming healthy.
+// Second round (docs/IMPROVEMENTS_2026-12-09b.md 5.2): Premonition and Pursuer here; Hush, Dark Affinity (Info.cpp), Camaraderie, Unbreakable
+// (Health.cpp), Quiet Pouch (Herbs.cpp), Trickster (Barriers.cpp), Last Breath (hasteTick: Health.cpp, Cauldrons.cpp, Herbs.cpp), Soft Step
+// (World.cpp terrorFraction); Predator's Ear and Ominous Aura are view only.
 #include "sim/Systems.h"
+
+#include "mealkit/core/DetMath.h"
+
+#include <algorithm>
+#include <cmath>
 
 namespace fusetag {
 namespace {
@@ -34,10 +43,29 @@ void startedRunning(World& world, u32 slot) {
 }
 
 void landed(World& world, u32 slot, f32 fallSpeed) {
-    const PerkKind* fall = perkOf(world, slot, PerkEffect::Breakfall);
-    if (!fall || !ready(world, slot) || world.state.slots[slot].health == Health::Downed) return;
+    PlayerSlot& p = world.state.slots[slot];
+    const Tuning& t = world.tuning;
     // Fall height from the landing speed: v² = 2 g h
-    const f32 g = world.tuning.gravity.y < 0.0f ? -world.tuning.gravity.y : world.tuning.gravity.y;
+    const f32 g = t.gravity.y < 0.0f ? -t.gravity.y : t.gravity.y;
+    const f32 height = g > 0.0f ? fallSpeed * fallSpeed / (2.0f * g) : 0.0f; // const-ok: v² = 2 g h
+    const PerkKind* fall = perkOf(world, slot, PerkEffect::Breakfall);
+    const bool breakfall = fall && ready(world, slot);
+    // Landing from a height stiffens for a moment, growing with the height (the downed and statues aren't); Breakfall cuts it,
+    // taggers get fallStunTaggerMul of it
+    if ((isSurvivor(p) || isTagger(p)) && p.health != Health::Downed && height >= t.fallStunHeight) {
+        const f32 span = t.fallStunHeightLong - t.fallStunHeight;
+        const f32 k = span > 0.0f ? std::min((height - t.fallStunHeight) / span, 1.0f) : 1.0f;
+        const f32 shortest = static_cast<f32>(t.fallStunTime.value);
+        f32 ticks = shortest + (static_cast<f32>(t.fallStunTimeLong.value) - shortest) * k;
+        if (isTagger(p)) ticks *= t.fallStunTaggerMul;
+        if (breakfall && isSurvivor(p)) ticks *= 1.0f - t.breakfallStunCut;
+        const u32 stun = static_cast<u32>(ticks);
+        if (stun > 0) {
+            cancelAction(world, slot);
+            p.stunned.start(world.state.tick, stun);
+        }
+    }
+    if (!breakfall || p.health == Health::Downed) return;
     if (fallSpeed * fallSpeed < 2.0f * g * fall->amount2) return; // const-ok: v² = 2 g h
     boost(world, slot, *fall);
     exhaust(world, slot);
@@ -46,14 +74,104 @@ void landed(World& world, u32 slot, f32 fallSpeed) {
 
 f32 perkSpeed(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
+    if (isTagger(p)) { // Pursuer: after chasing someone in sight for `time`
+        const PerkKind* chase = perkOf(world, slot, PerkEffect::Pursuer);
+        return chase && p.chaseTicks >= chase->time.value ? chase->amount : 1.0f;
+    }
     return p.perkBoost.ready(world.state.tick) ? 1.0f : p.perkBoostMul;
+}
+
+void perkBoost(World& world, u32 slot, PerkEffect effect) {
+    const PerkKind* k = perkOf(world, slot, effect);
+    if (!k || (k->exhausts && !ready(world, slot))) return;
+    boost(world, slot, *k);
+    if (k->exhausts) exhaust(world, slot);
+    perkUsed(world, slot, effect);
+}
+
+bool hasteTick(const World& world, u32 slot) {
+    const PerkKind* last = perkOf(world, slot, PerkEffect::LastBreath);
+    if (!last) return false;
+    const WorldState& s = world.state;
+    u32 left = 0;
+    for (u32 i = 0; i < s.playerCount; ++i) left += s.slots[i].connected && isSurvivor(s.slots[i]) ? 1u : 0u;
+    if (static_cast<f32>(left) > last->amount2) return false;
+    const f32 extra = std::max(last->amount - 1.0f, 0.0f); // extra steps per tick: one whenever the running total passes a whole number
+    return std::floor(static_cast<f32>(s.tick + 1) * extra) > std::floor(static_cast<f32>(s.tick) * extra);
+}
+
+// Chases (every tagger; docs/DBD: the chase is the base of Pursuer, bloodlust and the window block): a tagger with a survivor in sight within
+// chaseRange is chasing; the nearest one seen is marked chased by them (PlayerSlot::chasedBy). Losing everyone resets the counts.
+// Pursuer (a perk): after chasing for `time` the tagger runs faster. Bloodlust (base rule, DbD): chasing without a hit for bloodlustDelay
+// and then every bloodlustInterval adds a tier (bloodlustTiers at most), each bloodlustStep faster; losing the chase or a hit ends it
+static void updateChase(World& world, u32 slot) {
+    WorldState& s = world.state;
+    const Tuning& t = world.tuning;
+    PlayerSlot& p = s.slots[slot];
+    const Pawn* me = playerPawn(s, slot);
+    u32 seen = kNoSlot;
+    f32 seenD2 = t.chaseRange * t.chaseRange;
+    if (me && !frozen(s, slot))
+        for (u32 other = 0; other < s.playerCount; ++other) {
+            const PlayerSlot& o = s.slots[other];
+            const Pawn* pawn = playerPawn(s, other);
+            if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || !pawn) continue;
+            const f32 d2 = flatDistance2(pawn->position, me->position);
+            if (d2 > seenD2 || !lineOfSight(world, *me, pawn->position)) continue;
+            seen = other;
+            seenD2 = d2;
+        }
+    if (seen != kNoSlot && s.slots[seen].chasedBy == kNoSlot) s.slots[seen].chasedBy = slot;
+    const u32 before = p.chaseTicks;
+    p.chaseTicks = seen != kNoSlot ? p.chaseTicks + 1 : 0;
+    if (const PerkKind* chase = perkOf(world, slot, PerkEffect::Pursuer); chase && before < chase->time.value && p.chaseTicks >= chase->time.value)
+        perkUsed(world, slot, PerkEffect::Pursuer);
+    p.bloodlustTicks = seen != kNoSlot ? p.bloodlustTicks + 1 : 0;
+    u32 tier = 0;
+    if (t.bloodlustTiers > 0 && p.bloodlustTicks >= t.bloodlustDelay.value)
+        tier = std::min(1u + (p.bloodlustTicks - t.bloodlustDelay.value) / std::max(t.bloodlustInterval.value, 1u), t.bloodlustTiers);
+    if (tier != p.bloodlust) {
+        p.bloodlust = tier;
+        world.events.push(makeEvent(EventKind::Bloodlust, static_cast<u8>(slot), me ? me->position : Vec3{}, static_cast<f32>(tier)));
+    }
+}
+
+// Premonition: a tagger within `amount` m looking at me (within amount2 degrees) with nothing between us; then `time` of rest
+static void updatePremonition(World& world, u32 slot) {
+    WorldState& s = world.state;
+    PlayerSlot& p = s.slots[slot];
+    const PerkKind* pre = perkOf(world, slot, PerkEffect::Premonition);
+    const Pawn* me = playerPawn(s, slot);
+    if (!pre || !me || !p.premonition.ready(s.tick)) return;
+    const f32 cone = mealkit::detCos(pre->amount2 * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
+    for (u32 other = 0; other < s.playerCount; ++other) {
+        const PlayerSlot& o = s.slots[other];
+        const Pawn* t = playerPawn(s, other);
+        if (!isTagger(o) || !t) continue;
+        const Vec3 d = me->position - t->position;
+        const f32 flat2 = d.x * d.x + d.z * d.z;
+        if (flat2 > pre->amount * pre->amount || flat2 < 0.01f) continue; // const-ok: on top of each other
+        if ((d.x * o.aim.x + d.z * o.aim.z) < cone * std::sqrt(flat2) || !lineOfSight(world, *t, me->position)) continue;
+        p.premonition.start(s.tick, pre->time);
+        perkUsed(world, slot, PerkEffect::Premonition); // the view flashes the screen edge
+        return;
+    }
 }
 
 void updatePerks(World& world) {
     WorldState& s = world.state;
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
+        s.slots[slot].chasedBy = kNoSlot; // marked again below by the taggers who see them this tick
+    }
+    for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
+        if (isTagger(p)) updateChase(world, slot);
+        else p.chaseTicks = p.bloodlustTicks = p.bloodlust = 0;
+    }
+    for (u32 slot = 0; slot < s.playerCount; ++slot) {
+        PlayerSlot& p = s.slots[slot];
+        if (isSurvivor(p) && p.health != Health::Downed && !hidden(p)) updatePremonition(world, slot);
         if (!isSurvivor(p) || p.health == Health::Downed || hidden(p)) {
             p.crouchTicks = 0;
             continue;
@@ -69,13 +187,21 @@ void updatePerks(World& world) {
                 perkUsed(world, slot, PerkEffect::ShadowStep);
             }
         }
-        // Dead Hard: vulnerable, running, the skill press
+        // Dead Hard: vulnerable, running, the skill press; once per injury, no exhaustion
+        if (p.health == Health::Healthy) p.deadHardUsed = false;
         if (const PerkKind* dh = perkOf(world, slot, PerkEffect::DeadHard)) {
-            if (p.health == Health::Vulnerable && p.running && ready(world, slot) && (heldButtons(world, slot) & kButtonPerk) != 0 &&
+            const bool allowed = dh->exhausts ? ready(world, slot) : !p.deadHardUsed;
+            if (p.health == Health::Vulnerable && p.running && allowed && (heldButtons(world, slot) & kButtonPerk) != 0 &&
                 p.action == Action::None) {
                 p.deadHard.start(s.tick, dh->time);
-                exhaust(world, slot);
+                if (dh->exhausts) exhaust(world, slot);
+                else p.deadHardUsed = true;
                 perkUsed(world, slot, PerkEffect::DeadHard);
+                if (dh->amount > 1.0f) { // a burst of speed with the dodge (amount ×, for time2)
+                    p.perkBoost.start(s.tick, dh->time2);
+                    p.perkBoostMul = dh->amount;
+                }
+                world.events.push(makeEvent(EventKind::DeadHardStart, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
             }
         }
     }

@@ -28,10 +28,18 @@ color moon #9FB8FF
 color tintMoon #9FB8FF1F
 color accentHover #C4D3FF
 
+# Herbs (the top bar draws one icon per herb; the same colors as tables/herbs.table)
+color herbMoonpetal #C8D8FF
+color herbEmbermoss #FF7A3C
+color herbFrostroot #7FE0FF
+color herbStarcap #F5E07A
+color herbMandrake #9BD46A
+color herbWispbloom #C89BFF
+
 # Roles and states (the only saturated colors besides the sets)
-color tagger #C8102E
-color taggerText #FF5A68
-color tintTagger #C8102E59
+color tagger #8A4DE0
+color taggerText #B98CFF
+color tintTagger #8A4DE059
 color survivor #2EC4B6
 color tintSurvivor #2EC4B640
 color vulnerable #F2A541
@@ -83,9 +91,19 @@ number fontTitle 28
 number fontBanner 40
 number fontDisplay 96
 
-# Terror vignette (screen edge, opacity from the HUD's terror value)
-color taggerClear #C8102E00
-color taggerEdge #C8102E70
+# Screen edges (docs/IMPROVEMENTS_2026-12-09b.md 3.5, 3.7): the role's color at rest, a red pulse only when a tagger is very near
+color taggerClear #8A4DE000
+color taggerEdge #8A4DE070
+color sky #6CCBFF
+color skyClear #6CCBFF00
+color skyEdge #6CCBFF60
+color dangerClear #FF3B4A00
+color dangerEdge #FF3B4A80
+color escapedClear #E9C46A00
+color escapedEdge #E9C46A80
+color heart #FF4D5E
+color portraitDim #0A0D13A6
+color mapShade #3A3F4AD9
 
 # Shared component styles (docs/ART_DIRECTION.md 5)
 style hudPanel

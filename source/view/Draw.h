@@ -32,6 +32,7 @@ struct CharacterView {
     std::array<mealkit::asset::AnimParams, mealkit::session::kMaxPlayers> params{};
     std::array<f32, mealkit::session::kMaxPlayers> yaw{};
     std::array<bool, mealkit::session::kMaxPlayers> seen{};
+    std::array<mealkit::asset::AnimInstance, mealkit::session::kMaxPlayers> decoyAnims{}; // Mirror's Decoy, by pool order (running)
     mealkit::f64 time = -1.0; // view time of the last update
     std::vector<std::pair<std::string, Vec3>> events; // animation events (footsteps) for ctx.feedback
     // Scratch buffers reused every frame (kept here instead of thread_local statics)
@@ -39,23 +40,43 @@ struct CharacterView {
     std::vector<mealkit::asset::JointPose> pose;
     std::vector<mealkit::asset::BoneMatrix> palette;
     std::vector<Juice::Ghost> ghosts;
+    // The capsule figure (FigureTuning), by slot: the walk phase (m walked / stride, wraps at 1), the fall (0 standing .. 1 lying,
+    // `downedFor` seconds since going down, -1 standing), the head's turn from the body, and the hands and feet where they were last frame
+    // (they follow their spots a little late: floaty while walking, floppy while falling)
+    struct Figure {
+        f32 phase = 0.0f;
+        f32 fall = 0.0f;
+        f32 downedFor = -1.0f;
+        f32 headYaw = 0.0f;
+        f32 clock = 0.0f; // seconds, for breathing
+        f32 shove = 0.0f; // 1 right after an attack, down to 0: the hands punch forward
+        std::array<Vec3, 4> limbs{}; // hand L, hand R, foot L, foot R (world)
+        bool placed = false;
+    };
+    std::array<Figure, mealkit::session::kMaxPlayers> figures{};
+    std::array<Figure, mealkit::session::kMaxPlayers> decoyFigures{}; // Mirror's Decoy, by pool order
+    // The tick before `current` and how far between them this frame is (GameSession sets them before drawWorld): ragdoll parts are
+    // interpolated like the character centers
+    const WorldState* previous = nullptr;
+    f32 alpha = 1.0f;
 };
 
 // Interpolated character centers by player slot (has = the slot has a character)
 void pawnPositions(const WorldState& previous, const WorldState& current, f32 alpha, std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                    std::array<bool, mealkit::session::kMaxPlayers>& has);
 // Windows (sills), cabinets (the door opens while used) and magic barriers (a glowing wall when raised, a floor rune before)
-void drawMapObjects(const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime, mealkit::asset::ModelCache& models,
-                    mealkit::render::DrawList& out);
-// Footprints (only for a local tagger), firewalls, frost fields, vines, sealed windows, revealed cauldrons (taggers), Herb Sense beacons
+// barrierRise: per barrier, 0 just raised .. 1 fully up (view-side clock, GameSession); nullptr = all up
+void drawMapObjects(const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime, const mealkit::f32* barrierRise, mealkit::asset::ModelCache& models,
+                    const Vec3& eye, mealkit::render::DrawList& out);
+// Firewalls, frost fields, vines, revealed cauldrons (taggers), Herb Sense beacons (footprints and sealed windows are in view/Vfx.h)
 void drawEffects(const World& world, const WorldState& current, u32 local, const ViewTuning& look, mealkit::f64 viewTime,
                  mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
 // Herb sources (stock as little cubes), cauldrons (a light pillar while stirred, a red lid while locked), dropped herbs (bobbing)
-void drawPickups(const World& world, const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime,
-                 mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
+void drawPickups(const World& world, const WorldState& current, mealkit::u32 local, const ViewTuning& look, mealkit::f64 viewTime,
+                 mealkit::asset::ModelCache& models, const Vec3& eye, mealkit::render::DrawList& out);
 // Characters (with juice's squash, lean and flash): taggers bigger and glowing crimson, downed survivors lying low
 void drawWorld(const World& world, const WorldState& current, const std::array<Vec3, mealkit::session::kMaxPlayers>& at,
-               const std::array<bool, mealkit::session::kMaxPlayers>& has, u32 local, const ViewTuning& look, const Juice& juice,
-               CharacterView& chars, mealkit::f64 viewTime, mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
+               const std::array<bool, mealkit::session::kMaxPlayers>& has, const ViewTuning& look, const Juice& juice,
+               CharacterView& chars, mealkit::f64 viewTime, mealkit::asset::ModelCache& models, const Vec3& eye, mealkit::render::DrawList& out);
 
 } // namespace fusetag

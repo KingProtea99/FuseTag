@@ -1,11 +1,15 @@
-// Herbs: each survivor form needs three (tables/sets.table). A survivor holds interact within gatherRange of a source of a herb they
-// need and don't have; after gatherTime of holding they get one. The progress belongs to the source and stays when they stop, and
-// several gatherers add up. Each herb taken leaves the source's stock and comes back `respawn` later (one timer per missing herb).
+// Herbs: each survivor form needs three (tables/sets.table). A survivor presses interact within gatherRange of a source of a herb they
+// need and don't have and starts that herb's mission (docs/IMPROVEMENTS_2026-12-09b.md 4.1): a minigame on their own screen that ends
+// in a HerbMission command. They stand still meanwhile; moving, the ability button, a hit or herbMissionMax without a result cancels.
+// A success herbMissionMin or more after the start gives the herb; a fail is a loud noise and herbFailStun of standing frozen. Bots
+// finish their mission in gatherTime inside the simulation. Each herb taken leaves the source's stock and comes back `respawn` later (one timer per missing herb).
 // A grabbed survivor drops their herbs on the spot (Tag.cpp → dropHerbs). Only survivors who need a dropped herb pick it up (by
 // touching it); one nobody picks up within droppedHerbLife goes back to its source's stock.
 #include "sim/Systems.h"
 
 #include "mealkit/core/DetMath.h"
+
+#include <algorithm>
 
 namespace fusetag {
 namespace {
@@ -69,32 +73,39 @@ void refillSources(World& world) {
     }
 }
 
+void giveHerb(World& world, u32 slot, u32 spotIndex) {
+    WorldState& s = world.state;
+    PlayerSlot& p = s.slots[slot];
+    HerbSpot& spot = s.herbSpots[spotIndex];
+    takeFromStock(world, spotIndex);
+    p.herbs |= static_cast<u8>(1u << spot.herb);
+    ++p.gathered;
+    p.action = Action::None; // done: no stop event
+    p.actionTarget = kNoSlot;
+    p.actionTicks = 0;
+    world.events.push(makeEvent(EventKind::HerbGathered, static_cast<u8>(slot), spot.position, static_cast<f32>(spot.herb)));
+}
+
 void gather(World& world) {
     WorldState& s = world.state;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        const bool held = (heldButtons(world, slot) & kButtonPrimary) != 0;
+        const bool bot = botDriven(world, slot);
+        const u8 buttons = heldButtons(world, slot);
         if (p.action == Action::Gather) {
             const u32 i = p.actionTarget;
-            if (!held || !canGather(world, slot) || !inGatherRange(world, slot, i) || s.herbSpots[i].stock == 0 ||
-                !wantsHerb(world, slot, s.herbSpots[i].herb)) {
+            const GameInput& in = world.inputs[slot];
+            const bool walked = !bot && (in.moveX != 0 || in.moveZ != 0);
+            if (walked || (buttons & kButtonSecondary) != 0 || !canGather(world, slot) || !inGatherRange(world, slot, i) ||
+                s.herbSpots[i].stock == 0 || !wantsHerb(world, slot, s.herbSpots[i].herb) || p.actionTicks >= world.tuning.herbMissionMax.value) {
                 cancelAction(world, slot);
                 continue;
             }
-            HerbSpot& spot = s.herbSpots[i];
-            ++p.actionTicks;
-            if (++spot.progress < world.tuning.gatherTime.value) continue;
-            spot.progress = 0;
-            takeFromStock(world, i);
-            p.herbs |= static_cast<u8>(1u << spot.herb);
-            ++p.gathered;
-            p.action = Action::None; // done: no stop event
-            p.actionTarget = kNoSlot;
-            p.actionTicks = 0;
-            world.events.push(makeEvent(EventKind::HerbGathered, static_cast<u8>(slot), spot.position, static_cast<f32>(spot.herb)));
+            p.actionTicks += hasteTick(world, slot) ? 2u : 1u;
+            if (bot && p.actionTicks >= world.tuning.gatherTime.value) giveHerb(world, slot, i); // bots don't play the minigame
             continue;
         }
-        if (p.action != Action::None || !held || !canGather(world, slot)) continue;
+        if (p.action != Action::None || (buttons & kButtonPrimary) == 0 || !canGather(world, slot) || frozen(s, slot)) continue;
         const u32 target = gatherTarget(world, slot);
         if (target == kNoSlot) continue;
         p.action = Action::Gather;
@@ -152,7 +163,14 @@ void dropHerbs(World& world, u32 slot) {
         if ((p.herbs & (1u << herb)) == 0) continue;
         const f32 angle = static_cast<f32>(n++) * (mealkit::kDetPi * 2.0f / 3.0f); // const-ok: three around the feet
         DroppedHerb d;
-        d.position = feet + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * world.tuning.dropSpread;
+        // Spread around the feet, but never into a wall (a herb inside a solid could not be picked up): a knee-high ray out to
+        // the spot, stopped short of anything it hits by the pawn radius
+        Vec3 out = Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * world.tuning.dropSpread;
+        const Vec3 knee = feet + Vec3{0.0f, world.tuning.nav.stepHeight, 0.0f};
+        mealkit::physics::RayHit hit;
+        if (world.physics.castRay(knee, out, hit, pawn ? pawn->mover.body : mealkit::physics::kInvalidBody))
+            out = out * std::max(0.0f, hit.fraction - world.tuning.pawnRadius / world.tuning.dropSpread);
+        d.position = feet + out;
         d.herb = herb;
         d.source = herbSourceOf(world, herb);
         d.expires.start(s.tick, world.tuning.droppedHerbLife);
@@ -167,6 +185,23 @@ void updateGathering(World& world) {
     refillSources(world);
     gather(world);
     updateDropped(world);
+}
+
+void herbMissionDone(World& world, u32 slot, u32 source, bool success) {
+    WorldState& s = world.state;
+    if (slot >= s.playerCount) return;
+    PlayerSlot& p = s.slots[slot];
+    if (p.action != Action::Gather || p.actionTarget != source || source >= s.herbSpotCount) return; // stale (cancelled, hit ...)
+    if (!success) {
+        const Vec3 at = s.herbSpots[source].position;
+        cancelAction(world, slot); // GatherStop
+        p.stunned.start(s.tick, world.tuning.herbFailStun);
+        if (hasPerk(world, slot, PerkEffect::QuietPouch)) perkUsed(world, slot, PerkEffect::QuietPouch);
+        else loudNoise(world, slot, at);
+        return;
+    }
+    if (p.actionTicks < world.tuning.herbMissionMin.value || s.herbSpots[source].stock == 0) return; // too quick: keep playing
+    giveHerb(world, slot, source);
 }
 
 u32 gatherQuery(const World& world, u32 slot) { return canGather(world, slot) ? gatherTarget(world, slot) : kNoSlot; }

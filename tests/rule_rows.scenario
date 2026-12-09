@@ -6,25 +6,26 @@
 # flow.table `from`: mud = 3817136361, cold_snap = 809949796, none = 4294967295. `inside` is a bit per slot.
 seed 7
 scene scenes/tests/rules.scene
-# 11 s: slots 0, 3, 4, 5, 6 in the mud, and the cold snap is on for everyone
-tick 11s parts[8].inside == 121
-tick 11s parts[0].list[0].rule == 3817136361
-tick 11s parts[0].list[0].amount == 0.6
-tick 11s parts[0].list[1].rule == 809949796
-tick 11s parts[0].list[1].amount == 0.8
-tick 11s parts[1].list[0].rule == 809949796
-# 14 s: slots 3, 5, 6 left the mud and keep the cold snap; slots 0 and 4 are still in it
-tick 14s parts[8].inside == 17
-tick 14s parts[3].list[0].rule == 4294967295
-tick 14s parts[3].list[1].rule == 809949796
-tick 14s parts[4].list[0].rule == 3817136361
-# 16 s: the cold snap ended; slot 3 walked back into the mud, slot 2 has nothing
-tick 16s parts[1].list[0].rule == 4294967295
-tick 16s parts[3].list[0].rule == 3817136361
-tick 16s parts[2].list[0].rule == 4294967295
-tick 16s parts[2].list[1].rule == 4294967295
-# 31 s: the second cold snap; slot 1 is the only one in the mud and has both (mud first: it was in the mud before the snap began; the snap took the next free entry)
-tick 31s parts[8].inside == 2
-tick 31s parts[0].list[0].rule == 809949796
-tick 31s parts[1].list[0].rule == 3817136361
-tick 31s parts[1].list[1].rule == 809949796
+# 13 s: slots 0, 2, 3, 4, 5, 6 in the mud, and the cold snap is on for everyone (it began first, so it holds list[0]); slot 1 was in the
+# mud at 10 s and left it: an empty list[0], the snap in list[1]; slot 7 never stepped in
+tick 13s parts[8].inside == 125
+tick 13s parts[0].list[0].rule == 809949796
+tick 13s parts[0].list[0].amount == 0.8
+tick 13s parts[0].list[1].rule == 3817136361
+tick 13s parts[0].list[1].amount == 0.6
+tick 13s parts[1].list[0].rule == 4294967295
+tick 13s parts[1].list[1].rule == 809949796
+tick 13s parts[7].list[0].rule == 809949796
+# 15 s: the cold snap ended; the mud stays where it was
+tick 15s parts[0].list[0].rule == 4294967295
+tick 15s parts[0].list[1].rule == 3817136361
+tick 15s parts[1].list[1].rule == 4294967295
+# 17 s: slot 4 left the mud and has nothing
+tick 17s parts[8].inside == 45
+tick 17s parts[4].list[0].rule == 4294967295
+tick 17s parts[4].list[1].rule == 4294967295
+# 30 s: the second cold snap; slot 1 is back in the mud and has both (mud first: it was in the mud before the snap began; the snap took the next free entry)
+tick 30s parts[8].inside == 38
+tick 30s parts[0].list[0].rule == 809949796
+tick 30s parts[1].list[0].rule == 3817136361
+tick 30s parts[1].list[1].rule == 809949796

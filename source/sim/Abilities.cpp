@@ -6,6 +6,12 @@
 //   Blink:      teleport abilityRange where the tagger looks, stopping before walls and bodies (a ray).
 //   VineSnare:  a projectile flying abilityAmount m/s for abilityRange m; the first survivor within abilitySize is rooted for
 //               abilityTime (can't move); a wall stops it.
+// Second round (docs/IMPROVEMENTS_2026-12-09b.md 5.1):
+//   Gust:       survivors in sight within abilityRange ahead, inside abilityAmount degrees of the aim, are pushed abilitySize m away
+//               (stopping before walls) and lose what they were doing.
+//   Decoy:      a fake tagger runs straight ahead at abilityAmount m/s for abilityTime; it has the tagger's heartbeat.
+//   Toll:       survivors within abilityRange leave footprints for abilityTime even walking or crouching.
+//   SealNote:   the nearest window or barrier within abilityRange in front is sealed for abilityTime (survivors can't vault, raise or pass it).
 #include "sim/Systems.h"
 
 #include "mealkit/core/DetMath.h"
@@ -22,7 +28,7 @@ Vec3 flatPerp(const Vec3& v) { return {-v.z, 0.0f, v.x}; }
 
 bool isPawnBody(const World& world, mealkit::physics::BodyId body) {
     for (auto [id, pawn] : world.state.pawns)
-        if (!pawn.ghost && pawn.mover.body == body) return true;
+        if (pawnOwnsBody(pawn, body)) return true;
     return false;
 }
 
@@ -46,7 +52,7 @@ void firewall(World& world, u32 slot, const CharacterSet& set) {
     // Anyone standing in it goes out to their side (the tagger's side when right on it)
     const Vec3 across = flatPerp(aim);
     for (auto [id, other] : s.pawns) {
-        if (other.ghost) continue;
+        if (other.ghost || other.limp) continue; // a ragdoll in the wall is shoved out by the physics
         const Vec3 rel = other.position - w.center;
         const f32 along = rel.x * aim.x + rel.z * aim.z;
         const f32 side = rel.x * across.x + rel.z * across.z;
@@ -100,6 +106,97 @@ void vineSnare(World& world, u32 slot, const CharacterSet& set) {
     world.state.vines.create(v);
 }
 
+void gust(World& world, u32 slot, const CharacterSet& set) {
+    WorldState& s = world.state;
+    const Pawn* me = playerPawn(s, slot);
+    const Vec3 aim = s.slots[slot].aim;
+    const f32 cone = mealkit::detCos(set.abilityAmount * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
+    for (u32 other = 0; other < s.playerCount; ++other) {
+        PlayerSlot& o = s.slots[other];
+        if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || scripted(o)) continue;
+        Pawn* pawn = s.pawns.get(o.pawn);
+        if (!pawn || pawn->ghost || pawn->limp) continue;
+        const Vec3 rel = pawn->position - me->position;
+        const f32 flat = std::sqrt(rel.x * rel.x + rel.z * rel.z);
+        if (flat < 0.01f || flat > set.abilityRange || std::fabs(rel.y) > world.tuning.pawnHalfHeight * 2.0f) continue; // const-ok: on top
+        const Vec3 dir{rel.x / flat, 0.0f, rel.z / flat};
+        if (dir.x * aim.x + dir.z * aim.z < cone || !lineOfSight(world, *me, pawn->position)) continue;
+        mealkit::physics::RayHit hit;
+        f32 dist = set.abilitySize;
+        if (world.physics.castRay(pawn->position, dir * set.abilitySize, hit, pawn->mover.body)) dist = hit.fraction * set.abilitySize;
+        dist = std::max(dist - world.tuning.pawnRadius - 0.1f, 0.0f); // const-ok: a hair before the wall
+        cancelAction(world, other);
+        pawn->position = pawn->position + dir * dist;
+        world.physics.setTransform(pawn->mover.body, pawn->position, mealkit::Quat{});
+        mealkit::sim::setMoverVelocity(world.physics, pawn->mover, {});
+        world.events.push(makeEvent(EventKind::Push, static_cast<u8>(slot), pawn->position, dist, static_cast<u8>(other)));
+    }
+}
+
+void decoy(World& world, u32 slot, const CharacterSet& set) {
+    Decoy d;
+    d.position = pawnAt(world.state, slot);
+    d.direction = world.state.slots[slot].aim;
+    d.speed = set.abilityAmount;
+    d.expires.start(world.state.tick, set.abilityTime);
+    d.owner = slot;
+    world.state.decoys.create(d);
+}
+
+void toll(World& world, u32 slot, const CharacterSet& set) {
+    WorldState& s = world.state;
+    const Vec3 at = pawnAt(s, slot);
+    for (u32 other = 0; other < s.playerCount; ++other) {
+        PlayerSlot& o = s.slots[other];
+        if (!isSurvivor(o) || !playerPawn(s, other)) continue;
+        if (flatDistance2(pawnAt(s, other), at) <= set.abilityRange * set.abilityRange) o.exposed.start(s.tick, set.abilityTime);
+    }
+}
+
+void sealNote(World& world, u32 slot, const CharacterSet& set) {
+    WorldState& s = world.state;
+    const Vec3 at = pawnAt(s, slot);
+    const Vec3 aim = s.slots[slot].aim;
+    const f32 reach2 = set.abilityRange * set.abilityRange;
+    f32 best = reach2;
+    u32 window = kNoSlot, barrier = kNoSlot;
+    auto ahead = [&](const Vec3& c) {
+        const Vec3 d = c - at;
+        const f32 d2 = d.x * d.x + d.z * d.z;
+        return d2 <= reach2 && (d.x * aim.x + d.z * aim.z) >= 0.5f * std::sqrt(d2) ? d2 : -1.0f; // const-ok: within 60 degrees ahead
+    };
+    for (u32 i = 0; i < s.windowCount; ++i)
+        if (const f32 d2 = ahead(s.windows[i].center); d2 >= 0.0f && d2 < best) best = d2, window = i, barrier = kNoSlot;
+    for (u32 i = 0; i < s.barrierCount; ++i)
+        if (const f32 d2 = ahead(s.barriers[i].center); d2 >= 0.0f && d2 < best) best = d2, barrier = i, window = kNoSlot;
+    if (window != kNoSlot) {
+        s.windows[window].sealed.start(s.tick, set.abilityTime);
+        world.events.push(makeEvent(EventKind::WindowSealed, static_cast<u8>(slot), s.windows[window].center, 0.0f));
+    } else if (barrier != kNoSlot) {
+        s.barriers[barrier].sealed.start(s.tick, set.abilityTime);
+        world.events.push(makeEvent(EventKind::WindowSealed, static_cast<u8>(slot), s.barriers[barrier].center, 1.0f));
+    }
+}
+
+void moveDecoys(World& world) {
+    WorldState& s = world.state;
+    for (auto [id, d] : s.decoys) {
+        if (d.expires.ready(s.tick)) {
+            s.decoys.destroy(id);
+            continue;
+        }
+        if (d.speed <= 0.0f) continue;
+        const f32 step = d.speed * world.tickDt;
+        const f32 r = world.tuning.pawnRadius;
+        mealkit::physics::RayHit hit;
+        if (world.physics.castRay(d.position, d.direction * (step + r), hit) && !isPawnBody(world, hit.body)) {
+            d.speed = 0.0f; // a wall: it stands there until it fades
+            continue;
+        }
+        d.position = d.position + d.direction * step;
+    }
+}
+
 void useAbilities(World& world) {
     WorldState& s = world.state;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
@@ -116,6 +213,10 @@ void useAbilities(World& world) {
         case AbilityKind::FrostField: frostField(world, slot, set); break;
         case AbilityKind::Blink: blink(world, slot, set); break;
         case AbilityKind::VineSnare: vineSnare(world, slot, set); break;
+        case AbilityKind::Gust: gust(world, slot, set); break;
+        case AbilityKind::Decoy: decoy(world, slot, set); break;
+        case AbilityKind::Toll: toll(world, slot, set); break;
+        case AbilityKind::SealNote: sealNote(world, slot, set); break;
         }
     }
 }
@@ -172,6 +273,7 @@ void updateAbilities(World& world) {
     for (auto [id, z] : s.frostZones)
         if (z.expires.ready(s.tick)) s.frostZones.destroy(id);
     moveVines(world);
+    moveDecoys(world);
 }
 
 } // namespace fusetag

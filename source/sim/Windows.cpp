@@ -1,7 +1,10 @@
 // Windows: a sill (static box from the VaultWindow object) that blocks everyone; crossing it is a vault. Holding interact within
 // vaultReach of either face (and inside its width) starts one if nobody else is vaulting it; it then finishes on its own.
 // The body leaves physics for the vault (ghost) and follows a script from where it stood to the other side with a small arc:
-// vaultRun for a running survivor (loud), vaultWalk walking or crouching, vaultTagger for taggers. One user at a time.
+// three speeds for survivors like DbD (docs/IMPROVEMENTS_2026-12-09b.md 4.4): vaultFast running, lined up and after a run-up (a loud noise),
+// vaultRun running otherwise, vaultWalk walking, crouching or standing; vaultTagger for taggers. One user at a time.
+// A survivor who vaults the same window windowBlockCount times in a row while chased (each within windowStreakTime) blocks it for survivors
+// for windowBlockTime (DbD's entity block); taggers cross blocked and sealed windows.
 // Barrier passes (sim/Barriers.cpp) use the same scripted move.
 #include "sim/Systems.h"
 
@@ -21,14 +24,14 @@ bool canVault(const World& world, u32 slot) {
 }
 
 // The window this position can vault (nearest in reach and free), kNoSlot if none
-u32 vaultTarget(const World& world, const Vec3& at) {
+u32 vaultTarget(const World& world, const Vec3& at, bool ignoreSeal) {
     const WorldState& s = world.state;
     const Tuning& t = world.tuning;
     u32 best = kNoSlot;
     f32 bestGap = 0.0f;
     for (u32 i = 0; i < s.windowCount; ++i) {
         const WindowSpot& w = s.windows[i];
-        if (w.user != kNoSlot || !w.sealed.ready(s.tick)) continue; // one user; Sealing Sill
+        if (w.user != kNoSlot || (!ignoreSeal && (!w.sealed.ready(s.tick) || !w.blocked.ready(s.tick)))) continue; // one user; taggers cross sealed and blocked ones
         const Vec3 d = at - w.center;
         const f32 along = std::fabs(d.x * w.axis.x + d.z * w.axis.z) - w.halfDepth;
         const Vec3 perp = flatPerp(w.axis);
@@ -54,25 +57,43 @@ void startVault(World& world, u32 slot, u32 window) {
     p.moveFrom = pawn->position;
     p.moveTo = w.center + w.axis * (-windowSide(w, pawn->position) * out) + perp * lateral;
     p.moveTo.y = pawn->position.y;
-    const bool loud = isSurvivor(p) && !p.walking && !p.crouching;
-    p.moveTicks = std::max(isTagger(p) ? t.vaultTagger.value : loud ? t.vaultRun.value : t.vaultWalk.value, 1u);
-    // Leap: a running vault is shorter and ends with a speed boost (exhaustion)
-    if (const PerkKind* leap = perkOf(world, slot, PerkEffect::Leap); leap && loud && p.running && p.exhaust == 0) {
+    const bool loud = isSurvivor(p) && !p.walking && !p.crouching; // running: a medium or fast vault
+    // Fast: facing the window within vaultFastAngle and running for vaultFastRunup before it
+    const Vec3 toward = w.axis * -windowSide(w, pawn->position);
+    const f32 facing = p.aim.x * toward.x + p.aim.z * toward.z;
+    const bool fast = loud && p.running && p.runTicks >= t.vaultFastRunup.value &&
+                      facing >= mealkit::detCos(t.vaultFastAngle * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
+    p.moveTicks = std::max(isTagger(p) ? t.vaultTagger.value : fast ? t.vaultFast.value : loud ? t.vaultRun.value : t.vaultWalk.value, 1u);
+    if (fast) loudNoise(world, slot, w.center);
+    // Entity block: the same survivor vaulting this window again and again while chased (a tagger has them in sight, sim/Perks.cpp);
+    // a vault out of a chase starts the count again
+    if (isSurvivor(p) && t.windowBlockCount > 0) {
+        if (p.chasedBy == kNoSlot) w.streakSlot = kNoSlot, w.streak = 0;
+        else if (w.streakSlot == slot && !w.streakTime.ready(s.tick)) ++w.streak;
+        else w.streakSlot = slot, w.streak = 1;
+        w.streakTime.start(s.tick, t.windowStreakTime);
+        if (w.streak >= t.windowBlockCount) {
+            w.blocked.start(s.tick, p.moveTicks + t.windowBlockTime.value);
+            w.streak = 0;
+            w.streakSlot = kNoSlot;
+            world.events.push(makeEvent(EventKind::WindowBlocked, static_cast<u8>(slot), w.center, 0.0f));
+        }
+    }
+    // Leap: a running vault ends with a speed boost (exhaustion); amount2 is vault time saved (0 = the vault itself takes as long as ever)
+    if (const PerkKind* leap = perkOf(world, slot, PerkEffect::Leap); leap && fast && p.exhaust == 0) { // after a fast vault (DbD's Lithe)
         p.moveTicks = std::max(static_cast<u32>(static_cast<f32>(p.moveTicks) * (1.0f - leap->amount2)), 1u);
         p.leapPending = true;
         exhaust(world, slot);
         perkUsed(world, slot, PerkEffect::Leap);
     }
-    // Sealing Sill (a tagger's perk): a window a survivor vaults is sealed after the vault, once per cooldown
-    if (isSurvivor(p) && w.sealCooldown.ready(s.tick)) {
-        for (u32 tagger = 0; tagger < s.playerCount; ++tagger) {
-            const PerkKind* sill = perkOf(world, tagger, PerkEffect::SealingSill);
-            if (!sill) continue;
+    // Sealing Sill (a tagger's perk): when the tagger who has it vaults a window, that window is sealed for survivors after the vault,
+    // once per cooldown per window. Taggers themselves always cross sealed windows.
+    if (isTagger(p) && w.sealCooldown.ready(s.tick)) {
+        if (const PerkKind* sill = perkOf(world, slot, PerkEffect::SealingSill)) {
             w.sealed.start(s.tick, p.moveTicks + sill->time.value);
             w.sealCooldown.start(s.tick, sill->time2);
-            perkUsed(world, tagger, PerkEffect::SealingSill);
-            world.events.push(makeEvent(EventKind::WindowSealed, static_cast<u8>(tagger), w.center, 0.0f));
-            break;
+            perkUsed(world, slot, PerkEffect::SealingSill);
+            world.events.push(makeEvent(EventKind::WindowSealed, static_cast<u8>(slot), w.center, 0.0f));
         }
     }
     p.action = Action::Vault;
@@ -82,7 +103,7 @@ void startVault(World& world, u32 slot, u32 window) {
     ++p.vaults;
     ++s.vaults;
     setGhost(world, slot, true);
-    world.events.push(makeEvent(EventKind::Vault, static_cast<u8>(slot), w.center, loud ? 1.0f : 0.0f));
+    world.events.push(makeEvent(EventKind::Vault, static_cast<u8>(slot), w.center, fast ? 2.0f : loud ? 1.0f : 0.0f));
 }
 
 } // namespace
@@ -111,7 +132,7 @@ void finishScriptedMove(World& world, u32 slot) {
     p.action = Action::None;
     p.actionTarget = kNoSlot;
     p.actionTicks = 0;
-    if (!(isSurvivor(p) && p.health == Health::Downed)) setGhost(world, slot, false); // the downed stay a ghost
+    setGhost(world, slot, false); // the body the state asks for (a ragdoll when downed)
     world.events.push(makeEvent(vault ? EventKind::VaultEnd : EventKind::BarrierPass, static_cast<u8>(slot), p.moveTo, 0.0f));
 }
 
@@ -132,14 +153,14 @@ void updateWindows(World& world) {
             continue;
         }
         if (p.action != Action::None || (heldButtons(world, slot) & kButtonQuick) == 0 || !canVault(world, slot)) continue;
-        const u32 window = vaultTarget(world, playerPawn(s, slot)->position);
+        const u32 window = vaultTarget(world, playerPawn(s, slot)->position, isTagger(p));
         if (window != kNoSlot) startVault(world, slot, window);
     }
 }
 
 u32 vaultQuery(const World& world, u32 slot) {
     const Pawn* pawn = playerPawn(world.state, slot);
-    return pawn && canVault(world, slot) ? vaultTarget(world, pawn->position) : kNoSlot;
+    return pawn && canVault(world, slot) ? vaultTarget(world, pawn->position, isTagger(world.state.slots[slot])) : kNoSlot;
 }
 
 } // namespace fusetag

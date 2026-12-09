@@ -4,19 +4,24 @@
 row stone
 size 0.9 2 0.9
 color #A8A8AC
+model models/props/statue_stone.glb
 
 row armor
 size 0.8 1.9 0.6
 color #8C929C
+model models/props/statue_armor.glb
 
 row bust
 size 0.7 1.4 0.7
 color #C8C0B0
+model models/props/statue_bust.glb
 
 row gargoyle
 size 1 1.2 1
 color #70747A
+model models/props/statue_gargoyle.glb
 
 row angel
 size 0.8 2.1 0.8
 color #E0DCD2
+model models/props/statue_angel.glb

@@ -1,0 +1,10 @@
+# The academy's decoration statues (StatueSpot objects) are movable bodies from the first tick: eight of them (the 96 x 80 m map), standing on the floor
+# (capsule center 0.9 m up, like an escaped survivor's statue) where the scene put them, and they stay put until somebody pushes them.
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 7
+scene scenes/academy.scene
+tick 10 decorCount == 8
+tick 10 decor[0].position == -12.5 0.89999986 -7
+tick 10 decor[1].position == 12.5 0.89999986 7
+tick 10 decor[19].position == 0 0 0
+tick 10 decor[0].velocity == 0 0 0

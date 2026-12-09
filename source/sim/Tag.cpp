@@ -69,7 +69,8 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
     to.role = Role::Tagger;
     to.health = Health::Healthy;
     to.recover = 0;
-    setGhost(world, survivor, false);
+    to.knocked = {};
+    refreshBody(world, survivor);
     to.hold.start(s.tick, t.tagHold);
     to.abilityReady.start(s.tick, t.tagHold);
     to.attackCooldown = {};

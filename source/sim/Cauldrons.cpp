@@ -1,15 +1,18 @@
-// Cauldrons: a survivor holding all three of their herbs holds interact within cauldronRange of a free cauldron to stir. One user
-// at a time. Progress is personal (PlayerSlot::stir): it stays when they stop and carries over to any cauldron; only a role swap
-// resets it. stirTime of stirring escapes (Escape.cpp).
-// Timing check: every skillCheckMin..Max ticks of stirring (Pcg32) the check is announced (SkillCheck event), skillWarn ticks later a
-// needle sweeps for skillNeedle ticks with a success zone of skillZone ticks that starts skillZoneFrom..To percent into the sweep
-// (Pcg32). Presses during the warning are ignored. Pressing skill inside the zone passes (the first skillGreat ticks of it are a
-// great: SkillGreat and skillGreatBonus percent of stirTime of extra progress); pressing outside it or never pressing fails: a
-// CauldronFail event (heard map-wide) and no progress for skillFailPause.
+// Cauldrons: a survivor holding all three of their herbs holds interact within cauldronRange of a free cauldron and circles the mouse
+// to stir (docs/IMPROVEMENTS_2026-12-09b.md 4.2). One user at a time. The circling comes in as GameInput::stirTurn (degrees per tick)
+// and is smoothed into PlayerSlot::stirRate; every tick it goes the right way (stirDir) between stirMinRate and stirMaxRate turns a
+// second adds one tick of progress. Progress is personal (PlayerSlot::stir): it stays when they stop and carries over to any cauldron;
+// only a role swap resets it. stirTime of good stirring escapes (Escape.cpp).
+// Reverse check (instead of DbD's skill check needle): every skillCheckMin..Max ticks of stirring (Pcg32) a check is announced
+// (SkillCheck event); skillWarn ticks later the direction flips, and the stirrer has skillZone ticks (Steady Hands: longer) to circle
+// the new way. Within skillGreat it is a great (SkillGreat and skillGreatBonus percent of stirTime); later a pass (SkillHit); not at all
+// a fail: a CauldronFail event (heard map-wide), a loud noise and no progress for skillFailPause.
 // Interference: letting go, being pushed out of range or hit stops stirring (progress kept). Anyone else (survivor or tagger)
 // holding interact at a cauldron in use for kickTime kicks it: the stirrer stops and loses kickPenalty of stirTime, and the
 // cauldron can't be used for kickLockout.
 #include "sim/Systems.h"
+
+#include <cmath>
 
 namespace fusetag {
 namespace {
@@ -48,7 +51,7 @@ bool canKick(const World& world, u32 slot) {
 
 } // namespace
 
-// Steady Hands: a wider success zone
+// Steady Hands: longer to turn the other way
 u32 skillZoneTicks(const World& world, u32 slot) {
     const u32 base = world.tuning.skillZone.value;
     const PerkKind* steady = perkOf(world, slot, PerkEffect::SteadyHands);
@@ -56,6 +59,11 @@ u32 skillZoneTicks(const World& world, u32 slot) {
 }
 
 namespace {
+
+// Turns per second -> degrees per tick
+f32 degPerTick(const World& world, f32 turnsPerSecond) {
+    return turnsPerSecond * 360.0f / static_cast<f32>(std::max(world.tickRate, 1u)); // const-ok: degrees in a turn
+}
 
 u32 nextCheckDelay(World& world) {
     const Tuning& t = world.tuning;
@@ -93,6 +101,7 @@ void endSkillCheck(World& world, u32 slot, bool success, bool great) {
     p.stirPause.start(s.tick, pause);
     ++s.skillFails;
     if (p.actionTarget < s.cauldronCount) s.cauldrons[p.actionTarget].failedAt = s.tick + 1;
+    loudNoise(world, slot, at);
     world.events.push(makeEvent(EventKind::CauldronFail, static_cast<u8>(slot), at, 0.0f));
 }
 
@@ -101,25 +110,18 @@ void stir(World& world, u32 slot) {
     const Tuning& t = world.tuning;
     PlayerSlot& p = s.slots[slot];
     ++p.actionTicks;
-    if (p.stirPause.ready(s.tick)) ++p.stir;
-    // The timing check: a needle starts, then the first press (or the needle running out) decides it
-    if (p.skillStart == 0 && p.skillNext.ready(s.tick)) {
-        const u32 needle = std::max(t.skillNeedle.value, 1u), zone = std::min(skillZoneTicks(world, slot), needle);
-        const u32 lo = std::min(needle * t.skillZoneFrom / 100, needle - zone); // const-ok: percent. Never right after the needle starts
-        const u32 hi = std::min(needle * std::max(t.skillZoneTo, t.skillZoneFrom) / 100, needle - zone); // const-ok: percent
-        p.skillStart = s.tick + 1 + t.skillWarn.value; // the needle starts after the warning
+    const f32 turn = static_cast<f32>(stirInput(world, slot)) * kStirTurnUnit;
+    p.stirRate += (turn - p.stirRate) * std::clamp(t.stirSmooth, 0.0f, 1.0f);
+    if (p.stirPause.ready(s.tick) && !stirTooSlow(world, slot) && !stirTooFast(world, slot)) p.stir += hasteTick(world, slot) ? 2u : 1u;
+    if (p.skillStart == 0 && p.skillNext.ready(s.tick)) { // announce a reverse check
+        p.skillStart = s.tick + 1 + t.skillWarn.value;
         if (hasPerk(world, slot, PerkEffect::SteadyHands)) perkUsed(world, slot, PerkEffect::SteadyHands);
-        p.skillZone = lo + s.rng.below(hi > lo ? hi - lo + 1 : 1u);
-        world.events.push(makeEvent(EventKind::SkillCheck, static_cast<u8>(slot), s.cauldrons[p.actionTarget].position,
-                                    static_cast<f32>(p.skillZone) / static_cast<f32>(world.tickRate)));
-    } else if (p.skillStart != 0 && s.tick + 1 >= p.skillStart) { // before that it is the warning: presses are ignored
+        world.events.push(makeEvent(EventKind::SkillCheck, static_cast<u8>(slot), s.cauldrons[p.actionTarget].position, 0.0f));
+    } else if (p.skillStart != 0 && s.tick + 1 >= p.skillStart) { // before that it is the warning
+        if (s.tick + 1 == p.skillStart) p.stirDir = -p.stirDir; // the arrow flips
         const u32 elapsed = s.tick + 1 - p.skillStart;
-        if ((heldButtons(world, slot) & kButtonFast) != 0) {
-            const bool hit = elapsed >= p.skillZone && elapsed <= p.skillZone + skillZoneTicks(world, slot);
-            endSkillCheck(world, slot, hit, hit && elapsed <= p.skillZone + t.skillGreat.value);
-        } else if (elapsed >= t.skillNeedle.value) {
-            endSkillCheck(world, slot, false, false);
-        }
+        if (p.stirRate * static_cast<f32>(p.stirDir) >= degPerTick(world, t.stirMinRate)) endSkillCheck(world, slot, true, elapsed <= t.skillGreat.value);
+        else if (elapsed >= skillZoneTicks(world, slot)) endSkillCheck(world, slot, false, false);
     }
     if (p.stir >= t.stirTime.value) escape(world, slot);
 }
@@ -182,6 +184,8 @@ void updateCauldrons(World& world) {
             p.actionTarget = c;
             p.actionTicks = 0;
             p.skillStart = 0;
+            p.stirDir = 1; // always starts clockwise
+            p.stirRate = 0.0f;
             p.skillNext.start(s.tick, nextCheckDelay(world));
             world.events.push(makeEvent(EventKind::StirStart, static_cast<u8>(slot), cauldron.position, 0.0f));
         } else if (cauldron.user != slot) {
@@ -192,6 +196,19 @@ void updateCauldrons(World& world) {
                                         static_cast<u8>(cauldron.user)));
         }
     }
+}
+
+i32 stirInput(const World& world, u32 slot) {
+    return botDriven(world, slot) ? world.state.slots[slot].botStir : world.inputs[slot].stirTurn;
+}
+
+bool stirTooFast(const World& world, u32 slot) {
+    return std::fabs(world.state.slots[slot].stirRate) > degPerTick(world, world.tuning.stirMaxRate);
+}
+
+bool stirTooSlow(const World& world, u32 slot) {
+    const PlayerSlot& p = world.state.slots[slot];
+    return p.stirRate * static_cast<f32>(p.stirDir) < degPerTick(world, world.tuning.stirMinRate);
 }
 
 u32 cauldronQuery(const World& world, u32 slot, u32& mode) {

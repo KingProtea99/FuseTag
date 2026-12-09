@@ -20,4 +20,11 @@ MEALKIT_STRUCT(StatueChoice) {
     MEALKIT_FIELD(mealkit::u32, choice, 0, "고른 칸 (0~2)");
 };
 
+// The end of a herb mission played on the player's screen (docs/IMPROVEMENTS_2026-12-09b.md 4.1). The simulation gives the herb only
+// while the slot is still on that mission at that source, herbMissionMin after it started, with stock left
+MEALKIT_STRUCT(HerbMission) {
+    MEALKIT_FIELD(mealkit::u32, source, 0, "수급처 (herbSpots 칸)");
+    MEALKIT_FIELD(bool, success, false, "성공");
+};
+
 } // namespace fusetag

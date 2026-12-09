@@ -1,6 +1,8 @@
 # MealKit UI (hand-written): lobby before a match (solo, hosted room, joined room, Steam lobby). View model: LobbyVm
 # (samples/sandbox/app/Screens.h). Inputs: ready (toggle), choice (select, shown when hasChoice), chatDraft (text input, chat.send).
-# Actions: lobby.start (host), lobby.leave, lobby.invite (Steam), chat.send. Text: assets/strings.
+# Actions: lobby.start (host), lobby.leave, lobby.invite (Steam), chat.send, lobby.set / lobby.perk1..3 (a card of the list: listIndex),
+# lobby.tabCharacter / lobby.tabPerks (the two pages).
+# Text: assets/strings.
 @format ui 1
 board lobby 1920 1080
   navigation
@@ -15,7 +17,7 @@ board lobby 1920 1080
     frame left
       size fill fill
       layout column
-      gap 16
+      gap 10
       padding 32 36
       fill $panel
       stroke 1 $panelStroke
@@ -34,24 +36,19 @@ board lobby 1920 1080
         color $textDim
       end
       frame players
-        size fill fill
+        size fill hug
         layout column
-        gap 8
+        gap 4
         visible !connecting
         list players
         frame row
-          size fill 56
+          size fill 40
           layout row
           align center
           gap 14
           padding 0 16
           radius $radius
           fill $tintRow
-          frame swatch
-            size 18 18
-            radius $radiusRound
-            colorField color
-          end
           text name
             size fill hug
             content {name}
@@ -104,48 +101,362 @@ board lobby 1920 1080
           end
         end
       end
+      # Two pages (character, perks) so the perk list can grow: tabs, the open one underlined
+      frame tabs
+        size fill hug
+        layout row
+        gap 8
+        visible !connecting
+        frame tabCharacter
+          size 200 48
+          layout column
+          justify center
+          align center
+          gap 4
+          fill $button
+          radius $radius
+          button lobby.tabCharacter
+          on hover fill $buttonHover
+          when {pageCharacter} fill $tintMoon
+          text label
+            key lobby.tabCharacter
+            fontSize 24
+            color $textDim
+            when {pageCharacter} color $text
+          end
+        end
+        frame tabPerks
+          size 200 48
+          layout column
+          justify center
+          align center
+          gap 4
+          fill $button
+          radius $radius
+          button lobby.tabPerks
+          on hover fill $buttonHover
+          when {pagePerks} fill $tintMoon
+          text label
+            key lobby.tabPerks
+            fontSize 24
+            color $textDim
+            when {pagePerks} color $text
+          end
+        end
+      end
+      # Character page: portrait cards (09_UI_ART.md 2); the chosen one has a gold rim and is shown big in both forms, with the
+      # tagger's monster form and ability
+      frame picks
+        size fill hug
+        layout row
+        gap 20
+        visible pageCharacter
+        frame setCards
+          size 504 280
+          layout row wrap
+          gap 8
+          list sets
+          frame card
+            size 120 136
+            button lobby.set
+            frame face
+              pos 0 0
+              size 120 136
+              layout column
+              align center
+              gap 2
+              padding 6
+              fill $button
+              radius $radius
+              when {selected} fill $tintMoon
+              image portrait
+                size 92 92
+                src {icon}
+              end
+              text name
+                size fill hug
+                content {name}
+                fontSize 18
+                color $textDim
+                when {selected} color $text
+                textAlign center
+              end
+            end
+            frame rim
+              pos 0 0
+              size 120 136
+              radius $radius
+              stroke 3 $escaped
+              visible selected
+            end
+          end
+        end
+        frame setDetail
+          size fill hug
+          layout column
+          gap 6
+          visible hasChoice
+          text setName
+            size fill hug
+            content {setName}
+            fontSize 34
+            font $display
+            color $text
+          end
+          frame forms
+            size fill hug
+            layout row
+            gap 12
+            frame survivorForm
+              size 150 hug
+              layout column
+              align center
+              gap 2
+              image survivorPortrait
+                size 150 150
+                src {setSurvivorPortrait}
+              end
+              text label
+                key lobby.survivorForm
+                fontSize 18
+                color $survivor
+              end
+            end
+            frame taggerForm
+              size 150 hug
+              layout column
+              align center
+              gap 2
+              image taggerPortrait
+                size 150 150
+                src {setTaggerPortrait}
+              end
+              text label
+                key lobby.taggerForm
+                fontSize 18
+                color $tagger
+              end
+            end
+          end
+          text setMonster
+            size fill hug
+            content {setMonster}
+            fontSize 20
+            color $text
+          end
+          text abilityLabel
+            size fill hug
+            key lobby.ability
+            fontSize 17
+            color $textDim
+          end
+          text setAbility
+            size fill hug
+            content {setAbility}
+            fontSize 22
+            color $tagger
+          end
+          text setAbilityDesc
+            size fill hug
+            content {setAbilityDesc}
+            fontSize 17
+            color $textDim
+          end
+        end
+      end
+      # Perk page: diamonds (09_UI_ART.md 3), the chosen one lit with a gold rim; its name and what it does on the right
+      frame perkPage
+        size fill hug
+        layout column
+        gap 18
+        visible pagePerks
+        frame perkRow1
+          size fill hug
+          layout row
+          align center
+          gap 14
+          text perkLabel1
+            size 150 hug
+            key lobby.perk1
+            fontSize 20
+            color $textDim
+          end
+          frame perkTiles1
+            size hug hug
+            layout row
+            gap 6
+            list perks1
+            frame perk
+              size 56 56
+              button lobby.perk1
+              image tile
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond.png
+                tint $ink2
+                when {selected} tint $tintMoon
+              end
+              image icon
+                pos 12 12
+                size 32 32
+                src {icon}
+                tint $textDim
+                when {selected} tint $text
+              end
+              image rim
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond_rim.png
+                tint $escaped
+                visible selected
+              end
+            end
+          end
+          frame perkText1
+            size fill hug
+            layout column
+            gap 2
+            text name
+              size fill hug
+              content {perk1Name}
+              fontSize 22
+              color $text
+            end
+            text desc
+              size fill hug
+              content {perk1Desc}
+              fontSize 17
+              color $textDim
+            end
+          end
+        end
+        frame perkRow2
+          size fill hug
+          layout row
+          align center
+          gap 14
+          text perkLabel2
+            size 150 hug
+            key lobby.perk2
+            fontSize 20
+            color $textDim
+          end
+          frame perkTiles2
+            size hug hug
+            layout row
+            gap 6
+            list perks2
+            frame perk
+              size 56 56
+              button lobby.perk2
+              image tile
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond.png
+                tint $ink2
+                when {selected} tint $tintMoon
+              end
+              image icon
+                pos 12 12
+                size 32 32
+                src {icon}
+                tint $textDim
+                when {selected} tint $text
+              end
+              image rim
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond_rim.png
+                tint $escaped
+                visible selected
+              end
+            end
+          end
+          frame perkText2
+            size fill hug
+            layout column
+            gap 2
+            text name
+              size fill hug
+              content {perk2Name}
+              fontSize 22
+              color $text
+            end
+            text desc
+              size fill hug
+              content {perk2Desc}
+              fontSize 17
+              color $textDim
+            end
+          end
+        end
+        frame perkRow3
+          size fill hug
+          layout row
+          align center
+          gap 14
+          text perkLabel3
+            size 150 hug
+            key lobby.perk3
+            fontSize 20
+            color $textDim
+          end
+          frame perkTiles3
+            size hug hug
+            layout row
+            gap 6
+            list perks3
+            frame perk
+              size 56 56
+              button lobby.perk3
+              image tile
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond.png
+                tint $ink2
+                when {selected} tint $tintMoon
+              end
+              image icon
+                pos 12 12
+                size 32 32
+                src {icon}
+                tint $textDim
+                when {selected} tint $text
+              end
+              image rim
+                pos 0 0
+                size 56 56
+                src ui/icons/perk_diamond_rim.png
+                tint $escaped
+                visible selected
+              end
+            end
+          end
+          frame perkText3
+            size fill hug
+            layout column
+            gap 2
+            text name
+              size fill hug
+              content {perk3Name}
+              fontSize 22
+              color $text
+            end
+            text desc
+              size fill hug
+              content {perk3Desc}
+              fontSize 17
+              color $textDim
+            end
+          end
+        end
+      end
       frame mine
         size fill hug
         layout row
         align center
         gap 12
         visible !connecting
-        text choiceLabel
-          key lobby.choice
-          visible hasChoice
-          fontSize 22
-          color $textDim
-        end
-        frame choice
-          size 260 52
-          visible hasChoice
-          layout row
-          justify center
-          align center
-          gap 12
-          fill $button
-          stroke 1 $panelStroke
-          radius $radius
-          select choice set.flame,set.frost,set.shadow,set.vine
-          on hover fill $buttonHover
-          text arrowLeft
-            content <
-            fontSize 22
-            color $textDim
-          end
-          text value
-            size 150 hug
-            content {option}
-            fontSize 24
-            color $text
-            textAlign center
-          end
-          text arrowRight
-            content >
-            fontSize 22
-            color $textDim
-          end
-        end
         frame spacer
           size fill 1
         end
@@ -166,150 +477,6 @@ board lobby 1920 1080
             fontSize 24
             color $text
           end
-        end
-      end
-      frame perkRow1
-        size fill hug
-        layout row
-        align center
-        gap 12
-        visible !connecting
-        text perkLabel1
-          size 160 hug
-          key lobby.perk1
-          fontSize 22
-          color $textDim
-        end
-        frame perkSelect1
-          size 260 52
-          layout row
-          justify center
-          align center
-          gap 12
-          fill $button
-          stroke 1 $panelStroke
-          radius $radius
-          select perk1 perk.quick_hands,perk.sealing_sill,perk.boil_over,perk.hunters_eye
-          on hover fill $buttonHover
-          text arrowLeft
-            content <
-            fontSize 22
-            color $textDim
-          end
-          text value
-            size 150 hug
-            content {option}
-            fontSize 24
-            color $text
-            textAlign center
-          end
-          text arrowRight
-            content >
-            fontSize 22
-            color $textDim
-          end
-        end
-        text perkDesc1
-          size fill hug
-          content {perk1Desc}
-          fontSize 18
-          color $textDim
-        end
-      end
-      frame perkRow2
-        size fill hug
-        layout row
-        align center
-        gap 12
-        visible !connecting
-        text perkLabel2
-          size 160 hug
-          key lobby.perk2
-          fontSize 22
-          color $textDim
-        end
-        frame perkSelect2
-          size 260 52
-          layout row
-          justify center
-          align center
-          gap 12
-          fill $button
-          stroke 1 $panelStroke
-          radius $radius
-          select perk2 perk.dash,perk.breakfall,perk.leap,perk.shadow_step
-          on hover fill $buttonHover
-          text arrowLeft
-            content <
-            fontSize 22
-            color $textDim
-          end
-          text value
-            size 150 hug
-            content {option}
-            fontSize 24
-            color $text
-            textAlign center
-          end
-          text arrowRight
-            content >
-            fontSize 22
-            color $textDim
-          end
-        end
-        text perkDesc2
-          size fill hug
-          content {perk2Desc}
-          fontSize 18
-          color $textDim
-        end
-      end
-      frame perkRow3
-        size fill hug
-        layout row
-        align center
-        gap 12
-        visible !connecting
-        text perkLabel3
-          size 160 hug
-          key lobby.perk3
-          fontSize 22
-          color $textDim
-        end
-        frame perkSelect3
-          size 260 52
-          layout row
-          justify center
-          align center
-          gap 12
-          fill $button
-          stroke 1 $panelStroke
-          radius $radius
-          select perk3 perk.lightweight,perk.dead_hard,perk.herb_sense,perk.steady_hands
-          on hover fill $buttonHover
-          text arrowLeft
-            content <
-            fontSize 22
-            color $textDim
-          end
-          text value
-            size 150 hug
-            content {option}
-            fontSize 24
-            color $text
-            textAlign center
-          end
-          text arrowRight
-            content >
-            fontSize 22
-            color $textDim
-          end
-        end
-        text perkDesc3
-          size fill hug
-          content {perk3Desc}
-          fontSize 18
-          color $textDim
         end
       end
       text status

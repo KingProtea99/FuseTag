@@ -1,52 +1,52 @@
-# Perks and abilities on scenes/tests/perks_a.scene (the graybox with every seat's loadout fixed; seed 1). Slots 2 (Shadow) and 3 (Vine)
+# Perks and abilities on scenes/tests/perks_a.scene (the graybox with every seat's loadout fixed; seed 2). Slots 2 (Shadow) and 3 (Vine)
 # start as taggers. Tagger perks follow the player and work only while they are a tagger; Quick Hands opens cabinets in 1 s.
 # First trigger of each perk and ability:
-#   QuickHands: first counted at 8539.
-#   Sealing Sill: a survivor vaults window 0 at 4137: sealed until the vault ends + 15 s (4614).
+#   QuickHands: first counted at 1941.
+#   Sealing Sill: a survivor vaults window 0 at 1325: sealed until the vault ends + 15 s (1826).
 #   Dash: slot 0 at tick 92: 1.5x until 182, exhausted for 40 s.
-#   Leap: slot 4 vaults while running at 861 in 18 ticks instead of 27.
-#   Shadow Step: slot 5 at 795: crouched running until 915.
-#   Dead Hard: slot 7 at 431: attacks withstood until 446 (0.5 s).
-#   Firewall: slot 0 at 989 (cooldown until 1889).
-#   FrostField: slot 5 at 1308 (cooldown until 2058).
-#   Blink: slot 2 at 232 (cooldown until 832).
-#   VineSnare: slot 3 at 223 (cooldown until 973).
-#   Vine Snare root: slot 1 at 2272 for 1 s.
+#   Leap: slot 7 vaults while running at 2797 in 15 ticks instead of 27.
+#   Shadow Step: slot 5 at 288: crouched running until 408.
+#   Dead Hard: slot 2 at 632: attacks withstood until 647 (0.5 s).
+#   Firewall: slot 0 at 691 (cooldown until 1591).
+#   FrostField: slot 5 at 1002 (cooldown until 1752).
+#   Blink: slot 2 at 297 (cooldown until 897).
+#   VineSnare: slot 3 at 180 (cooldown until 930).
+#   Vine Snare root: slot 2 at 1194 for 1 s.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 1
+seed 2
 scene scenes/tests/perks_a.scene
-tick 8538 perkUses[0] == 0
-tick 8539 perkUses[0] == 1
-tick 4136 perkUses[1] == 0
-tick 4137 perkUses[1] == 1
-tick 4137 windows[0].sealed.readyTick == 4614
+tick 1940 perkUses[0] == 0
+tick 1941 perkUses[0] == 1
+tick 1324 perkUses[1] == 0
+tick 1325 perkUses[1] == 1
+tick 1325 windows[0].sealed.readyTick == 1826
 tick 91 perkUses[4] == 0
 tick 92 perkUses[4] == 2
 tick 92 slots[0].perkBoost.readyTick == 182
 tick 92 slots[0].perkBoostMul == 1.5
 tick 92 slots[0].exhaust == 1200
-tick 860 perkUses[6] == 0
-tick 861 perkUses[6] == 1
-tick 861 slots[4].action == Vault
-tick 861 slots[4].moveTicks == 18
-tick 794 perkUses[7] == 0
-tick 795 perkUses[7] == 1
-tick 795 slots[5].shadow.readyTick == 915
-tick 430 perkUses[9] == 0
-tick 431 perkUses[9] == 1
-tick 431 slots[7].deadHard.readyTick == 446
-tick 988 abilityUses[0] == 0
-tick 989 abilityUses[0] == 1
-tick 989 slots[0].abilityReady.readyTick == 1889
-tick 1307 abilityUses[1] == 0
-tick 1308 abilityUses[1] == 1
-tick 1308 slots[5].abilityReady.readyTick == 2058
-tick 231 abilityUses[2] == 0
-tick 232 abilityUses[2] == 1
-tick 232 slots[2].abilityReady.readyTick == 832
-tick 222 abilityUses[3] == 0
-tick 223 abilityUses[3] == 1
-tick 223 slots[3].abilityReady.readyTick == 973
-tick 2271 vineHits == 0
-tick 2272 vineHits == 1
-tick 2272 slots[1].rooted.readyTick == 2302
+tick 2796 perkUses[6] == 0
+tick 2797 perkUses[6] == 1
+tick 2797 slots[7].action == Vault
+tick 2797 slots[7].moveTicks == 15
+tick 287 perkUses[7] == 0
+tick 288 perkUses[7] == 1
+tick 288 slots[5].shadow.readyTick == 408
+tick 631 perkUses[9] == 0
+tick 632 perkUses[9] == 1
+tick 632 slots[2].deadHard.readyTick == 647
+tick 690 abilityUses[0] == 0
+tick 691 abilityUses[0] == 1
+tick 691 slots[0].abilityReady.readyTick == 1591
+tick 1001 abilityUses[1] == 0
+tick 1002 abilityUses[1] == 1
+tick 1002 slots[5].abilityReady.readyTick == 1752
+tick 296 abilityUses[2] == 0
+tick 297 abilityUses[2] == 1
+tick 297 slots[2].abilityReady.readyTick == 897
+tick 179 abilityUses[3] == 0
+tick 180 abilityUses[3] == 1
+tick 180 slots[3].abilityReady.readyTick == 930
+tick 1193 vineHits == 0
+tick 1194 vineHits == 1
+tick 1194 slots[2].rooted.readyTick == 1224

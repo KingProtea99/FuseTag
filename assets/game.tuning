@@ -1,2 +1,5 @@
 # MealKit tuning (Tuning). Edit it in the editor's [Tuning] panel.
 @format tuning 1
+move.floatHeight 0.1
+move.floatSpring 400
+move.floatDamping 30

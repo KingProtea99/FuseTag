@@ -26,7 +26,7 @@ tick 233 slots[0].immune.readyTick == 533
 tick 233 slots[0].immuneFrom == 4
 tick 233 slots[0].swaps == 1
 tick 233 slots[1].action == None
-# Later swaps keep the two taggers: 4 by 677
-tick 677 swaps == 4
-tick 677 slots[5].role == Tagger
-tick 677 slots[6].role == Survivor
+# Later swaps keep the two taggers: 3 by 677
+tick 677 swaps == 3
+tick 677 slots[5].role == Survivor
+tick 677 slots[6].role == Tagger

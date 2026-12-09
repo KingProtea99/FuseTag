@@ -1,5 +1,8 @@
-// Cabinets: a survivor holds interact for cabinetEnter in front of an empty cabinet's door to hide inside, and holds it for
-// cabinetExit to come back out in front of the door. Hidden survivors have no body (ghost inside the box) and can't be seen, hit,
+// Cabinets: a survivor taps Space in front of an empty cabinet's door and the enter motion runs to its end on its own (like a vault):
+// cabinetEnter walking (quiet), cabinetEnterFast running (a loud noise). Tapping Space again inside starts the leave motion the same way:
+// cabinetExit, or cabinetExitFast with the run button held (loud). A hit cancels either motion. A cabinet just left is locked for cabinetLock
+// (no popping in and out in front of a tagger). docs/IMPROVEMENTS_2026-12-09b.md 4.3.
+// `quickLatch` keeps a Space that is still down from starting the next motion at once. Hidden survivors have no body (ghost inside the box) and can't be seen, hit,
 // healed or grabbed. A tagger holds interact for cabinetOpen at the door: with a survivor inside, the two swap roles on the spot
 // (whatever the survivor's state); empty, nothing happens. One user per cabinet at a time (entering, leaving or opening).
 // Hidden is a rendering rule only: every peer holds the full state (docs/ENGINE_NOTES.md).
@@ -31,6 +34,7 @@ u32 doorTarget(const World& world, u32 slot) {
     f32 bestD2 = world.tuning.cabinetRange * world.tuning.cabinetRange;
     for (u32 i = 0; i < s.cabinetCount; ++i) {
         if (s.cabinets[i].user != kNoSlot || !sameFloor(world, *pawn, s.cabinets[i].floor)) continue;
+        if (isSurvivor(s.slots[slot]) && !s.cabinets[i].lock.ready(s.tick)) continue; // just left
         const f32 d2 = flatDistance2(pawn->position, doorSpot(world, s.cabinets[i]));
         if (d2 <= bestD2 && (best == kNoSlot || d2 < bestD2)) best = i, bestD2 = d2;
     }
@@ -94,9 +98,10 @@ void leaveCabinet(World& world, u32 slot) {
     if (p.cabinet >= s.cabinetCount) return;
     CabinetSpot& c = s.cabinets[p.cabinet];
     c.occupant = kNoSlot;
+    c.lock.start(s.tick, world.tuning.cabinetLock);
     p.cabinet = kNoSlot;
     if (Pawn* pawn = s.pawns.get(p.pawn)) pawn->position = doorSpot(world, c);
-    if (!(isSurvivor(p) && p.health == Health::Downed)) setGhost(world, slot, false);
+    setGhost(world, slot, false); // the body the state asks for (a ragdoll when downed)
     world.events.push(makeEvent(EventKind::CabinetLeave, static_cast<u8>(slot), c.center, 0.0f));
 }
 
@@ -111,19 +116,21 @@ void updateCabinets(World& world) {
         const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
         switch (p.action) {
         case Action::Enter:
-            if (!held || !survivor || hidden(p) || !atDoor(world, slot, p.actionTarget) || s.cabinets[p.actionTarget].occupant != kNoSlot) {
+            if (!survivor || hidden(p) || !atDoor(world, slot, p.actionTarget) || s.cabinets[p.actionTarget].occupant != kNoSlot) {
                 cancelAction(world, slot);
-            } else if (++p.actionTicks >= t.cabinetEnter.value) {
+            } else if (++p.actionTicks >= std::max(p.moveTicks, 1u)) {
                 const u32 c = p.actionTarget;
                 endAction(world, slot);
                 hide(world, slot, c);
+                p.quickLatch = held;
             }
             continue;
         case Action::Leave:
-            if (!held || !hidden(p)) cancelAction(world, slot);
-            else if (++p.actionTicks >= t.cabinetExit.value) {
+            if (!hidden(p)) cancelAction(world, slot);
+            else if (++p.actionTicks >= std::max(p.moveTicks, 1u)) {
                 endAction(world, slot);
                 leaveCabinet(world, slot);
+                p.quickLatch = held;
             }
             continue;
         case Action::Open:
@@ -136,9 +143,16 @@ void updateCabinets(World& world) {
             continue;
         default: break;
         }
-        if (p.action != Action::None || !held) continue;
-        if (hidden(p)) { // inside: holding interact goes back out
-            if (survivor && s.cabinets[p.cabinet].user == kNoSlot) startAction(world, slot, Action::Leave, p.cabinet);
+        if (!held) p.quickLatch = false;
+        if (p.action != Action::None || !held || p.quickLatch) continue;
+        if (hidden(p)) { // inside: tapping Space again goes back out
+            if (survivor && s.cabinets[p.cabinet].user == kNoSlot) {
+                const bool fast = (heldButtons(world, slot) & kButtonRun) != 0;
+                const u32 c = p.cabinet;
+                startAction(world, slot, Action::Leave, c);
+                p.moveTicks = fast ? t.cabinetExitFast.value : t.cabinetExit.value;
+                if (fast) loudNoise(world, slot, s.cabinets[c].center);
+            }
             continue;
         }
         if (!survivor && !tagger) continue;
@@ -148,7 +162,10 @@ void updateCabinets(World& world) {
             startAction(world, slot, Action::Open, c);
             world.events.push(makeEvent(EventKind::CabinetOpenStart, static_cast<u8>(slot), s.cabinets[c].center, 0.0f));
         } else if (s.cabinets[c].occupant == kNoSlot) {
+            const bool fast = p.running;
             startAction(world, slot, Action::Enter, c);
+            p.moveTicks = fast ? t.cabinetEnterFast.value : t.cabinetEnter.value;
+            if (fast) loudNoise(world, slot, s.cabinets[c].center);
             world.events.push(makeEvent(EventKind::CabinetEnter, static_cast<u8>(slot), s.cabinets[c].center, 0.0f));
         }
     }

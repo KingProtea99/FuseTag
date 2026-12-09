@@ -42,9 +42,15 @@ MEALKIT_STRUCT(LobbyRowVm) {
     MEALKIT_FIELD(bool, ready, false, "준비");
     MEALKIT_FIELD(bool, host, false, "방장");
     MEALKIT_FIELD(bool, you, false, "나");
-    MEALKIT_FIELD(mealkit::Color, color, {}, "플레이어 색");
     MEALKIT_FIELD(std::string, ping, {}, "호스트와의 왕복 시간 (\"45 ms\", 방장·혼자는 비어 있다)");
     MEALKIT_FIELD(std::string, input, {}, "입력 장치 (키보드/마우스, 게임패드, 터치. 혼자는 비어 있다)");
+};
+
+// A card to pick in the lobby (docs/IMPROVEMENTS_2026-12-09c/09_UI_ART.md 2, 3): a set's portrait card or a perk's diamond
+MEALKIT_STRUCT(PickCardVm) {
+    MEALKIT_FIELD(std::string, icon, {}, "그림 (초상화, 퍽 아이콘)");
+    MEALKIT_FIELD(std::string, name, {}, "이름");
+    MEALKIT_FIELD(bool, selected, false, "내가 고름");
 };
 
 MEALKIT_VIEWMODEL(LobbyVm) {
@@ -68,6 +74,23 @@ MEALKIT_VIEWMODEL(LobbyVm) {
     MEALKIT_FIELD(std::string, slowWarning, {}, "핑이 입력 지연 상한보다 큰 사람 (매치가 멈칫거린다)");
     MEALKIT_FIELD(std::string, version, {}, "게임 버전 (v0.1.0 (커밋))");
     MEALKIT_LIST(LobbyRowVm, players, mealkit::session::kMaxPlayers, "플레이어");
+    // Pictures instead of select boxes: set cards (portraits), perk diamonds; the chosen one is described beside them
+    MEALKIT_LIST(PickCardVm, sets, 8, "세트 카드 (초상화)");
+    MEALKIT_LIST(PickCardVm, perks1, 4, "술래 퍽 마름모");
+    MEALKIT_LIST(PickCardVm, perks2, 4, "기동력 퍽 마름모");
+    MEALKIT_LIST(PickCardVm, perks3, 4, "변수 퍽 마름모");
+    MEALKIT_FIELD(std::string, setName, {}, "고른 세트 이름");
+    MEALKIT_FIELD(std::string, setMonster, {}, "고른 캐릭터가 술래일 때의 괴물 모습 (\"술래가 되면: 늑대인간\")");
+    MEALKIT_FIELD(std::string, setAbility, {}, "고른 캐릭터의 술래 능력 이름");
+    MEALKIT_FIELD(std::string, setAbilityDesc, {}, "고른 캐릭터의 술래 능력 설명");
+    // Two pages: character and perks (tabs)
+    MEALKIT_FIELD(bool, pagePerks, false, "퍽 페이지를 보는 중");
+    MEALKIT_FIELD(bool, pageCharacter, true, "캐릭터 페이지를 보는 중");
+    MEALKIT_FIELD(std::string, setSurvivorPortrait, {}, "고른 세트 생존자 초상화 (큰 미리보기)");
+    MEALKIT_FIELD(std::string, setTaggerPortrait, {}, "고른 세트 술래 초상화");
+    MEALKIT_FIELD(std::string, perk1Name, {}, "고른 술래 퍽 이름");
+    MEALKIT_FIELD(std::string, perk2Name, {}, "고른 기동력 퍽 이름");
+    MEALKIT_FIELD(std::string, perk3Name, {}, "고른 변수 퍽 이름");
     MEALKIT_LIST(ChatLineVm, chat, 8, "채팅 (최근)");
     MEALKIT_FIELD(std::string, chatDraft, {}, "보낼 채팅 (글자 입력)");
 };
@@ -83,7 +106,6 @@ MEALKIT_STRUCT(ResultRowVm) {
     MEALKIT_FIELD(mealkit::u32, score, 0, "점수 (게임이 정한 수, FlowGame::score)");
     MEALKIT_FIELD(bool, you, false, "나");
     MEALKIT_FIELD(bool, winner, false, "1위");
-    MEALKIT_FIELD(mealkit::Color, color, {}, "플레이어 색");
 };
 
 MEALKIT_VIEWMODEL(ResultsVm) {

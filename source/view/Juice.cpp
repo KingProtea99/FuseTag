@@ -55,6 +55,13 @@ void Juice::onEvent(const GameEvent& e, const World& world, u8 localPlayer, f64 
         addLight(e.position + Vec3{0.0f, 0.5f, 0.0f}, t.tagLightRange, t.tagLight, t.tagLightSeconds, now);
         if (e.player == localPlayer || e.other == localPlayer) m_fov.kick(t.fovTagKick * 0.5f);
         break;
+    case EventKind::Push:
+        if (fx) fx->squash.kick(t.attackKick);
+        if (other) {
+            other->squash.kick(t.hitKick * 0.5f); // const-ok: a shove is softer than a hit
+            other->flashUntil = now + t.flashSeconds;
+        }
+        break;
     case EventKind::Downed:
         if (fx) fx->squash.kick(t.hitKick);
         break;
@@ -62,6 +69,8 @@ void Juice::onEvent(const GameEvent& e, const World& world, u8 localPlayer, f64 
         if (fx) fx->squash.kick(t.holdEndKick);
         break;
     case EventKind::Swap:
+        if (fx) fx->transformedAt = now;
+        if (other) other->transformedAt = now;
         if (fx) {
             fx->squash.kick(t.tagTaggerKick);
             fx->flashUntil = now + t.flashSeconds;
@@ -100,16 +109,6 @@ void Juice::update(const World& world, const std::array<Vec3, session::kMaxPlaye
 
     const bool localIn = m_local < s.playerCount;
     m_localDowned = localIn && isSurvivor(s.slots[m_local]) && s.slots[m_local].health == Health::Downed;
-    m_nearTagger = kNoSlot;
-    if (localIn && isSurvivor(s.slots[m_local]) && has[m_local]) {
-        f32 best = 0.0f;
-        for (u32 slot = 0; slot < s.playerCount; ++slot) {
-            if (!isTagger(s.slots[slot]) || !has[slot]) continue;
-            const Vec3 d = positions[slot] - positions[m_local];
-            const f32 d2 = d.x * d.x + d.z * d.z;
-            if (m_nearTagger == kNoSlot || d2 < best) m_nearTagger = slot, best = d2;
-        }
-    }
 
     for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) {
         PawnFx& fx = m_pawns[slot];
@@ -162,7 +161,24 @@ void Juice::update(const World& world, const std::array<Vec3, session::kMaxPlaye
         mySpeed = std::sqrt(v.x * v.x + v.z * v.z);
     }
     m_dip.update(0.0f, t.dipFrequency, t.dipDamping, dt);
-    m_fov.update(t.fovSpeed * std::min(mySpeed / t.runSpeed, 1.0f), t.fovFrequency, t.fovDamping, dt);
+    // Beyond the usual pace (a boost: hit, swap, perk) the view widens a lot and the speed lines come in; the reference is the role's own run speed
+    m_speedK = 0.0f;
+    if (m_local < session::kMaxPlayers && has[m_local] && m_local < world.state.playerCount) {
+        const PlayerSlot& me = world.state.slots[m_local];
+        const f32 base = (me.role == Role::Tagger ? world.tuning.taggerSpeed : world.tuning.survivorRun) * world.tuning.speedScale;
+        const f32 from = base * t.speedEffectStart, to = base * std::max(t.speedEffectFull, t.speedEffectStart + 0.01f); // const-ok: no empty range
+        m_speedK = std::clamp((mySpeed - from) / (to - from), 0.0f, 1.0f);
+    }
+    // Running widens the view by fovRun: from walking pace (survivors; half the speed for taggers) up to the role's run speed
+    f32 runK = std::min(mySpeed / std::max(t.runSpeed, 0.1f), 1.0f); // const-ok: no divide by zero
+    if (m_local < session::kMaxPlayers && has[m_local] && m_local < world.state.playerCount) {
+        const PlayerSlot& me = world.state.slots[m_local];
+        const bool tagger = me.role == Role::Tagger;
+        const f32 run = (tagger ? world.tuning.taggerSpeed : world.tuning.survivorRun) * world.tuning.speedScale;
+        const f32 walk = tagger ? run * 0.5f : world.tuning.walk * world.tuning.speedScale; // const-ok: taggers have no walk
+        runK = std::clamp((mySpeed - walk) / std::max(run - walk, 0.1f), 0.0f, 1.0f); // const-ok: no divide by zero
+    }
+    m_fov.update(t.fovRun * runK + (t.fovSpeed - t.fovRun) * m_speedK, t.fovFrequency, t.fovDamping, dt);
 
     m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [now](const Light& l) { return now >= l.end; }), m_lights.end());
 }
@@ -208,18 +224,6 @@ void Juice::ghosts(std::vector<Ghost>& out) const {
         for (u32 k = 1; k < fx.trailCount; ++k) // [0] is about where the body is now
             out.push_back({slot, fx.trail[k], 1.0f - static_cast<f32>(k) / static_cast<f32>(fx.trailCount)});
     }
-}
-
-bool Juice::hunterArrow(Vec3& at, Quat& rotation, f32& strength) const {
-    if (m_local >= m_has.size() || !m_has[m_local] || m_nearTagger == kNoSlot || !m_has[m_nearTagger]) return false;
-    const Vec3 d{m_positions[m_nearTagger].x - m_positions[m_local].x, 0.0f, m_positions[m_nearTagger].z - m_positions[m_local].z};
-    const f32 dist = std::sqrt(d.x * d.x + d.z * d.z);
-    if (dist >= m_t.arrowRange || dist < 0.01f) return false; // const-ok: overlapping
-    const Vec3 dir = d / dist;
-    strength = 1.0f - dist / m_t.arrowRange;
-    at = m_positions[m_local] + dir * m_t.arrowDistance + Vec3{0.0f, -0.85f, 0.0f}; // const-ok: just above the floor
-    rotation = quatFromAxisAngle({0, 1, 0}, std::atan2(dir.x, dir.z));
-    return true;
 }
 
 void Juice::addLights(std::vector<render::PointLight>& lights) const {
