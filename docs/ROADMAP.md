@@ -170,7 +170,7 @@ one survivor escapes and taggers make 60-70 swaps, as in M3/M4.
 - [x] Survivor: herbs in nearest-first order, cauldron, flee inside the terror radius, windows and barriers, heal nearby downed, hide in cabinets sometimes, miss timing checks at a tunable rate.
 - [x] Statue: move in front of nearby taggers.
 - [x] Bot debug view (goal, path, current herb target) in the debug UI.
-- [ ] Balance check: 20 recorded bot matches; median escapes and swaps per match written down here.
+- [x] Balance check (2026-12-10, `scenes/academy.scene`, seeds 1..20, 10-minute match): median escapes **3.0** (mean 2.85, range 1..4; 20/20 matches had ≥1 escape; first escape median **116.2 s**), median swaps **49.5** (mean 49.85, range 30..71; median hits 97.0, downs 44.5, cabinet catches 6.5).
 
 ---
 
@@ -186,46 +186,50 @@ Done 2026-12-08 (one commit each): the details and what was left out are in the 
 - [x] 7 HUD layout like DbD, event feed, transient role banner.
 - [x] 8 `art/blender/import_pack.py` (target heights, triangle budget, clip filter, mesh drop, glTF export, optional palette atlas) and `art/atlas/palette.png`.
 - [x] 9 Shoulder offset camera, tagger camera profile, and the eight KayKit set forms on one shared rig (`sets.table` model columns, `kaykit.anim`); credits in `ASSETS.md`.
-- [ ] Props: the KayKit packs have no cauldron or wardrobe (Dungeon Remastered, Halloween Bits and Furniture Bits are downloaded, unused). Pick substitutes or another pack (Quaternius), then model the windows, cabinets, cauldrons and herb sources in `drawMapObjects`.
-- [ ] Characters: the eight forms are 4000-6000 triangles (budget 4000); the player-color waist sash is a box, replace it with a tinted sash mesh. Retune `taggerScale` now that forms are 1.7 m (frost 1.45 and shadow 1.55 are tall).
-- [ ] Lobby 3D stage (`scenes/lobby.scene`), perk icon grid and icons, results screen in the DbD structure.
-- [ ] Prompt target chosen with the camera direction (cos > 0.5) in the same function the systems use; outline highlight when models exist.
-- [ ] A ring for the timing check (the UI has no arcs yet), swap slide animation in the status list.
+- [x] Props: `window.glb`, `cabinet.glb`, `barrier.glb`, `barrier_scroll.glb`, `cauldron.glb`, `herb_source.glb`, and `herb_*.glb` (`make_object_props.py`) are modeled and drawn in `drawMapObjects` / `drawPickups`.
+- [x] Characters (superseded 2026-12-09): the player-color waist sash was removed, and `Draw.cpp` now draws floating capsule characters (`capsule/` + `prop_*.glb`) and per-set tagger `monster/` parts (`sets.table` `taggerScale`, falling back to `forms/`). Remaining character polish moves to M8 / `IMPROVEMENTS_2026-12-09c/03_CHARACTER.md`.
+- [x] Perk icon grid and icons (`assets/ui/icons/perk_*.png`, `lobby.ui`).
+- [ ] Lobby 3D stage (`scenes/lobby.scene`) and results screen in the DbD structure (`results.ui` still uses rank/score rows).
+- [ ] Prompt target chosen with the camera direction (cos > 0.5) in the same function the systems use; outline highlight when models exist (`Vfx.cpp` currently draws a soft glow highlight).
+- [x] Timing check ring & swap slide (superseded 2026-12-09): timing check needle was replaced by the 2D cauldron reverse-stirring stage (`cauldronStage` in `hud.ui`), and the split status list by the fixed-order 8-seat top portrait bar (`bar`).
 - [ ] Re-tune `footprintLife` and the bots' walk/run split after playtests (walking is the default now).
 
 ## M6. Loadout, HUD and screens (Deadlock layout)
 
-The first two lines and the HUD/crosshair lines below were done as part of the DbD overhaul above (functional versions): a DbD-style screen replaces the layout described here.
+The layout was shifted to the DbD-style screen and later 1st/2nd improvements (`IMPROVEMENTS_2026-12-09.md`, `IMPROVEMENTS_2026-12-09b.md`).
 
-- [ ] Lobby / loadout screen: player color, 4 set cards, 3 perk slots, last choice as default.
-- [ ] Top portrait bar: 2 taggers left, 6 survivors right, state icons, time left.
-- [ ] Bottom ability bar: tagger (attack, ability cooldown radial, perk) / survivor (3 herb slots, exhaustion gauge, wildcard perk, cauldron progress).
-- [ ] Crosshair ring for every hold interaction and the timing check needle.
-- [ ] World markers: my herb sources with stock, cauldrons (in use / kicked), dropped herbs I need, pings (`ping` action, confirmed command).
-- [ ] Statue choice popup, banners (swap, escape, endgame), results (escape order and times, stats).
-- [ ] `SaveData`: matches, escapes, fastest escape (overall and per set), tagger stats, last loadout.
-- [ ] All text in `assets/strings/ko.txt` (and English).
+- [x] Lobby / loadout screen: 8 set cards, 3 perk slots, last choice saved in `SaveData` (`lobby.ui`; player color was removed in 1st improvements).
+- [x] Top portrait bar: 8 seats in slot order with portraits, state icons, and herb slots (`hud.ui` `bar`; match clock removed in 1st improvements).
+- [x] Ability & perk bar: perk diamonds with radial cooldown pie (`cd_*.png`), exhaustion gauge, ability cooldown, and cauldron progress (`hud.ui` `perkRow`).
+- [x] Interaction prompt/hold bar and 2D cauldron reverse-stirring stage (`cauldronStage` in `hud.ui`).
+- [x] Statue choice popup (`hud.ui`) and banners.
+- [x] All text in `assets/strings/ko.txt` and `assets/strings/en.txt` (checked at build time).
+- [ ] World markers: `fillWorldMarks` currently shows loud noise notifications (`fillNoises`) only — still missing markers for my herb sources with stock, cauldrons (in use / kicked), dropped herbs I need, and pings (`ping` action, confirmed command).
+- [ ] Results screen with escape order, escape times, and personal stats (`results.ui` still uses rank/score rows).
+- [ ] `SaveData`: add escapes, fastest escape (overall and per set), and tagger stats (currently saves `matchesStarted`, `lobbyChoice`, `perkTagger`, `perkMobility`, `perkWildcard`, `playerName`).
 
 ## M7. Game feel
 
 Graybox art still; a muted video of a match reads clearly.
 
-- [ ] Hit: hit stop for the two involved, flash, survivor stumble + speed lines; tagger wipe pose during the slowdown.
-- [ ] Downed: drop squash, crawl wobble, a pulsing marker; recovery stand-up pop.
-- [ ] Swap: a short transform (dissolve or spin + color swap) on both, with the new tagger's held "fuming" loop reused from the fuse version.
-- [ ] Cauldron: light pillar and bubbles while stirring, progress-colored liquid, fail explosion (green smoke, shake by distance), kick recoil.
-- [ ] Escape: swirl into a statue, gold sparkle only for the escaper's own screen.
-- [ ] Barrier raise and stun, window vault stretch, cabinet door slam.
-- [ ] Tagger-only views: glowing footprints; survivor-only: heartbeat audio + red vignette by distance.
+- [x] Hit (`game.feedback` `Hit.local`/`HitVictim`, `Juice.cpp`, `Vfx.cpp`): hit stop for both, flash, ragdoll knockback + speed lines/embers.
+- [ ] Tagger attack wipe pose during post-hit slowdown.
+- [x] Downed (`Draw.cpp` `drawRagdollFigure`, `Vfx.cpp`): ragdoll fall/crawl, orbiting stars/bird, recovery stand-up pop.
+- [x] Swap (`Vfx.cpp` `sinceTransform`, `Juice.cpp`): smoke transform + aura flash, swap light, FOV kick.
+- [x] Cauldron (`Draw.cpp`, `hud.ui` `cauldronStage`, `game.feedback`): light pillar, 2D liquid color + bubbles, fail smoke/shake, kick recoil.
+- [x] Escape flash (`Escaped.local` gold screen flash, `Escaped` stars/shake); [ ] swirl-into-statue transform on the pawn.
+- [x] Barrier raise overshoot/flash and stun, window vault stretch, cabinet door ajar/glow and slam feedback (`Draw.cpp`, `game.feedback`).
+- [x] Tagger-only glowing rune footprints (`Vfx.cpp` raycast + fade); survivor-only pulsing heart icon + red terror vignette (`hud.ui` `heart`/`terror`) + music tension (`GameSession.cpp`).
+- [ ] Survivor-only heartbeat audio tied to terror distance.
 
 ## M8. Art direction and characters (magic fantasy)
 
-- [ ] Style sheet in `art/style/`: palette (crimson tagger, teal survivor, gold escaped), parchment and brass UI, shape language.
-- [ ] 8 character models (4 sets × tagger and survivor forms) from `art/blender/make_models.py`, tinted by player color on trim.
+- [x] Style sheet (`docs/ART_DIRECTION.md`, `art/ui/art_direction.html`): palette (crimson/purple tagger, teal survivor, gold escaped), ink and glass UI, shape language.
+- [ ] 8 character models (4 sets × tagger and survivor forms) finalized to art direction (currently floating `capsule/` + `monster/` placeholders and KayKit `forms/` fallback).
 - [ ] Animations: idle, run, walk, crouch, crawl (downed), attack/lunge, wipe, vault, stir, gather, heal, ability per set.
-- [ ] Props: 6 herb sources, cauldron, window, cabinet, barrier, 3+ statue looks that also stand around the map as decoration.
-- [ ] UI art (Penpot in `art/ui/`): portraits, ability and perk icons, herb icons, crosshair ring.
-- [ ] Sounds: terror heartbeat, cauldron bubbles and fail blast, vaults, cabinet, barrier, swap, escape; music with a tension parameter from the nearest tagger.
+- [x] Props: 6 herb sources + herbs (`herb_*.glb`), cauldron, window, cabinet, barrier, 5 decorative/playable statue looks (`statues.table`).
+- [x] UI art: portraits (`assets/ui/portraits/`), 12 perk icons (`perk_*.png`), radial cooldown pies (`cd_*.png`), mouse prompt icons (`mouse_*.png`), cauldron stage art (`assets/ui/cauldron/`).
+- [ ] Sounds: terror heartbeat, cauldron bubbles and fail blast, vaults, cabinet, barrier, swap, escape; music with a tension parameter from the nearest tagger (swamp ambience clips exist; chase/explore music and bespoke SFX still open or in progress).
 - [ ] Benchmark with 8 characters + all effects.
 
 ## M9. Map 1: Moonmire (swamp)
