@@ -1,22 +1,22 @@
-# Magic barriers on scenes/tests/plain.scene (eight plain bots; seed 1). Survivor slot 6 raises barriers[1] holding interact from tick 816:
-# after barrierRaise (0.3 s, 9 ticks) at 825 it is a wall (a static body). Tagger slot 1 holds interact at barriers[1] from 1170
-# and breaks it after barrierBreak (70 ticks) at 1240: the body is gone and it stays broken. Survivor slot 1 passes the raised
-# barriers[1] from tick 942 in barrierPass (1.2 s, 36 ticks).
+# Magic barriers on scenes/tests/plain.scene (eight plain bots; seed 1). Survivor slot 6 raises barriers[1] holding interact from tick 815:
+# after barrierRaise (0.3 s, 9 ticks) at 824 it is a wall (a static body). Tagger slot 3 holds interact at barriers[2] from 912
+# and breaks it after barrierBreak (70 ticks) at 982: the body is gone and it stays broken. Survivor slot 6 passes the raised
+# barriers[1] from tick 825 in barrierPass (1.2 s, 36 ticks).
 # Not covered yet: a tagger standing in the barrier when it's raised (stun) - no bot match here gets one.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 1
 scene scenes/tests/plain.scene
 tick 0 barrierCount == 3
-tick 816 slots[6].action == Raise
-tick 816 barriers[1].user == 6
-tick 824 barriers[1].state == Down
-tick 825 barriers[1].state == Raised
-tick 825 slots[6].action == None
-tick 1170 slots[1].role == Tagger
-tick 1170 slots[1].action == Break
-tick 1239 barriers[1].state == Raised
-tick 1240 barriers[1].state == Broken
-tick 1240 barriers[1].body == 4294967295
-tick 942 slots[1].role == Survivor
-tick 942 slots[1].action == Pass
-tick 942 slots[1].moveTicks == 36
+tick 815 slots[6].action == Raise
+tick 815 barriers[1].user == 6
+tick 823 barriers[1].state == Down
+tick 824 barriers[1].state == Raised
+tick 824 slots[6].action == None
+tick 912 slots[3].role == Tagger
+tick 912 slots[3].action == Break
+tick 981 barriers[2].state == Raised
+tick 982 barriers[2].state == Broken
+tick 982 barriers[2].body == 4294967295
+tick 825 slots[6].role == Survivor
+tick 825 slots[6].action == Pass
+tick 825 slots[6].moveTicks == 36

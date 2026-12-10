@@ -1,20 +1,20 @@
-# Escapes on the one-cauldron test map (the M2 graybox with eight plain bots; seed 39). Slot 2 stirs to stirTime (28 s) and escapes on
-# tick 9269: role Escaped, escape order 1, three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets
+# Escapes on the one-cauldron test map (the M2 graybox with eight plain bots; seed 11). Slot 0 stirs to stirTime (28 s) and escapes on
+# tick 14903: role Escaped, escape order 1, three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets
 # the first one, and it stays put until then (hold). The match ends on time with 1 escaped; escaped players score by escape order.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 39
+seed 11
 scene scenes/tests/one_cauldron.scene
-tick 9268 slots[2].role == Survivor
-tick 9269 slots[2].role == Escaped
-tick 9269 slots[2].escapeOrder == 1
-tick 9269 slots[2].escapeTick == 9269
-tick 9269 slots[2].statueLook == 4294967295
-tick 9269 slots[2].statueChoices[0] == 4
-tick 9269 slots[2].statueDeadline.readyTick == 9419
-tick 9269 slots[2].hold.readyTick == 9419
-tick 9269 cauldrons[0].user == 4294967295
-tick 9418 slots[2].statueLook == 4294967295
-tick 9419 slots[2].statueLook == 4
+tick 14902 slots[0].role == Survivor
+tick 14903 slots[0].role == Escaped
+tick 14903 slots[0].escapeOrder == 1
+tick 14903 slots[0].escapeTick == 14903
+tick 14903 slots[0].statueLook == 4294967295
+tick 14903 slots[0].statueChoices[0] == 0
+tick 14903 slots[0].statueDeadline.readyTick == 15053
+tick 14903 slots[0].hold.readyTick == 15053
+tick 14903 cauldrons[0].user == 4294967295
+tick 15052 slots[0].statueLook == 4294967295
+tick 15053 slots[0].statueLook == 0
 tick 723s escapedCount == 1
 tick 723s flow.phase == Results
-tick 723s slots[2].score == 8
+tick 723s slots[0].score == 8
