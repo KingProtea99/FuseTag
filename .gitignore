@@ -13,3 +13,4 @@ mealkit_editor.ini
 # Blender backups and private reference images (docs/VISUAL_OVERHAUL_2026-12-10/01_REFERENCE.md 2)
 *.blend1
 art/reference/
+__pycache__/

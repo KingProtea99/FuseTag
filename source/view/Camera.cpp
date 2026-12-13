@@ -26,7 +26,8 @@ bool GameCamera::control(Window& window, const input::Actions& actions, const Ca
     }
     if (swallowing && !actions.down("primary")) swallowing = false;
     orbiting = window.focused() && !waitingClick;
-    window.setCursorCaptured(orbiting);
+    window.setCursorCaptured(orbiting && !freeCursor);
+    window.setCursorVisible(!(orbiting && freeCursor)); // a free pointer that the game draws itself (herb mission cursor)
     Vec2 l = actions.axis2("turn"); // gamepad stick: immediately, without holding
     if (orbiting && !lockLook) l += actions.axis2("look"); // the mouse is in pixels, up is +
     look += Vec2{l.x * t.orbitSensitivity, -l.y * t.orbitSensitivity};
@@ -36,6 +37,7 @@ bool GameCamera::control(Window& window, const input::Actions& actions, const Ca
 
 void GameCamera::release(Window& window, const input::Actions& actions) {
     window.setCursorCaptured(false);
+    window.setCursorVisible(true);
     orbiting = false;
     // A menu click (resume, close results) is the player's own choice: no extra click to capture, but a click still held when
     // play resumes isn't passed on either

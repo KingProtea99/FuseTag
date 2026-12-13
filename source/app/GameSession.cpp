@@ -175,10 +175,12 @@ void GameSession::updateMission(game::GameContext& ctx, bool mouseFree, f32 dt) 
         m_mission.stop();
         return;
     }
-    const Vec2 mouse = mouseFree ? ctx.actions.axis2("look") : Vec2{};
+    // The mission cursor is the free OS pointer (GameCamera::freeCursor), read in board units of the mission screen
+    Vec2 pointer;
+    if (mouseFree) pointer = ctx.ui.screenToBoard(m_missionScreen, ctx.window.input().mouseX(), ctx.window.input().mouseY());
     const bool down = mouseFree && ctx.actions.down("primary");
     const bool pressed = mouseFree && ctx.actions.pressed("primary");
-    m_mission.update(dt, mouse, down, pressed, t);
+    m_mission.update(dt, mouseFree ? &pointer : nullptr, down, pressed, t);
     ctx.ui.bind(m_missionScreen, m_mission.vm);
     if (!on || m_mission.result() == MissionGame::Result::None) return;
     const bool success = m_mission.result() == MissionGame::Result::Success;
@@ -253,6 +255,7 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         // Stirring and herb missions take the mouse: the camera holds still
         m_camera.lockLook = (me < now.playerCount && (now.slots[me].action == Action::Stir || now.slots[me].action == Action::Gather)) ||
                             m_hudVm.bigMap; // the big map holds the view still (moving still works)
+        m_camera.freeCursor = m_mission.active() && m_mission.result() == MissionGame::Result::None;
         const bool captured = m_camera.control(ctx.window, ctx.actions, look.camera);
         if (captured) m_input.poll(ctx.actions);
         updateMission(ctx, captured, static_cast<f32>(dt));

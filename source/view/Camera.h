@@ -17,6 +17,7 @@ struct GameCamera {
     bool orbiting = false;
     bool waitingClick = false; // window focus came back: the cursor is free until the first click
     bool swallowing = false;  // that click is still held: not passed on to the controls
+    bool freeCursor = false;  // herb mission: the OS pointer is free (visible, not held at the center) and is the mission cursor
     bool lockLook = false;    // stirring: the mouse circles the ladle, the camera holds still
     mealkit::Vec2 look;
     mealkit::f32 zoom = 0.0f;

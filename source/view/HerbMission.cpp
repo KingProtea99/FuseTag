@@ -12,6 +12,8 @@ namespace {
 enum Kind : u32 { Moonpetal, Embermoss, Frostroot, Starcap, Mandrake, Wispbloom };
 
 constexpr f32 kDotHalf = 28.0f;       // const-ok: the dots are 56 x 56 in the .ui files
+constexpr f32 kWindowX = (1920.0f - kMissionWidth) * 0.5f;   // const-ok: the window is centered on the 1920 x 1080 board (assets/ui/herb_*.ui)
+constexpr f32 kWindowY = (1080.0f - kMissionHeight) * 0.5f;  // const-ok: same
 constexpr f32 kCursorHalf = 14.0f;    // const-ok: the cursor is 28 x 28
 constexpr f32 kPlayTop = 96.0f;       // const-ok: below the title and bars
 constexpr f32 kPlayBottom = 440.0f;   // const-ok: above the hint line
@@ -59,6 +61,7 @@ void MissionGame::start(u32 herb, u32 source, u32 seed, const MissionTuning& t) 
     m_step = m_mistakes = 0;
     m_idle = 0.0f;
     m_touched = false;
+    m_havePointer = false;
     vm = HerbMissionVm{};
     u32 dots = 0;
     switch (m_herb) {
@@ -87,23 +90,31 @@ void MissionGame::finish(Result r) {
     m_resultAge = 0.0f;
 }
 
-void MissionGame::update(f32 dt, Vec2 mouse, bool down, bool pressed, const MissionTuning& t) {
+void MissionGame::update(f32 dt, const Vec2* pointer, bool down, bool pressed, const MissionTuning& t) {
     if (!m_active) return;
     m_elapsed += dt;
     if (m_result != Result::None) {
         m_resultAge += dt;
         pressed = false;
-        mouse = {};
+        pointer = nullptr;
     }
     const bool playing = m_result == Result::None;
+    // The cursor is the OS pointer (board units, relative to the mission window), held inside the play area. The move this frame
+    // (up is +, what the games read as "mouse") is how far the cursor went, so a pointer that leaves the area stops counting
+    Vec2 mouse;
+    if (pointer) {
+        const Vec2 at{std::clamp(pointer->x - kWindowX, kPlaySide * 0.5f, kMissionWidth - kPlaySide * 0.5f),
+                      std::clamp(pointer->y - kWindowY, kPlayTop, kPlayBottom)};
+        if (m_havePointer) mouse = {at.x - m_cursor.x, m_cursor.y - at.y};
+        m_cursor = at;
+        m_havePointer = true;
+    }
     if (length(mouse) > 0.5f || down) { // const-ok: a still mouse jitters under half a pixel
         m_idle = 0.0f;
         m_touched = true;
     } else {
         m_idle += dt;
     }
-    m_cursor.x = std::clamp(m_cursor.x + mouse.x * t.cursorSpeed, kPlaySide * 0.5f, kMissionWidth - kPlaySide * 0.5f);
-    m_cursor.y = std::clamp(m_cursor.y - mouse.y * t.cursorSpeed, kPlayTop, kPlayBottom); // look y is up-positive
     const u32 dots = vm.dotsCount;
     switch (m_herb) {
     case Moonpetal: {

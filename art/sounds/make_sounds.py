@@ -1,7 +1,7 @@
 # FuseTag sounds: synthesized in code and written as WAVs to assets/sounds/ (no outside files, same output every run).
 #   python art/sounds/make_sounds.py
-# Mono 16-bit 22050 Hz. Effects are short; the music is a 16-second loop in three stems (bass, drums, lead) that the game fades
-# in with the "tension" parameter (how close the it player's fuse is to blowing). Events and buses are in assets/sounds.events.
+# Mono 16-bit 22050 Hz. Effects are short. The chase music (music_bass/drums/lead.wav, faded in with the "tension" parameter) is made by
+# make_music_sf.py from a SoundFont. Events and buses are in assets/sounds.events.
 import math
 import os
 import random
@@ -135,63 +135,3 @@ write("round_win.wav", lowpass(win, 5000), peak=0.8)
 write("ui_click.wav", shaped(tone(1500, 1500, 0.02), 0.001, 0.01), peak=0.5)
 write("ui_confirm.wav", mix(shaped(tone(990, 990, 0.08, tri), 0.002, 0.04), [0.0] * n_of(0.05) + shaped(tone(1320, 1320, 0.1, tri), 0.002, 0.05)), peak=0.5)
 write("ui_back.wav", mix(shaped(tone(990, 990, 0.08, tri), 0.002, 0.04), [0.0] * n_of(0.05) + shaped(tone(740, 740, 0.1, tri), 0.002, 0.05)), peak=0.5)
-
-# ---- Music: 132 bpm, 8 bars in D minor (Dm Bb C A), loops in about 14.5 s
-bpm = 132
-beat = 60.0 / bpm
-bars = 8
-total = n_of(bars * 4 * beat)
-stems = {"bass": [0.0] * total, "drums": [0.0] * total, "lead": [0.0] * total}
-chords = [(62, 65, 69), (58, 62, 65), (60, 64, 67), (57, 61, 64)]
-
-
-def midi(m):
-    return 440.0 * 2 ** ((m - 69) / 12)
-
-
-def note(track, start, length, freq, shape, vol, decay):
-    s0, n = n_of(start), n_of(length)
-    buf = stems[track]
-    for i in range(n):
-        if s0 + i >= total:
-            break
-        t = i / RATE
-        buf[s0 + i] += shape(2 * math.pi * freq * t) * vol * env(i, 0.003, decay) * (1 - i / n) ** 0.3
-
-
-for bar in range(bars):
-    c = chords[(bar // 2) % 4]
-    t0 = bar * 4 * beat
-    for e in range(8):  # bouncy eighth-note bass, octave jumps
-        note("bass", t0 + e * beat / 2, beat / 2 * 0.85, midi(c[0] - 24 + (12 if e % 2 else 0)), tri, 0.5, beat * 0.3)
-    for b in range(4):  # kick on every beat, snare on 2 and 4, hats on eighths
-        s0 = n_of(t0 + b * beat)
-        for i in range(n_of(0.15)):
-            if s0 + i < total:
-                stems["drums"][s0 + i] += math.sin(2 * math.pi * (110 - 60 * min(1, i / n_of(0.08))) * i / RATE) * math.exp(-i / RATE / 0.05) * 0.7
-        if b % 2:
-            sn = highpass(noise(n_of(0.12)), 1500)
-            for i, v in enumerate(sn):
-                if s0 + i < total:
-                    stems["drums"][s0 + i] += v * math.exp(-i / RATE / 0.04) * 0.35
-    for e in range(8):
-        s0 = n_of(t0 + e * beat / 2)
-        h = highpass(noise(n_of(0.03)), 7000)
-        for i, v in enumerate(h):
-            if s0 + i < total:
-                stems["drums"][s0 + i] += v * math.exp(-i / RATE / 0.01) * 0.12
-    melody = [c[2] + 12, c[1] + 12, c[2] + 12, c[0] + 24, c[2] + 12, c[1] + 12, c[0] + 12, c[1] + 12]
-    for e, m in enumerate(melody):  # a sneaky staccato lead
-        if (bar + e) % 3 == 2:
-            continue
-        note("lead", t0 + e * beat / 2, beat / 2 * 0.5, midi(m), square, 0.12, beat * 0.15)
-fade = n_of(0.01)
-for buf in stems.values():
-    for i in range(fade):
-        a = i / fade
-        buf[total - fade + i] = buf[total - fade + i] * (1 - a) + buf[i] * a
-mixed = [a + b + c for a, b, c in zip(stems["bass"], stems["drums"], stems["lead"])]
-scale = 0.8 / max(max(abs(v) for v in mixed), 1e-9)
-for name, buf in stems.items():
-    f = lowpass(buf, 7000)
-    write(f"music_{name}.wav", [v * scale for v in f], peak=max(abs(v) * scale for v in f))

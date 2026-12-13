@@ -65,7 +65,8 @@ public:
     void start(mealkit::u32 herb, mealkit::u32 source, mealkit::u32 seed, const MissionTuning& t);
     void stop() { m_active = false; }
     // mouse: pixels moved this frame (look axis, up is +); down / pressed: the primary button
-    void update(mealkit::f32 dt, mealkit::Vec2 mouse, bool down, bool pressed, const MissionTuning& t);
+    // pointer: the OS pointer in board units (GameSession: ui.screenToBoard), absent when the pointer isn't usable (result shown, window out of focus)
+    void update(mealkit::f32 dt, const mealkit::Vec2* pointer, bool down, bool pressed, const MissionTuning& t);
 
     bool active() const { return m_active; }
     mealkit::u32 herb() const { return m_herb; }
@@ -92,6 +93,7 @@ private:
     mealkit::Vec2 m_dot[6];     // centres of the dots (vm.dots holds them shifted by the dot's half size)
     mealkit::f32 m_timer = 0.0f, m_puff = 0.0f; // frost: showing the order; mandrake: until the next shiver or its end
     mealkit::f32 m_idle = 0.0f;                 // seconds since the last input (mouse moved or button)
+    bool m_havePointer = false;                 // the cursor has met the pointer (the first frame jumps there without a move)
     bool m_touched = false;                     // any input since the window opened
     void updateGhost(const MissionTuning& t);
 };

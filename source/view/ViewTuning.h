@@ -254,7 +254,6 @@ MEALKIT_STRUCT(JuiceTuning) {
 MEALKIT_STRUCT(MissionTuning) {
     MEALKIT_FIELD(f32, ghostIdle, 5.0f, "아무 입력 없이 이만큼 지나면 시범 커서가 다시 나옴 (초)");
     MEALKIT_FIELD(f32, ghostLoop, 1.6f, "시범 커서 동작 한 번 (초)");
-    MEALKIT_FIELD(f32, cursorSpeed, 1.0f, "미션 커서: 마우스 픽셀당 움직임 (보드 단위)");
     MEALKIT_FIELD(f32, resultSeconds, 0.6f, "성공·실패를 보여준 뒤 창을 닫기까지 (초)");
     // Moonpetal: keep the moonbeam on the flower
     MEALKIT_FIELD(f32, moonHold, 2.4f, "달꽃잎: 달빛을 꽃에 맞춘 채 있어야 하는 시간 (초)");
