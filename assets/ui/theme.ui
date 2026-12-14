@@ -28,13 +28,6 @@ color moon #9FB8FF
 color tintMoon #9FB8FF1F
 color accentHover #C4D3FF
 
-# Herbs (the top bar draws one icon per herb; the same colors as tables/herbs.table)
-color herbMoonpetal #C8D8FF
-color herbEmbermoss #FF7A3C
-color herbFrostroot #7FE0FF
-color herbStarcap #F5E07A
-color herbMandrake #9BD46A
-color herbWispbloom #C89BFF
 
 # Roles and states (the only saturated colors besides the sets)
 color tagger #8A4DE0

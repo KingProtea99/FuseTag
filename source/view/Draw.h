@@ -11,6 +11,7 @@
 #include "mealkit/scene/Scene.h"
 
 #include <array>
+#include <string>
 #include <vector>
 
 // Scene drawing. Simulation state is only read.
@@ -64,16 +65,22 @@ struct CharacterView {
 // Interpolated character centers by player slot (has = the slot has a character)
 void pawnPositions(const WorldState& previous, const WorldState& current, f32 alpha, std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                    std::array<bool, mealkit::session::kMaxPlayers>& has);
-// Windows (sills), cabinets (the door opens while used) and magic barriers (a glowing wall when raised, a floor rune before)
+// The scene's own models for its windows and barriers (a map's look: the swamp's root sills and reed walls), in the order the World
+// loads them; an empty name draws the View tuning's model
+struct MapObjectLooks {
+    std::vector<std::string> windows, barriers;
+};
+MapObjectLooks mapObjectLooks(const mealkit::scene::Scene& flat);
+// Windows (sills), exit gates (closed, powered, open), the hatch and magic barriers (a glowing wall when raised, a floor rune before)
 // barrierRise: per barrier, 0 just raised .. 1 fully up (view-side clock, GameSession); nullptr = all up
-void drawMapObjects(const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime, const mealkit::f32* barrierRise, mealkit::asset::ModelCache& models,
-                    const Vec3& eye, mealkit::render::DrawList& out);
-// Firewalls, frost fields, vines, revealed cauldrons (taggers), Herb Sense beacons (footprints and sealed windows are in view/Vfx.h)
+void drawMapObjects(const WorldState& current, const ViewTuning& look, const MapObjectLooks& looks, mealkit::f64 viewTime, const mealkit::f32* barrierRise,
+                    mealkit::asset::ModelCache& models, const Vec3& eye, mealkit::render::DrawList& out);
+// Firewalls, frost fields, vines, revealed cauldrons (taggers), Brew Sense beacons, crows (footprints and sealed windows are in view/Vfx.h)
 void drawEffects(const World& world, const WorldState& current, u32 local, const ViewTuning& look, mealkit::f64 viewTime,
                  mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
-// Herb sources (stock as little cubes), cauldrons (a light pillar while stirred, a red lid while locked), dropped herbs (bobbing)
-void drawPickups(const World& world, const WorldState& current, mealkit::u32 local, const ViewTuning& look, mealkit::f64 viewTime,
-                 mealkit::asset::ModelCache& models, const Vec3& eye, mealkit::render::DrawList& out);
+// Cauldrons: a light pillar while stirred, the brew level as a widening disc, a red lid while locked, a tall pillar when done
+void drawCauldrons(const World& world, const WorldState& current, const ViewTuning& look, mealkit::f64 viewTime,
+                   mealkit::asset::ModelCache& models, mealkit::render::DrawList& out);
 // Characters (with juice's squash, lean and flash): taggers bigger and glowing crimson, downed survivors lying low
 void drawWorld(const World& world, const WorldState& current, const std::array<Vec3, mealkit::session::kMaxPlayers>& at,
                const std::array<bool, mealkit::session::kMaxPlayers>& has, const ViewTuning& look, const Juice& juice,

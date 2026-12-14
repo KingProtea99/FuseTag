@@ -34,8 +34,11 @@ void applyCheat(World& world, const DebugCheat& d) {
         if (playing && isSurvivor(p)) setHealth(world, d.slot, Health::Healthy);
         break;
     case CheatKind::ToggleNavDebug: world.tuning.navDebug = !world.tuning.navDebug; break;
-    case CheatKind::GiveHerbs:
-        if (isSurvivor(p)) p.herbs = neededHerbs(world, d.slot);
+    case CheatKind::PowerGates: // every cauldron done
+        if (!playing) return;
+        for (u32 i = 0; i < s.cauldronCount; ++i)
+            if (!s.cauldrons[i].done) s.cauldrons[i].done = true, s.cauldrons[i].progress = world.tuning.brewTime.value, ++s.cauldronsDone;
+        powerGates(world);
         break;
     case CheatKind::Escape:
         if (playing && isSurvivor(p)) escape(world, d.slot);
@@ -53,7 +56,6 @@ void applyCommands(World& world, const mealkit::session::TickInputs& inputs) {
         }
         if (DebugCheat d; c.read(d)) applyCheat(world, d);
         if (StatueChoice sc; c.read(sc) && matchPlaying(world)) chooseStatue(world, c.player, sc.choice);
-        if (HerbMission hm; c.read(hm) && matchPlaying(world)) herbMissionDone(world, c.player, hm.source, hm.success);
     });
 }
 

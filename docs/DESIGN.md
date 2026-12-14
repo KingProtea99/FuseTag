@@ -1,10 +1,10 @@
 # FuseTag design
 
-An online asymmetric tag game for 8 players (2 taggers, 6 survivors; bots fill empty seats), magic fantasy, third person. Survivors gather three herbs and brew them alone at a cauldron to escape; an escaped survivor becomes a movable statue. A tagger who downs a survivor and grabs them **swaps roles** with them. Escape within 10 minutes (no clock on screen) to win.
+An online asymmetric tag game for 8 players (2 taggers, 6 survivors; bots fill empty seats), magic fantasy, third person. Survivors brew cauldrons together (7 on the map, 5 needed) to power two exit gates, then open one and walk out; whoever escapes wins alone (the last survivor can use the hatch). An escaped survivor becomes a movable statue. A tagger who downs a survivor and grabs them **swaps roles** with them. Escape within 10 minutes (no clock on screen) to win.
 
 Genre references: asymmetric chase-and-survive games (Dead by Daylight and similar) for the rules, Valve's Deadlock for UI layout. The rules, names, numbers and art here are our own. All numbers are first drafts: rule values go in `Tuning` (`assets/game.tuning`), per-map values in scene objects, rows in tables.
 
-Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same content: `docs/RULES_V2.md`).
+Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same content: `docs/RULES_V2.md`). **Rules v3 (2026-12-14, `docs/RULES_V3.md`) override this document** where they differ: herbs, herb missions, healing others and cabinets are gone; shared cauldron progress, exit gates, the collapse, the hatch and crows are new. The sections below still describe v2 for the parts v3 keeps.
 
 ## Setup
 

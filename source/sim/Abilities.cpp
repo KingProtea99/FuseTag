@@ -113,7 +113,7 @@ void gust(World& world, u32 slot, const CharacterSet& set) {
     const f32 cone = mealkit::detCos(set.abilityAmount * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
     for (u32 other = 0; other < s.playerCount; ++other) {
         PlayerSlot& o = s.slots[other];
-        if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || scripted(o)) continue;
+        if (!isSurvivor(o) || o.health == Health::Downed || scripted(o)) continue;
         Pawn* pawn = s.pawns.get(o.pawn);
         if (!pawn || pawn->ghost || pawn->limp) continue;
         const Vec3 rel = pawn->position - me->position;
@@ -233,7 +233,7 @@ void moveVines(World& world) {
         u32 caught = kNoSlot;
         for (u32 slot = 0; slot < s.playerCount && caught == kNoSlot; ++slot) {
             const PlayerSlot& p = s.slots[slot];
-            if (!isSurvivor(p) || p.health == Health::Downed || hidden(p) || scripted(p)) continue;
+            if (!isSurvivor(p) || p.health == Health::Downed || scripted(p)) continue;
             const Pawn* pawn = playerPawn(s, slot);
             if (!pawn) continue;
             const f32 reach = v.radius + world.tuning.pawnRadius;

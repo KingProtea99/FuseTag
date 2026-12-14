@@ -18,10 +18,10 @@ using mealkit::Color;
 inline mealkit::scene::VirtualCameraFields defaultFollowCamera() {
     mealkit::scene::VirtualCameraFields f;
     // Over-the-shoulder, close (docs/DBD_OVERHAUL.md 6.1). The wheel zoom is off (zoomStep 0) and the range is narrow.
-    f.height = 0.95f; // lowered from 1.55 (2026-12-09, again 1.25 -> 0.95): the eye sits at the character's head, not above it
-    f.distance = 2.5f;
-    f.minDistance = 2.1f;
-    f.maxDistance = 3.4f;
+    f.height = 1.4f; // 2026-12-14: farther and higher (was 0.95 / 2.5 m): the character filled the screen and hid what was ahead
+    f.distance = 3.8f;
+    f.minDistance = 3.0f;
+    f.maxDistance = 5.0f;
     f.yaw = 45.0f;
     f.pitch = 0.0f;
     f.minPitch = -40.0f;
@@ -34,10 +34,10 @@ inline mealkit::scene::VirtualCameraFields defaultFollowCamera() {
 // The tagger's camera (a taller body: higher and a little farther). The camera blends between the two profiles when the role changes
 inline mealkit::scene::VirtualCameraFields defaultTaggerCamera() {
     mealkit::scene::VirtualCameraFields f = defaultFollowCamera();
-    f.height = 1.35f;
-    f.distance = 3.1f;
-    f.minDistance = 2.7f;
-    f.maxDistance = 4.0f;
+    f.height = 1.7f;
+    f.distance = 4.3f;
+    f.minDistance = 3.5f;
+    f.maxDistance = 5.5f;
     return f;
 }
 
@@ -60,14 +60,9 @@ MEALKIT_STRUCT(CameraTuning) {
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, fallback, defaultFollowCamera(), "기본 카메라 (씬에 가상 카메라가 없을 때)");
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, tagger, defaultTaggerCamera(), "술래 카메라 (역할이 바뀌면 blendSeconds 동안 섞인다)");
     MEALKIT_FIELD(f32, shoulderOffset, 0.45f, "어깨 너머 오프셋 (m, 캐릭터가 화면 왼쪽으로: 따라가는 점을 카메라 오른쪽으로 옮긴다)");
+    MEALKIT_FIELD(f32, armRecover, 0.3f, "벽에서 벗어난 뒤 카메라 거리·어깨 오프셋이 돌아오는 시간 (초, 다가갈 때는 즉시)");
     MEALKIT_FIELD(f32, profileBlend, 0.4f, "생존자 ↔ 술래 카메라가 섞이는 시간 (초)");
     MEALKIT_FIELD(mealkit::scene::VirtualCameraFields, menu, defaultMenuCamera(), "메뉴 뒤 카메라");
-    // Inside a cabinet (docs/IMPROVEMENTS_2026-12-09b.md 1.3): a first person look out of the door, turning only a little
-    MEALKIT_FIELD(f32, cabinetEye, 1.45f, "캐비닛 안 눈높이 (m, 캐비닛 바닥에서)");
-    MEALKIT_FIELD(f32, cabinetOut, 0.06f, "눈이 문 면보다 앞에 있는 거리 (m, 문 모델에 가리지 않게)");
-    MEALKIT_FIELD(f32, cabinetYaw, 35.0f, "캐비닛 안에서 좌우로 둘러보는 한계 (도)");
-    MEALKIT_FIELD(f32, cabinetPitch, 15.0f, "캐비닛 안에서 위아래로 둘러보는 한계 (도)");
-    MEALKIT_FIELD(f32, cabinetBlend, 0.25f, "3인칭 ↔ 캐비닛 시점이 섞이는 시간 (초)");
     MEALKIT_FIELD(f32, topHeight, 7.0f, "젓는 동안 가마솥 위 탑뷰 카메라 높이 (m, 다가오는 술래가 보이게)");
     MEALKIT_FIELD(f32, topBack, 2.5f, "탑뷰 카메라가 원래 보던 방향 뒤로 물러난 거리 (m)");
     MEALKIT_FIELD(f32, topBlend, 0.4f, "탑뷰로 바뀌는 시간 (초)");
@@ -159,21 +154,21 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(f32, fillHeight, 0.4f, "카메라 보조 조명이 카메라보다 위에 있는 높이 (m)");
     // Minimap (assets/ui/hud.ui `minimap`, picture ui/minimap.png from art/ui/make_minimap.py): north up. The picture covers the whole map
     // (mapMinX..mapMaxX, mapMinZ..mapMaxZ) at mapPpm pixels per metre and scrolls under the frame so that I stay in the middle; hud.ui
-    // gives the image its size in pixels (384 x 320 for 96 x 80 m at 4). One picture per level (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md):
+    // gives the image its size in pixels (480 x 384 for 120 x 96 m at 4). One picture per level (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md):
     // the level comes from my feet's height against mapLevelSplit, held mapLevelHold past a split so a stair doesn't flicker
     MEALKIT_FIELD(f32, mapPpm, 4.0f, "미니맵 그림의 m당 화면 단위 (make_minimap.py PPM과 같게)");
-    MEALKIT_FIELD(f32, mapMinX, -48.0f, "미니맵 그림 왼쪽 끝 (m)");
-    MEALKIT_FIELD(f32, mapMaxZ, 40.0f, "미니맵 그림 위쪽 끝 (m)");
-    MEALKIT_FIELD(f32, mapWidth, 96.0f, "지도 가로 (m)");
-    MEALKIT_FIELD(f32, mapDepth, 80.0f, "지도 세로 (m)");
+    MEALKIT_FIELD(f32, mapMinX, -60.0f, "미니맵 그림 왼쪽 끝 (m; Moonmire 120 x 96 m, art/ui/make_minimap_moonmire.py)");
+    MEALKIT_FIELD(f32, mapMaxZ, 48.0f, "미니맵 그림 위쪽 끝 (m)");
+    MEALKIT_FIELD(f32, mapWidth, 120.0f, "지도 가로 (m)");
+    MEALKIT_FIELD(f32, mapDepth, 96.0f, "지도 세로 (m)");
     MEALKIT_FIELD(Vec3, mapLevelSplit, (Vec3{-2.0f, 2.0f, 6.0f}), "층 경계 높이 (지하|지상, 지상|2층, 2층|3층; m)");
     MEALKIT_FIELD(f32, mapLevelHold, 0.6f, "층 경계를 이만큼 넘어야 층이 바뀜 (m)");
-    MEALKIT_FIELD(f32, bigMapScale, 9.0f, "큰 지도의 m당 화면 단위 (864 x 720)");
+    MEALKIT_FIELD(f32, bigMapScale, 7.5f, "큰 지도의 m당 화면 단위 (900 x 720 = 120 x 96 m)");
     MEALKIT_FIELD(f32, mapPixels, 300.0f, "미니맵 그림 한 변 (화면 단위)");
     MEALKIT_FIELD(f32, mapMeSize, 28.0f, "미니맵 내 화살표 크기 (화면 단위, 다른 아이콘보다 크다)");
     MEALKIT_FIELD(f32, mapSurvivorSize, 16.0f, "미니맵 생존자 아이콘 크기");
     MEALKIT_FIELD(f32, mapTaggerSize, 22.0f, "미니맵 술래 아이콘 크기");
-    MEALKIT_FIELD(f32, mapHerbSize, 18.0f, "미니맵 약초 아이콘 크기 (필요한 것)");
+    MEALKIT_FIELD(f32, mapGateSize, 24.0f, "미니맵 출구 아이콘 크기");
     MEALKIT_FIELD(f32, mapCauldronSize, 24.0f, "미니맵 가마솥 아이콘 크기");
     MEALKIT_FIELD(Color, mapCauldronColor, (Color::rgb(255, 160, 60)), "미니맵 가마솥 색");
     MEALKIT_FIELD(f32, mapSight, 26.0f, "미니맵에 다른 사람이 보이는 거리 (m, 시야 안이고 벽에 안 가릴 때만)");
@@ -194,18 +189,21 @@ MEALKIT_STRUCT(JuiceTuning) {
     MEALKIT_FIELD(Vec3, swapLight, (Vec3{8.0f, 1.5f, 1.8f}), "교체 불빛 (선형 색 × 세기)");
     MEALKIT_FIELD(f32, swapLightSeconds, 0.35f, "교체 불빛 시간 (초)");
     MEALKIT_FIELD(f32, dangerVignette, 0.35f, "기절했을 때 비네트");
-    // Herbs, cauldrons, statues (graybox look until M8)
-    MEALKIT_FIELD(Vec3, sourceSize, (Vec3{0.9f, 0.4f, 0.9f}), "약초 수급처 받침 크기 (m)");
-    MEALKIT_FIELD(f32, stockSize, 0.25f, "재고 한 개 크기 (m)");
-    MEALKIT_FIELD(f32, droppedSize, 0.3f, "떨어진 약초 크기 (m)");
-    MEALKIT_FIELD(f32, droppedBob, 0.12f, "떨어진 약초 오르내림 (m)");
+    // Cauldrons, exits, crows, statues (rules v3)
     MEALKIT_FIELD(Color, pillarColor, (Color::rgb(120, 255, 170)), "젓는 가마솥 빛기둥 색");
     MEALKIT_FIELD(Vec3, pillarSize, (Vec3{0.5f, 8.0f, 0.5f}), "빛기둥 크기 (m)");
     MEALKIT_FIELD(Color, lockedColor, (Color::rgb(200, 60, 40)), "걷어차인 가마솥 뚜껑 색");
+    MEALKIT_FIELD(Color, doneColor, (Color::rgb(255, 220, 120)), "다 끓은 가마솥 빛기둥 색");
+    MEALKIT_FIELD(Vec3, donePillarSize, (Vec3{0.8f, 14.0f, 0.8f}), "다 끓은 가마솥 빛기둥 크기 (m)");
+    MEALKIT_FIELD(Color, gateColor, (Color::rgb(60, 58, 66)), "닫힌 출구 색 (모델이 없을 때)");
+    MEALKIT_FIELD(Color, gatePoweredColor, (Color::rgb(120, 200, 255)), "마력이 들어온 출구 색 (모델이 없을 때)");
+    MEALKIT_FIELD(Color, gateOpenColor, (Color::rgb(160, 230, 255)), "열린 출구 바닥 빛 색");
+    MEALKIT_FIELD(Color, hatchColor, (Color::rgb(70, 62, 52)), "닫힌 비상 출구 뚜껑 색");
+    MEALKIT_FIELD(Color, hatchOpenColor, (Color::rgb(140, 255, 200)), "열린 비상 출구 색");
+    MEALKIT_FIELD(Color, crowColor, (Color::rgb(18, 18, 22)), "까마귀 색");
     MEALKIT_FIELD(f32, statueChoosingFlash, 0.6f, "조형물 고르는 동안 번쩍임");
     // Map objects (graybox look until M8)
     MEALKIT_FIELD(Color, windowColor, (Color::rgb(140, 106, 72)), "창틀 색");
-    MEALKIT_FIELD(Color, cabinetColor, (Color::rgb(110, 90, 70)), "캐비닛 색");
     MEALKIT_FIELD(Color, barrierColor, (Color::rgb(190, 110, 255)), "세운 마법 장벽 색");
     MEALKIT_FIELD(Color, barrierRuneColor, (Color::rgb(120, 70, 170)), "세우기 전 장벽 바닥 무늬 색");
     MEALKIT_FIELD(f32, barrierGlow, 0.45f, "세운 장벽 빛 (0~1)");
@@ -249,44 +247,6 @@ MEALKIT_STRUCT(JuiceTuning) {
 };
 
 
-// Herb missions (view/HerbMission.cpp, docs/IMPROVEMENTS_2026-12-09b.md 4.1): the minigames play on the local screen only, so their
-// numbers are view values; the simulation checks herbMissionMin itself
-MEALKIT_STRUCT(MissionTuning) {
-    MEALKIT_FIELD(f32, ghostIdle, 5.0f, "아무 입력 없이 이만큼 지나면 시범 커서가 다시 나옴 (초)");
-    MEALKIT_FIELD(f32, ghostLoop, 1.6f, "시범 커서 동작 한 번 (초)");
-    MEALKIT_FIELD(f32, resultSeconds, 0.6f, "성공·실패를 보여준 뒤 창을 닫기까지 (초)");
-    // Moonpetal: keep the moonbeam on the flower
-    MEALKIT_FIELD(f32, moonHold, 2.4f, "달꽃잎: 달빛을 꽃에 맞춘 채 있어야 하는 시간 (초)");
-    MEALKIT_FIELD(f32, moonReach, 34.0f, "달꽃잎: 맞았다고 보는 거리 (보드 단위)");
-    MEALKIT_FIELD(f32, moonDrift, 70.0f, "달꽃잎: 꽃이 흔들리는 폭 (보드 단위)");
-    MEALKIT_FIELD(f32, moonDriftSpeed, 1.3f, "달꽃잎: 꽃이 흔들리는 빠르기 (rad/초)");
-    // Embermoss: blow on the ember, keep the heat in the green band
-    MEALKIT_FIELD(f32, emberPuff, 0.12f, "불씨이끼: 클릭 한 번에 오르는 열기 (0~1)");
-    MEALKIT_FIELD(f32, emberCool, 0.22f, "불씨이끼: 초당 식는 열기");
-    MEALKIT_FIELD(f32, emberLow, 0.55f, "불씨이끼: 초록 구간 아래 끝");
-    MEALKIT_FIELD(f32, emberHigh, 0.78f, "불씨이끼: 초록 구간 위 끝 (1에 닿으면 탐 = 실패)");
-    MEALKIT_FIELD(f32, emberHold, 3.8f, "불씨이끼: 초록 구간에 모아야 하는 시간 (초)");
-    // Frostroot: cracks light up in order, click them back in that order
-    MEALKIT_FIELD(u32, frostCracks, 6, "서리뿌리: 금 수 (최대 6)");
-    MEALKIT_FIELD(f32, frostShow, 0.45f, "서리뿌리: 금 하나가 빛나는 시간 (초)");
-    MEALKIT_FIELD(f32, frostReach, 36.0f, "서리뿌리: 클릭이 금에 맞았다고 보는 거리 (보드 단위)");
-    MEALKIT_FIELD(u32, frostMistakes, 3, "서리뿌리: 이만큼 틀리면 실패");
-    // Starcap: drag through the stars in number order (holding the button)
-    MEALKIT_FIELD(u32, stars, 6, "별버섯: 별 수 (최대 6)");
-    MEALKIT_FIELD(f32, starReach, 30.0f, "별버섯: 별을 지났다고 보는 거리 (보드 단위)");
-    // Mandrake: pull down slowly; pulling while it shivers fills the scream gauge
-    MEALKIT_FIELD(f32, mandrakePull, 1600.0f, "만드라고라: 다 뽑는 데 필요한 당김 (마우스 픽셀)");
-    MEALKIT_FIELD(f32, mandrakeScream, 0.004f, "만드라고라: 떨 때 당긴 픽셀당 비명 게이지");
-    MEALKIT_FIELD(f32, mandrakeCalm, 0.25f, "만드라고라: 초당 줄어드는 비명 게이지");
-    MEALKIT_FIELD(f32, mandrakeShiverMin, 0.6f, "만드라고라: 떨기 사이 최소 (초)");
-    MEALKIT_FIELD(f32, mandrakeShiverMax, 1.6f, "만드라고라: 떨기 사이 최대 (초)");
-    MEALKIT_FIELD(f32, mandrakeShiver, 0.7f, "만드라고라: 한 번 떠는 시간 (초)");
-    // Wispbloom: click when a wisp crosses the bottle's mouth
-    MEALKIT_FIELD(u32, wisps, 3, "도깨비꽃: 잡을 도깨비불 수 (최대 4)");
-    MEALKIT_FIELD(f32, wispSpeed, 1.8f, "도깨비꽃: 도깨비불이 오가는 빠르기 (rad/초)");
-    MEALKIT_FIELD(f32, wispMouth, 34.0f, "도깨비꽃: 병 입구 폭의 반 (보드 단위)");
-};
-
 // The floating capsule character (docs/IMPROVEMENTS_2026-12-09c/03_CHARACTER.md 1): separate parts (art/blender/make_capsule_character.py),
 // placed every frame by view/Draw.cpp. Lengths in m about the point on the ground under the character, +z forward
 MEALKIT_STRUCT(FigureTuning) {
@@ -329,20 +289,16 @@ MEALKIT_STRUCT(ViewTuning) {
     MEALKIT_FIELD(Vec3, pawnSize, (Vec3{0.8f, 1.8f, 0.8f}), "캐릭터 크기 (m, 모델이 없을 때 상자로 그린다)");
     MEALKIT_FIELD(std::string, windowModel, "models/props/window.glb", "창틀(문턱) 모델 (1 m 상자; 비우면 상자)");
     MEALKIT_FIELD(f32, sillProud, 0.08f, "창틀·장벽이 벽 두께보다 더 튀어나오는 길이 (m, 벽과 같은 면에서 z파이팅 나는 것을 막음)");
-    MEALKIT_FIELD(std::string, cabinetModel, "models/props/cabinet.glb", "캐비닛 모델 (문이 -Z를 보는 1 m 상자; 비우면 상자)");
+    MEALKIT_FIELD(std::string, gateModel, "", "닫힌 출구 모델 (얇은 축이 Z인 1 m 상자; 비우면 상자)");
     MEALKIT_FIELD(std::string, barrierModel, "models/props/barrier.glb", "세운 마법 장벽 모델 (얇은 축이 Z인 1 m 상자; 비우면 상자)");
     MEALKIT_FIELD(std::string, barrierDownModel, "models/props/barrier_scroll.glb", "세우기 전 장벽 모델 (바닥의 두루마리, 은은히 맥동; 비우면 바닥 룬 상자)");
     MEALKIT_FIELD(f32, barrierDownHeight, 0.35f, "세우기 전 두루마리 높이 (m)");
-    MEALKIT_FIELD(std::string, herbSourceModel, "models/props/herb_source.glb", "약초 수급처 받침 모델 (비우면 상자)");
-    MEALKIT_FIELD(std::string, herbModelPrefix, "models/props/herb_", "약초 모델 경로 앞부분: 뒤에 약초 id와 .glb (없으면 상자)");
-    MEALKIT_FIELD(f32, herbModelScale, 1.6f, "재고·떨어진 약초 모델 크기 배율 (stockSize, droppedSize에 곱함)");
     MEALKIT_FIELD(std::string, pawnModel, "models/characters/Knight.glb", "기본 캐릭터 모델 (스킨, 세트가 모델을 정하지 않을 때; 비우면 상자)");
     MEALKIT_FIELD(std::string, animSet, "kaykit", "모든 폼의 애니메이션 세트 (assets/animation/<이름>.anim)");
     MEALKIT_FIELD(f32, footOffset, 1.0f, "캐릭터 중심에서 발까지 (m, 반 높이 0.9 + 떠 있는 높이 move.floatHeight 0.1)");
     MEALKIT_FIELD(f32, turnSpeed, 14.0f, "이동 방향으로 도는 빠르기 (1/s)");
     MEALKIT_FIELD(FigureTuning, figure, {}, "캡슐 캐릭터 (몸·머리·떠 있는 손발)");
     MEALKIT_FIELD(JuiceTuning, juice, {}, "손맛 (스쿼시, 빛, 화면 효과)");
-    MEALKIT_FIELD(MissionTuning, mission, {}, "약초 미션 (미니게임)");
     MEALKIT_FIELD(f32, resultsSeconds, 20.0f, "결과 화면 뒤 방장이 자동으로 로비로 돌아가기까지 (초)");
     MEALKIT_FIELD(f32, chatShowSeconds, 8.0f, "매치 중 새 채팅 줄을 보여 주는 시간 (초)");
 };

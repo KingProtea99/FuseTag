@@ -1,4 +1,4 @@
-# Writes tests/{health,window,cabinet,barrier}_rules.scenario for a plain-map seed (regen_plain.find events)
+# Writes tests/{health,window,barrier}_rules.scenario for a plain-map seed (regen_plain.find events)
 import sys
 from trace import *
 from regen_plain import find, SC
@@ -16,24 +16,18 @@ hdr=f'seed {seed}\nscene {SC}\n'
 upd='# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.\n'
 G=os.path.join(GAME, 'tests') + '/'
 # health
-ht,hs,_=E['hit']; dt,ds,_=E['down']; lt,li,lg=E['heal']
-r0,r1=q(lt,f'slots[{lg}].recover'),q(lt+30,f'slots[{lg}].recover')
-open(G+'health_rules.scenario','w').write(f'''# Survivor states and healing on {SC} (the graybox with eight plain bots: fixed sets, no perks or abilities; seed {seed}).
-# Slot {hs} is hit at tick {ht} (vulnerable, full 40 s timer). Slot {ds} is downed at {dt} (20 s timer).
-# Slot {li} heals slot {lg} without a break from about tick {lt}: slot {lg}'s timer runs healMultiplier (3) times as fast, 90 ticks in 30.
+ht,hs,_=E['hit']; dt,ds,_=E['down']
+open(G+'health_rules.scenario','w').write(f'''# Survivor states on {SC} (the graybox with eight plain bots: fixed sets, no perks or abilities; seed {seed}).
+# Slot {hs} is hit at tick {ht} (vulnerable, full 40 s timer). Slot {ds} is downed at {dt} (20 s timer) and, left alone, its timer runs down one
+# a tick (rules v3: nobody heals anyone else; Second Wind speeds up only your own).
 {upd}{hdr}tick {ht-1} slots[{hs}].health == Healthy
 tick {ht} slots[{hs}].health == Vulnerable
 tick {ht} slots[{hs}].recover == 1199
 tick {dt-1} slots[{ds}].health == Vulnerable
 tick {dt} slots[{ds}].health == Downed
 tick {dt} slots[{ds}].recover == 599
-tick {lt} slots[{li}].action == Heal
-tick {lt} slots[{li}].actionTarget == {lg}
-tick {lt} slots[{lg}].recover == {r0}
-tick {lt+30} slots[{li}].action == Heal
-tick {lt+30} slots[{lg}].recover == {r1}
+tick {dt+30} slots[{ds}].recover == 569
 ''')
-assert int(r0)-int(r1)==90, (r0,r1)
 # window
 st,ss,sw=E['vaultS']; tt,ts_,tw=E['vaultT']
 axis=q(0,f'windows[{sw}].axis')
@@ -56,34 +50,6 @@ tick {tt} slots[{ts_}].action == Vault
 tick {tt} slots[{ts_}].moveTicks == 51
 tick {tt+50} slots[{ts_}].action == Vault
 tick {tt+51} slots[{ts_}].action == None
-''')
-# cabinet
-et,es,ec=E['enter']; vt,vs,vc=E['leave']; ct,cs,cc=E['catch']
-occ=q(ct-1,f'cabinets[{cc}].occupant')
-e0=began(et,es,'Enter'); v0=began(vt,vs,'Leave')
-open(G+'cabinet_rules.scenario','w').write(f'''# Cabinets on {SC} (eight plain bots; seed {seed}). Survivor slot {es} holds interact at cabinet {ec}'s door from tick {e0} and is
-# hidden after cabinetEnter ({et-e0} ticks) at {et} (no body, the cabinet's occupant); slot {vs} comes back out of cabinet {vc} after cabinetExit
-# ({vt-v0} ticks, holding from {v0}) at {vt}. Tagger slot {cs} holds interact at cabinet {cc}'s door from {ct-60} while slot {occ} hides in it, and
-# after cabinetOpen (2 s) at {ct} the two swap roles on the spot: slot {occ} comes out as a tagger, slot {cs} is a survivor.
-{upd}{hdr}tick 0 cabinetCount == 6
-tick {e0} slots[{es}].action == Enter
-tick {et-1} slots[{es}].cabinet == 4294967295
-tick {et} slots[{es}].cabinet == {ec}
-tick {et} cabinets[{ec}].occupant == {es}
-tick {et} pawns[{es}].ghost == true
-tick {v0} slots[{vs}].action == Leave
-tick {vt-1} slots[{vs}].cabinet == {vc}
-tick {vt} slots[{vs}].cabinet == 4294967295
-tick {vt} cabinets[{vc}].occupant == 4294967295
-tick {vt} pawns[{vs}].ghost == false
-tick {ct-60} slots[{cs}].action == Open
-tick {ct-1} cabinets[{cc}].occupant == {occ}
-tick {ct-1} slots[{cs}].role == Tagger
-tick {ct} slots[{occ}].role == Tagger
-tick {ct} slots[{occ}].cabinet == 4294967295
-tick {ct} slots[{cs}].role == Survivor
-tick {ct} cabinets[{cc}].occupant == 4294967295
-tick {ct} cabinets[{cc}].openedAt == {ct+1}
 ''')
 # barrier
 rt,rb=E['raise']; bt,bb=E['break']; pt,ps,pb=E['pass']

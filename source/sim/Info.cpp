@@ -12,7 +12,7 @@ namespace {
 bool isRunning(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
     const Pawn* pawn = playerPawn(world.state, slot);
-    if (!isSurvivor(p) || p.health == Health::Downed || hidden(p) || scripted(p) || !pawn || p.walking) return false;
+    if (!isSurvivor(p) || p.health == Health::Downed || scripted(p) || !pawn || p.walking) return false;
     if (p.crouching && p.shadow.ready(world.state.tick)) return false;
     const f32 threshold = (world.tuning.walk + world.tuning.survivorRun) * 0.5f * world.tuning.speedScale; // const-ok: half way between walk and run
     const f32 speed2 = pawn->velocity.x * pawn->velocity.x + pawn->velocity.z * pawn->velocity.z;
@@ -71,7 +71,7 @@ void updateInfo(World& world) {
         if (p.exhaust > 0 && !p.running && --p.exhaust == 0)
             world.events.push(makeEvent(EventKind::ExhaustEnd, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
         // Footprints
-        const bool exposed = !p.exposed.ready(s.tick) && !hidden(p) && p.health != Health::Downed; // Toll: even walking
+        const bool exposed = !p.exposed.ready(s.tick) && p.health != Health::Downed; // Toll: even walking
         if (!(p.running || exposed) || !p.shadow.ready(s.tick) || s.tick < p.nextFootprint) continue;
         const Pawn* pawn = playerPawn(s, slot);
         Footprint f;

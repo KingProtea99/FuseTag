@@ -3,7 +3,7 @@
 name FuseTag
 engine ../../MealKit
 engineVersion 0.9.48
-scene scenes/academy.scene
+scene scenes/moonmire.scene
 templateName empty
 created 2026-11-03
 lightingModel Toon

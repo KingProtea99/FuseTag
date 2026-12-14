@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/GameOptions.h"
 
 #include "mealkit/core/Modules.h"
@@ -53,6 +53,8 @@ void printGameUsage(const char* name, bool headless) {
                     "  --update-expected      with --test: rewrite the == values in the file with the current results\n"
                     "  --write-kinds          write build/editor/kinds.txt and systems.txt (for MkRender) and exit\n"
                     "  --final-state          print the state numbers at the last tick (STATE path value)\n"
+                    "  --query                print one JSON line at the last tick: QUERY {\"tick\",\"hash\",\"state\":{path:text},\"tuning\":{...}} (needs --exit-tick)\n"
+                    "  --query-path <path>    with --query: only this field or subtree (repeatable)\n"
                     "  --gym                  learning-agent environment: JSON lines on stdin/stdout (reset/step/close, game/Gym.h)\n");
     std::printf("  --any-build            host: accept peers running a different build (compiler comparison tests)\n"
                 "  --net-lag <ms>         add round-trip time to this process's connection (testing)\n"
@@ -76,8 +78,11 @@ void printGameUsage(const char* name, bool headless) {
                 "  --frames <n>           draw n frames and exit (screens outside a match, e.g. the title)\n"
                 "  --ui-press <f:node,..> press the UI widget named node at frame f (screen flow tests)\n"
                 "  --system-info          print CPU/GPU capabilities and exit (exit code 2 if below minimum spec)\n"
+                "  --no-focus             show the window without taking focus, behind other windows (captures, benchmarks)\n"
+                "  --hidden               never show the window; it still renders (captures, benchmarks)\n"
                 "  --mute                 start with sound off (automated tests)\n"
                 "  --debug-ui             start with the debug UI shown (F1, development builds)\n"
+                "  --console-run <line>   open the dev console (F2, development builds) with this command already run\n"
                 "  --settings             start with the settings screen open\n"
                 "  --lang <code>          language of the game text (assets/strings/<code>.txt, default: language in mealkit.project)\n"
                 "  --benchmark [seconds]  fixed seed, bot input, vsync off: measure 30 s after a 3 s warm-up, write benchmark.txt, exit\n"
@@ -139,6 +144,8 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--update-expected" && headless) o.updateExpected = true;
         else if (a == "--write-kinds" && headless) o.writeKinds = true;
         else if (a == "--final-state" && headless) o.finalState = true;
+        else if (a == "--query" && headless) o.query = true;
+        else if (a == "--query-path" && headless && next(v)) o.queryPaths.push_back(v);
         else if (a == "--gym" && headless) o.gym = true;
         else if (a == "--any-build") o.anyBuild = true;
         else if (a == "--net-lag" && next(v)) o.netLagMs = static_cast<f32>(std::atof(v));
@@ -175,8 +182,11 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
             }
         }
         else if (a == "--system-info") w.systemInfo = true;
+        else if (a == "--no-focus") w.noFocus = true;
+        else if (a == "--hidden") w.hidden = true;
         else if (a == "--mute") w.mute = true;
         else if (a == "--debug-ui") w.debugUi = true;
+        else if (a == "--console-run" && next(v)) w.consoleRun = v;
         else if (a == "--settings") w.openSettings = true;
         else if (a == "--lang" && next(v)) w.language = v;
         else if (a == "--gpu-capture") w.gpuCapture = true;

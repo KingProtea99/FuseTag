@@ -15,15 +15,9 @@ void Headless::startWorld(World& world, const game::MatchInfo& match, const Tuni
     // Tables are read from files every match (per-match loading, engine docs/CODING_MODEL.md "Asset references and loading")
     GameTables tables;
     data::loadTable(tables.sets);
-    data::loadTable(tables.herbs);
     data::loadTable(tables.perks);
     data::loadTable(tables.statues);
     data::loadTable(tables.flow);
-    // Row references (sets → herbs): ids to row indices; a missing id is an error in the table, the herb stays unset
-    std::vector<std::string> missing;
-    for (u32 i = 0; i < tables.sets.size(); ++i)
-        data::resolveRows(tables.sets.rows[i], {data::tableIndex(tables.herbs)}, &missing, "sets." + tables.sets.ids[i] + ".");
-    for (const std::string& m : missing) MEALKIT_ERROR("tables/sets.table: unknown herb %s", m.c_str());
     std::vector<Loadout> loadouts(match.playerCount); // match start data (players who didn't send one get the first set)
     for (u32 p = 0; p < match.playerCount; ++p) game::readLoadout(match, p, loadouts[p]);
     systems::Composition composition;

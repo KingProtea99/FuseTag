@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Types.h"
@@ -45,6 +45,8 @@ struct MatchOptions {
     std::string testPath;         // headless --test: scenario file (game/Scenario.h)
     bool gym = false;             // --gym: headless learning-agent environment on stdin/stdout (game/Gym.h)
     bool finalState = false;      // --final-state: print the numbers of the state at the last tick ("STATE path value")
+    bool query = false;           // --query: print one JSON line "QUERY {...}" (tick, hash, state and tuning fields) at the last tick
+    std::vector<std::string> queryPaths; // --query-path <path>: only these fields or subtrees (repeatable); none = all
     bool writeKinds = false;      // --write-kinds: write build/editor/kinds.txt and systems.txt (for MkRender) and exit
     bool updateExpected = false;  // --update-expected: rewrite the scenario's == values with the results
 };
@@ -65,8 +67,11 @@ struct WindowOptions {
     std::vector<std::pair<u32, std::string>> uiPresses; // --ui-press: press the widget with this name on this frame (screen flow tests)
     bool perfTitle = false;    // --perf-title: window title shows performance numbers in builds without the debug UI (QA, benchmarks)
     bool systemInfo = false;   // print only CPU/GPU info and finish
+    bool noFocus = false;      // --no-focus: show the window without activating it and put it behind the others (captures, benchmarks run beside other work)
+    bool hidden = false;       // --hidden: never show the window (it still renders and captures; for automated runs)
     bool mute = false;         // mute sound (when opening multiple windows in automated tests)
     bool debugUi = false;      // start with the debug UI (F1) on (dev builds)
+    std::string consoleRun; // --console-run <line>: opens the dev console (F2) with this command already run (captures, tests)
     bool openSettings = false; // start with the settings screen open
     std::string language;      // game text language (language in mealkit.project if empty)
     bool gpuCapture = false;   // --gpu-capture: load RenderDoc/PIX and capture the next frame with F11 (dev builds)

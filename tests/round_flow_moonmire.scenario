@@ -1,0 +1,28 @@
+# Moonmire match, rules v3 (docs/RULES_V3.md). Solo player (bot AI via --bot input) + 7 bot seats: countdown, two starting taggers,
+# hits, downs and grabs (one swap per down); survivors brew the cauldrons (shared progress, 5 needed), taggers kick them; once the
+# gates are powered a survivor opens one, which starts the collapse (matchEnd cut to 2 min later); survivors walk out of the open gate
+# (and the last one may use the hatch), and the match ends when the collapse runs out or nobody is left to escape.
+# Update with FuseTag_headless --test <file> --update-expected after rule changes, and check the values still say this.
+seed 1
+scene scenes/moonmire.scene
+tick 0 flow.phase == Countdown
+tick 0 playerCount == 8
+tick 0 humanCount == 1
+tick 0 slots[7].bot == true
+tick 3.1s flow.phase == Playing
+tick 3.1s matchEnd == 18090
+tick 3.1s slots[1].role == Tagger
+tick 3.1s slots[4].role == Survivor
+tick 60s hits == 4
+tick 60s swaps == 1
+tick 300s cauldronsDone == 4
+tick 603s flow.phase == RoundEnd
+tick 603s cauldronsDone == 5
+tick 603s gatesPowered == true
+tick 603s collapse == true
+tick 603s hatchOpen == false
+tick 603s escapedCount == 1
+tick 603s hits == 31
+tick 603s downs == 14
+tick 603s swaps == 14
+tick 603s kicks == 2

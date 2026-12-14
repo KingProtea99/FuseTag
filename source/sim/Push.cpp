@@ -1,4 +1,4 @@
-// Pushing: a survivor taps the primary button while it has nothing to interact with (no herb, cauldron or injured survivor in reach) and
+// Pushing: a survivor taps the primary button while it has nothing to interact with (no cauldron or gate in reach) and
 // shoves whoever stands in front: another survivor, an escaped survivor's statue or a decoration statue. Taggers are never pushed; neither are
 // the downed and the hidden. The target nearest in front within pushRange and pushArc: a survivor is knocked over (a limp ragdoll thrown
 // away for knockPushTime, sim/Players.cpp knock), a statue gets a horizontal speed (lighter bodies fly further, so a 30 kg statue slides
@@ -37,7 +37,7 @@ Vec3 flatUnitFrom(const Vec3& from, const Vec3& to) {
 bool canPush(const World& world, u32 slot) {
     const WorldState& s = world.state;
     const PlayerSlot& p = s.slots[slot];
-    return isSurvivor(p) && p.health != Health::Downed && !hidden(p) && !scripted(p) && p.action == Action::None && !frozen(s, slot) &&
+    return isSurvivor(p) && p.health != Health::Downed && !scripted(p) && p.action == Action::None && !frozen(s, slot) &&
            p.pushCooldown.ready(s.tick) && !botDriven(world, slot) && playerPawn(s, slot) != nullptr;
 }
 
@@ -83,7 +83,7 @@ void updatePush(World& world) {
         };
         for (u32 other = 0; other < s.playerCount; ++other) {
             const PlayerSlot& o = s.slots[other];
-            if (other == slot || !o.connected || o.role == Role::Tagger || hidden(o) || (o.role == Role::Survivor && o.health == Health::Downed)) continue;
+            if (other == slot || !o.connected || o.role == Role::Tagger || (o.role == Role::Survivor && o.health == Health::Downed)) continue;
             const Pawn* pawn = playerPawn(s, other);
             if (pawn && !pawn->ghost && consider(pawn->position)) bestSlot = other, bestDecor = kNoSlot;
         }

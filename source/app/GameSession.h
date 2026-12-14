@@ -7,7 +7,6 @@
 #include "view/Camera.h"
 #include "view/Draw.h"
 #include "view/Hud.h"
-#include "view/HerbMission.h"
 #include "view/LocalInput.h"
 #include "view/ViewTuning.h"
 
@@ -70,13 +69,9 @@ private:
     bool m_frozen = false;
     std::array<mealkit::Vec3, mealkit::session::kMaxPlayers> m_pawnAt{}; // interpolated character centers this frame
     std::array<bool, mealkit::session::kMaxPlayers> m_pawnHas{};
+    std::array<bool, mealkit::session::kMaxPlayers> m_pawnWading{}; // last frame's (a splash when someone steps into the water)
     mealkit::u32 m_hud = 0;
     HudVm m_hudVm;
-    // Herb mission window (view/HerbMission.h): open while the simulation keeps me on Action::Gather
-    MissionGame m_mission;
-    mealkit::u32 m_missionScreen = 0;
-    mealkit::f64 m_missionSentAt = -1.0; // view time the result went out (resent if the simulation hasn't taken it)
-    void updateMission(mealkit::game::GameContext& ctx, bool mouseFree, mealkit::f32 dt);
     HudViewState m_hudView;  // minimap fades between frames (view only)
     f64 m_hudTime = 0.0;
     bool m_chaseMusic = false; // the chase track plays (else the calm one)
@@ -89,6 +84,7 @@ private:
     f64 m_barrierUpAt[kMaxBarriers] = {}; // view time each barrier was first seen raised (rise animation)
     bool m_barrierWasUp[kMaxBarriers] = {};
     f32 m_barrierRise[kMaxBarriers] = {};
+    MapObjectLooks m_mapLooks; // the scene's own window and barrier models (m_scene)
     SaveData m_save; // saves/progress.save
     bool m_saveLoaded = false;
     mealkit::sim::Table<PerkKind> m_perks; // the loadout screen reads the perk rows (the match reads its own copy)

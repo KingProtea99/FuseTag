@@ -1,8 +1,9 @@
 # MealKit UI (hand-written): HUD during a match, built to the north star frame in docs/ART_DIRECTION.md (art/ui/art_direction.html).
-# Layout (docs/IMPROVEMENTS_2026-12-09.md 3): top center the player bar (portrait, nickname, six herbs per survivor; taggers on the right behind a
+# Layout (docs/IMPROVEMENTS_2026-12-09.md 3): top center the player bar (portrait, nickname; taggers on the right behind a
 # divider); top left the minimap; no clock (the match is ten minutes, a bell tolls for the endgame); bottom left my perks
 # and, for a tagger, its ability, with the cooldown pie; bottom center the interaction prompts and hold progress; center the timing check and a
-# small crosshair dot. No goal text, event feed or nicknames over heads (docs/IMPROVEMENTS_2026-12-09c/07_QUEST_UI.md 3).
+# small crosshair dot. Left: one objective line (rules v3: cauldrons, gates, collapse, hatch) and the crow warning; no event feed or
+# nicknames over heads (docs/IMPROVEMENTS_2026-12-09c/07_QUEST_UI.md 3).
 # Colors and sizes only as theme tokens; shared styles (hudPanel, hudText, keycap, track, trackFill, label, hudButton) are in theme.ui.
 # View model: HudVm (source/view/Hud.h). Text: assets/strings. Chat lines and the chat input are filled by the screen flow (source/app/Flow.cpp).
 @format ui 1
@@ -30,16 +31,6 @@ board hud 1920 1080
     fill radial 0.5 0.5 0.78 0.78 $escapedClear $escapedEdge
     opacityField edgeEscaped
     visible playing
-  end
-  # The door's slats in front of the eye: bigger than the screen and shifted against the peek (slatsX/Y), so they stay on the door
-  # while the look turns inside the cabinet instead of following the view
-  image cabinetSlats
-    pos -480 -270
-    size 2880 1620
-    constraints leftright topbottom
-    src textures/vfx/slats.png
-    offsetField slatsX slatsY
-    visible hidden
   end
   frame vignette
     pos 0 0
@@ -76,10 +67,33 @@ board hud 1920 1080
         end
       end
     end
+    text objective
+      size fill hug
+      content {objective}
+      style hudText
+      when {collapse} color $error
+    end
     text left
       size fill hug
       content {survivorsLeft}
       style label
+    end
+    frame crowBox
+      size fill hug
+      layout row
+      gap 8
+      align center
+      visible crowWarn
+      image crow
+        size 32 32
+        src {crowIcon}
+        tint $vulnerable
+      end
+      text crowText
+        size fill hug
+        key hud.crows
+        style label
+      end
     end
   end
   frame topBar
@@ -156,150 +170,6 @@ board hud 1920 1080
         maxLines 1
         overflow ellipsis
       end
-      frame herbRow
-        size hug hug
-        layout row
-        gap 2
-        visible showHerbs
-        frame herb0
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_moonpetal.png
-            tint $textMute
-            opacity 0.45
-            visible u0
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_moonpetal.png
-            tint $herbMoonpetal
-            visible p0
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_moonpetal_fill.png
-            tint $herbMoonpetal
-            visible h0
-          end
-        end
-        frame herb1
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_embermoss.png
-            tint $textMute
-            opacity 0.45
-            visible u1
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_embermoss.png
-            tint $herbEmbermoss
-            visible p1
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_embermoss_fill.png
-            tint $herbEmbermoss
-            visible h1
-          end
-        end
-        frame herb2
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_frostroot.png
-            tint $textMute
-            opacity 0.45
-            visible u2
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_frostroot.png
-            tint $herbFrostroot
-            visible p2
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_frostroot_fill.png
-            tint $herbFrostroot
-            visible h2
-          end
-        end
-        frame herb3
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_starcap.png
-            tint $textMute
-            opacity 0.45
-            visible u3
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_starcap.png
-            tint $herbStarcap
-            visible p3
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_starcap_fill.png
-            tint $herbStarcap
-            visible h3
-          end
-        end
-        frame herb4
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_mandrake.png
-            tint $textMute
-            opacity 0.45
-            visible u4
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_mandrake.png
-            tint $herbMandrake
-            visible p4
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_mandrake_fill.png
-            tint $herbMandrake
-            visible h4
-          end
-        end
-        frame herb5
-          size 14 14
-          layout row
-          image gray
-            size 14 14
-            src ui/icons/herb_wispbloom.png
-            tint $textMute
-            opacity 0.45
-            visible u5
-          end
-          image need
-            size 14 14
-            src ui/icons/herb_wispbloom.png
-            tint $herbWispbloom
-            visible p5
-          end
-          image have
-            size 14 14
-            src ui/icons/herb_wispbloom_fill.png
-            tint $herbWispbloom
-            visible h5
-          end
-        end
-      end
       image ability
         size 20 20
         src {abilityIcon}
@@ -360,7 +230,7 @@ board hud 1920 1080
     visible mapShow
     image map
       pos 0 0
-      size 384 320
+      size 480 384
       src {mapImage}
       offsetField mapX mapY
     end
@@ -910,20 +780,20 @@ board hud 1920 1080
     fill $mapShade
     visible bigMap
     frame bigFrame
-      pos 492 180
-      size 864 720
+      pos 510 180
+      size 900 720
       constraints center center
       clip
       stroke $stroke $lineStrong
       radius $radius
       image bigImage
         pos 0 0
-        size 864 720
+        size 900 720
         src {bigMapImage}
       end
       frame bigDots
         pos 0 0
-        size 864 720
+        size 900 720
         layout column
         list bigDots
         frame host

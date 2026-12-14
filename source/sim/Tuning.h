@@ -9,7 +9,7 @@
 // Game tuning values: assets/game.tuning (edited in the editor [Tuning] panel). The World copies it at match start and reads it as world.tuning.
 // In multiplayer it's fixed at match start and goes into the content hash (peers using different values are rejected).
 // Values that differ per map go in scene objects (sim/Objects.h), display-only values in view/ViewTuning.h (engine docs/CODING_MODEL.md "Where to put numbers").
-// Keys follow docs/DESIGN.md "Tuning keys" (rules v2).
+// Keys follow docs/DESIGN.md "Tuning keys" (rules v3: docs/RULES_V3.md).
 namespace fusetag {
 
 MEALKIT_STRUCT(Tuning) {
@@ -27,8 +27,6 @@ MEALKIT_STRUCT(Tuning) {
     // Survivor states
     MEALKIT_FIELD(mealkit::Ticks, vulnerableToHealthy, mealkit::Ticks::seconds(40.0f), "취약 → 건강 (초)");
     MEALKIT_FIELD(mealkit::Ticks, downedToVulnerable, mealkit::Ticks::seconds(20.0f), "기절 → 취약 (초)");
-    MEALKIT_FIELD(mealkit::u32, healMultiplier, 3, "치료 중 회복 배수 (여러 명이 도와도 이 배수)");
-    MEALKIT_FIELD(mealkit::f32, healRange, 1.5f, "치료 거리 (m, 캐릭터 중심 사이)");
     // Role swap (grabbing a downed survivor)
     MEALKIT_FIELD(mealkit::Ticks, swapHoldTime, mealkit::Ticks::seconds(1.0f), "교체: 기절자 옆에서 누르고 있는 시간 (초)");
     MEALKIT_FIELD(mealkit::f32, swapRange, 1.5f, "교체 거리 (m)");
@@ -59,19 +57,10 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::Ticks, bloodlustInterval, mealkit::Ticks::seconds(10.0f), "피의 갈망: 다음 단계까지 (초)");
     MEALKIT_FIELD(mealkit::u32, bloodlustTiers, 3, "피의 갈망: 최대 단계 (0이면 끔)");
     MEALKIT_FIELD(mealkit::f32, bloodlustStep, 0.05f, "피의 갈망: 단계마다 빨라지는 비율 (0.05 = 5%)");
-    // Herbs (stock and refill time are per source: HerbSource scene objects)
-    // Herb missions (docs/IMPROVEMENTS_2026-12-09b.md 4.1): a minigame per herb runs on the player's screen and ends in a HerbMission command
-    MEALKIT_FIELD(mealkit::Ticks, herbMissionMin, mealkit::Ticks::seconds(2.0f), "약초 미션: 시작부터 결과를 받아들이기까지 최소 시간 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, herbMissionMax, mealkit::Ticks::seconds(30.0f), "약초 미션: 이 시간 안에 결과가 없으면 취소 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, herbFailStun, mealkit::Ticks::seconds(2.0f), "약초 미션 실패: 못 움직이는 시간 (초, 큰 소리 알림도)");
-    MEALKIT_FIELD(mealkit::Ticks, gatherTime, mealkit::Ticks::seconds(5.0f), "봇이 약초 미션을 끝내는 시간 (초, 사람 숙련 시간 x 1.3쯤)");
-    MEALKIT_FIELD(mealkit::f32, gatherRange, 1.6f, "채집 거리 (m, 캐릭터 중심과 수급처 사이, 수평)");
-    MEALKIT_FIELD(mealkit::Ticks, droppedHerbLife, mealkit::Ticks::seconds(60.0f), "떨어진 약초가 수급처로 돌아가기까지 (초)");
-    MEALKIT_FIELD(mealkit::f32, pickupRange, 1.0f, "떨어진 약초를 줍는 거리 (m)");
-    MEALKIT_FIELD(mealkit::f32, dropSpread, 0.6f, "약초가 떨어지는 반경 (m)");
-    // Cauldrons
+    // Cauldrons (rules v3: shared progress per cauldron; cauldronsNeeded done power the exit gates)
     // Stirring (docs/IMPROVEMENTS_2026-12-09b.md 4.2): circle the mouse; every tick circling the right way between the two rates counts
-    MEALKIT_FIELD(mealkit::Ticks, stirTime, mealkit::Ticks::seconds(28.0f), "혼자 저어서 탈출하는 시간 (초, 제대로 저은 시간만 셈)");
+    MEALKIT_FIELD(mealkit::Ticks, brewTime, mealkit::Ticks::seconds(70.0f), "가마솥 하나를 혼자 끓이는 시간 (초, 제대로 저은 시간만 셈)");
+    MEALKIT_FIELD(mealkit::u32, cauldronsNeeded, 5, "출구에 마력이 들어오는 다 끓은 가마솥 수 (맵에 더 적으면 전부)");
     MEALKIT_FIELD(mealkit::f32, cauldronRange, 1.8f, "가마솥을 젓고 걷어차는 거리 (m)");
     MEALKIT_FIELD(mealkit::f32, stirMinRate, 0.5f, "진행되는 가장 느린 젓기 (초당 바퀴)");
     MEALKIT_FIELD(mealkit::f32, stirMaxRate, 3.0f, "이보다 빠르면 넘쳐서 진행 안 됨 (초당 바퀴)");
@@ -82,11 +71,11 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::Ticks, skillWarn, mealkit::Ticks::seconds(0.6f), "예고: 물약 색이 바뀌고 방향이 뒤집히기까지 (초)");
     MEALKIT_FIELD(mealkit::Ticks, skillZone, mealkit::Ticks::seconds(0.8f), "방향이 뒤집힌 뒤 반대로 돌릴 시간 (초, 넘기면 실패)");
     MEALKIT_FIELD(mealkit::Ticks, skillGreat, mealkit::Ticks::seconds(0.3f), "이 안에 반대로 돌리면 대성공 (초)");
-    MEALKIT_FIELD(mealkit::u32, skillGreatBonus, 2, "대성공 보너스 진행도 (stirTime의 %)");
+    MEALKIT_FIELD(mealkit::u32, skillGreatBonus, 2, "대성공 보너스 진행도 (brewTime의 %)");
     MEALKIT_FIELD(mealkit::Ticks, skillFailPause, mealkit::Ticks::seconds(3.0f), "체크 실패: 진행이 멈추는 시간 (초, 거품 폭발 + 큰 소리 알림)");
     MEALKIT_FIELD(mealkit::f32, botStirRate, 1.2f, "봇이 젓는 빠르기 (초당 바퀴)");
-    MEALKIT_FIELD(mealkit::Ticks, kickTime, mealkit::Ticks::seconds(1.0f), "걷어차기: 누르고 있는 시간 (초)");
-    MEALKIT_FIELD(mealkit::f32, kickPenalty, 0.15f, "걷어차인 사람 진행 감소 (stirTime 비율)");
+    MEALKIT_FIELD(mealkit::Ticks, kickTime, mealkit::Ticks::seconds(1.5f), "술래의 걷어차기: 누르고 있는 시간 (초)");
+    MEALKIT_FIELD(mealkit::f32, kickPenalty, 0.15f, "걷어차인 가마솥 진행 감소 (brewTime 비율)");
     MEALKIT_FIELD(mealkit::Ticks, kickLockout, mealkit::Ticks::seconds(5.0f), "걷어찬 가마솥을 못 쓰는 시간 (초)");
     // Windows (sim/Windows.cpp)
     // Three vault speeds like DbD (docs/IMPROVEMENTS_2026-12-09b.md 4.4): fast = running, lined up and with a run-up (loud noise);
@@ -102,26 +91,29 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::u32, windowBlockCount, 3, "창틀 봉쇄: 한 생존자가 같은 창틀을 연달아 넘는 횟수 (0이면 끔)");
     MEALKIT_FIELD(mealkit::Ticks, windowStreakTime, mealkit::Ticks::seconds(30.0f), "창틀 봉쇄: 이 시간 안에 다시 넘어야 연달아 넘은 것 (초, 한 추격)");
     MEALKIT_FIELD(mealkit::Ticks, windowBlockTime, mealkit::Ticks::seconds(15.0f), "창틀 봉쇄: 생존자가 못 넘는 시간 (초, 술래는 넘음)");
-    // Cabinets (sim/Cabinets.cpp): walking in is quiet, running in is faster but loud (4.3)
-    MEALKIT_FIELD(mealkit::Ticks, cabinetEnter, mealkit::Ticks::seconds(0.6f), "걸어서 캐비닛 들어가기 (초, 조용)");
-    MEALKIT_FIELD(mealkit::Ticks, cabinetEnterFast, mealkit::Ticks::seconds(0.35f), "달리며 캐비닛 들어가기 (초, 큰 소리 알림)");
-    MEALKIT_FIELD(mealkit::Ticks, cabinetExit, mealkit::Ticks::seconds(0.5f), "캐비닛에서 천천히 나오기 (초, 조용)");
-    MEALKIT_FIELD(mealkit::Ticks, cabinetExitFast, mealkit::Ticks::seconds(0.3f), "달리기를 누른 채 나오기 (초, 큰 소리 알림)");
-    MEALKIT_FIELD(mealkit::Ticks, cabinetLock, mealkit::Ticks::seconds(3.0f), "나온 캐비닛에 다시 들어가기까지 (초)");
     // Loud noise notifications (DbD): where a noise was, shown to taggers through walls
     MEALKIT_FIELD(mealkit::Ticks, noiseLife, mealkit::Ticks::seconds(2.0f), "큰 소리 알림이 술래에게 보이는 시간 (초)");
     // Perk geometry (docs/IMPROVEMENTS_2026-12-09b.md 5.2)
     MEALKIT_FIELD(mealkit::f32, darkBelow, -1.0f, "어둠 친화: 이 높이보다 아래면 지하 (m)");
     MEALKIT_FIELD(mealkit::f32, darkRoof, 8.0f, "어둠 친화: 머리 위 이 거리 안에 막힌 곳이 있으면 실내 (m)");
     MEALKIT_FIELD(mealkit::f32, chaseRange, 18.0f, "추격자: 이 거리 안에서 보이는 생존자가 있으면 추격 중 (m)");
-    MEALKIT_FIELD(mealkit::Ticks, cabinetOpen, mealkit::Ticks::seconds(2.0f), "술래가 캐비닛 열기 (초)");
-    MEALKIT_FIELD(mealkit::f32, cabinetRange, 1.4f, "캐비닛 문 앞에서 쓸 수 있는 거리 (m)");
     // Magic barriers (sim/Barriers.cpp)
     MEALKIT_FIELD(mealkit::Ticks, barrierRaise, mealkit::Ticks::seconds(0.3f), "장벽 세우기 (초)");
     MEALKIT_FIELD(mealkit::Ticks, barrierStun, mealkit::Ticks::seconds(2.0f), "장벽 자리에 있던 술래 기절 (초)");
     MEALKIT_FIELD(mealkit::Ticks, barrierPass, mealkit::Ticks::seconds(1.2f), "생존자가 장벽 지나가기 (초)");
     MEALKIT_FIELD(mealkit::Ticks, barrierBreak, mealkit::Ticks::seconds(2.34f), "술래가 장벽 부수기 (초)");
     MEALKIT_FIELD(mealkit::f32, barrierReach, 1.4f, "장벽 면에서 쓸 수 있는 거리 (m)");
+    // Exits (sim/Exits.cpp)
+    MEALKIT_FIELD(mealkit::Ticks, gateOpenTime, mealkit::Ticks::seconds(15.0f), "출구 열기 (초, 손을 떼도 진행은 남음)");
+    MEALKIT_FIELD(mealkit::f32, gateReach, 1.5f, "출구 상자 면에서 열 수 있는 거리 (m)");
+    MEALKIT_FIELD(mealkit::Ticks, collapseTime, mealkit::Ticks::seconds(120.0f), "붕괴: 출구가 처음 열리면 남은 시간을 이만큼으로 (초)");
+    MEALKIT_FIELD(mealkit::u32, hatchSurvivors, 1, "비상 출구: 남은 생존자가 이 이하면 열림 (0이면 끔)");
+    MEALKIT_FIELD(mealkit::f32, hatchRange, 1.5f, "비상 출구로 뛰어드는 거리 (m)");
+    // Crows (sim/Crows.cpp): idle survivors draw crows; at the last stage taggers see them
+    MEALKIT_FIELD(mealkit::Ticks, crowStage1, mealkit::Ticks::seconds(30.0f), "까마귀 1단계: 의미 있는 행동 없이 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, crowStage2, mealkit::Ticks::seconds(45.0f), "까마귀 2단계 (초)");
+    MEALKIT_FIELD(mealkit::Ticks, crowStage3, mealkit::Ticks::seconds(60.0f), "까마귀 3단계: 술래에게 위치가 보임 (초)");
+    MEALKIT_FIELD(mealkit::f32, crowMoveDistance, 10.0f, "까마귀: 기준 지점에서 이만큼 움직이면 의미 있는 행동 (m)");
     // Escape and statues
     MEALKIT_FIELD(mealkit::Ticks, statueChoiceTime, mealkit::Ticks::seconds(5.0f), "조형물 고르는 시간 (초, 지나면 첫 번째)");
     MEALKIT_FIELD(mealkit::f32, statueMass, 30.0f, "조형물 질량 (kg, 가벼워서 밀린다)");
@@ -159,6 +151,8 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::f32, pawnMass, 80.0f, "캐릭터 질량 (kg)");
     MEALKIT_FIELD(mealkit::f32, spawnSpacing, 1.2f, "스폰 지점보다 많을 때 옆으로 비켜 서는 거리 (m)");
     MEALKIT_FIELD(mealkit::u32, spawnRoundStep, 3, "라운드마다 시작 지점을 몇 칸씩 옮기는지 (지점 수와 서로소면 모두 돌아감)");
+    MEALKIT_FIELD(mealkit::f32, waterSpeed, 0.72f, "물속(Water 영역)에서 걷는 속도 배율");
+    MEALKIT_FIELD(mealkit::f32, waterDepth, 0.3f, "발이 수면 아래 이만큼 잠기면 물속 (m)");
     MEALKIT_FIELD(mealkit::f32, fallHeight, -20.0f, "이 높이 아래로 떨어지면 리스폰 (m)");
     MEALKIT_FIELD(mealkit::Ticks, respawn, mealkit::Ticks::seconds(1.5f), "리스폰 대기 (초)");
     MEALKIT_FIELD(mealkit::f32, landSpeed, 6.0f, "착지 이벤트를 내는 최소 낙하 속도 (m/s)");
@@ -173,26 +167,25 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::f32, botFleeDistance, 8.0f, "봇이 도망칠 지점까지 거리 (m)");
     MEALKIT_FIELD(mealkit::u32, botFleeSamples, 8, "도망칠 지점 후보 수");
     MEALKIT_FIELD(mealkit::f32, botWanderRadius, 8.0f, "술래가 멀 때 돌아다니는 거리 (m)");
-    MEALKIT_FIELD(mealkit::f32, botHealRadius, 15.0f, "봇이 치료하러 가는 다친 동료와의 거리 (m)");
     MEALKIT_FIELD(mealkit::Ticks, botReaction, mealkit::Ticks::seconds(0.2f), "봇이 젓는 방향이 뒤집힌 뒤 반대로 돌리기까지 (초)");
     MEALKIT_FIELD(mealkit::u32, botSkillMiss, 15, "봇이 반대로 돌리기 체크를 놓치는 확률 (%)");
-    MEALKIT_FIELD(mealkit::f32, botKeepTarget, 0.6f, "봇이 가던 수급처를 이 비율만큼 가깝게 셈 (다른 곳이 확실히 가까울 때만 바꿈)");
+    MEALKIT_FIELD(mealkit::f32, botKeepTarget, 0.6f, "봇이 가던 가마솥을 이 비율만큼 가깝게 셈 (다른 곳이 확실히 가까울 때만 바꿈)");
     MEALKIT_FIELD(mealkit::f32, botWindowRadius, 4.0f, "도망치는 봇이 창틀·장벽을 쓰는 거리 (m)");
-    MEALKIT_FIELD(mealkit::u32, botHideChance, 25, "도망칠 때 근처 캐비닛에 숨는 확률 (%, 판단마다)");
-    MEALKIT_FIELD(mealkit::Ticks, botHideTime, mealkit::Ticks::seconds(8.0f), "봇이 캐비닛에 숨어 있는 시간 (초)");
-    MEALKIT_FIELD(mealkit::f32, botCabinetRadius, 5.0f, "봇 술래가 지나가며 여는 캐비닛 거리 (m)");
-    MEALKIT_FIELD(mealkit::Ticks, botCabinetRecheck, mealkit::Ticks::seconds(20.0f), "봇 술래가 같은 캐비닛을 다시 열기까지 (초)");
     MEALKIT_FIELD(mealkit::f32, botSight, 30.0f, "봇이 보는 거리 (m, 벽에 가리면 못 봄)");
     MEALKIT_FIELD(mealkit::f32, botHearRadius, 35.0f, "봇 술래가 젓는 가마솥(빛기둥·거품)을 알아채는 거리 (m)");
     MEALKIT_FIELD(mealkit::Ticks, botHearTime, mealkit::Ticks::seconds(6.0f), "타이밍 실패 폭발을 기억하는 시간 (초, 맵 전체)");
     MEALKIT_FIELD(mealkit::f32, botTrackRadius, 10.0f, "봇 술래가 발자국을 따라가기 시작하는 거리 (m)");
     MEALKIT_FIELD(mealkit::f32, botStatueRadius, 12.0f, "조형물 봇이 막으러 가는 술래와의 거리 (m)");
     MEALKIT_FIELD(mealkit::f32, botStatueAhead, 2.0f, "조형물 봇이 서는 곳: 술래 앞 이 거리 (m)");
-    MEALKIT_FIELD(mealkit::f32, botKickRadius, 10.0f, "봇 술래가 젓는 가마솥으로 가는 거리 (m)");
+    MEALKIT_FIELD(mealkit::f32, botKickRadius, 10.0f, "봇 술래가 진행이 있는 가마솥을 걷어차러 가는 거리 (m)");
     MEALKIT_FIELD(mealkit::sim::NavBakeSettings, nav, {}, "길찾기 그리드");
     MEALKIT_FIELD(mealkit::u32, botPathsPerTick, 2, "틱당 길찾기 수 (슬롯 순서)");
     MEALKIT_FIELD(mealkit::u32, botPathExpand, 16384, "길찾기 한 번에 살펴보는 최대 칸 수");
     MEALKIT_FIELD(bool, navDebug, false, "봇 경로 그리기 (디버그)");
+    MEALKIT_FIELD(mealkit::u32, navReportCells, 24, "맵 점검: 스폰 1에서 못 가는 걷기 영역을 이 칸 수 이상이면 로그에 경고 (0.5 m 칸)");
+    MEALKIT_FIELD(mealkit::f32, meshCollisionMinSize, 3.5f, "씬: 모델 충돌을 삼각형 그대로 쓰는 가장 작은 크기 (m, 더 작은 소품은 볼록 껍질)");
+    MEALKIT_FIELD(mealkit::u32, pitReach, 3, "맵 점검: 구덩이로 떨어질 수 있는 바닥을 찾는 거리 (칸, 가파른 둑 너비)");
+    MEALKIT_FIELD(mealkit::f32, pitProbeHeight, 0.9f, "맵 점검: 구덩이 검사에서 옆 칸으로 쏘는 높이 (바닥 위, 몸 가운데, m)");
     // Scene
     MEALKIT_FIELD(mealkit::f32, solidFriction, 0.8f, "씬 충돌 물체 마찰");
 };

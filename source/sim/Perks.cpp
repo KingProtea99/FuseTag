@@ -1,12 +1,12 @@
-// Perks that act on their own (docs/DESIGN.md "Perks"). The rest act where their rule lives: Quick Hands (Cabinets.cpp), Sealing Sill
-// and Leap (Windows.cpp), Boil Over and Steady Hands (Cauldrons.cpp), Hunter's Eye and Lightweight (Info.cpp), Herb Sense (view only).
+// Perks that act on their own (docs/DESIGN.md "Perks"). The rest act where their rule lives: Quick Hands (Cauldrons.cpp), Sealing Sill
+// and Leap (Windows.cpp), Boil Over and Steady Hands (Cauldrons.cpp), Hunter's Eye and Lightweight (Info.cpp), Brew Sense (view only).
 // Exhaustion perks (Dash, Breakfall, Leap, Shadow Step, Dead Hard) only trigger while not exhausted and then exhaust (Info.cpp).
 //   Dash: starting to run → speed boost.         Breakfall: landing from amount2 m or higher → speed boost, and the landing stiffness (Tuning::fallStun*) cut.
 //   Shadow Step: crouched for `time` → `time2` of crouching at run speed without footprints.
 //   Dead Hard: vulnerable and running, the skill press → attacks withstood for `time` (the tagger's swing still counts as a hit).
 //              It doesn't exhaust (docs/IMPROVEMENTS_2026-12-09c/05_BALANCE.md 3): once per injury, recharged on becoming healthy.
-// Second round (docs/IMPROVEMENTS_2026-12-09b.md 5.2): Premonition and Pursuer here; Hush, Dark Affinity (Info.cpp), Camaraderie, Unbreakable
-// (Health.cpp), Quiet Pouch (Herbs.cpp), Trickster (Barriers.cpp), Last Breath (hasteTick: Health.cpp, Cauldrons.cpp, Herbs.cpp), Soft Step
+// Second round (docs/IMPROVEMENTS_2026-12-09b.md 5.2): Premonition and Pursuer here; Hush, Dark Affinity (Info.cpp), Second Wind, Unbreakable
+// (Health.cpp), Quiet Brew (Cauldrons.cpp), Trickster (Barriers.cpp), Last Breath (hasteTick: Health.cpp, Cauldrons.cpp, Exits.cpp), Soft Step
 // (World.cpp terrorFraction); Predator's Ear and Ominous Aura are view only.
 #include "sim/Systems.h"
 
@@ -115,7 +115,7 @@ static void updateChase(World& world, u32 slot) {
         for (u32 other = 0; other < s.playerCount; ++other) {
             const PlayerSlot& o = s.slots[other];
             const Pawn* pawn = playerPawn(s, other);
-            if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || !pawn) continue;
+            if (!isSurvivor(o) || o.health == Health::Downed || !pawn) continue;
             const f32 d2 = flatDistance2(pawn->position, me->position);
             if (d2 > seenD2 || !lineOfSight(world, *me, pawn->position)) continue;
             seen = other;
@@ -171,8 +171,8 @@ void updatePerks(World& world) {
     }
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
-        if (isSurvivor(p) && p.health != Health::Downed && !hidden(p)) updatePremonition(world, slot);
-        if (!isSurvivor(p) || p.health == Health::Downed || hidden(p)) {
+        if (isSurvivor(p) && p.health != Health::Downed) updatePremonition(world, slot);
+        if (!isSurvivor(p) || p.health == Health::Downed) {
             p.crouchTicks = 0;
             continue;
         }

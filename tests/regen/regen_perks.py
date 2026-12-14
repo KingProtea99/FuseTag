@@ -2,7 +2,7 @@
 import sys
 from trace import *
 G=os.path.join(GAME, 'tests') + '/'
-PERK=['QuickHands','SealingSill','BoilOver','HuntersEye','Dash','Breakfall','Leap','ShadowStep','Lightweight','DeadHard','HerbSense','SteadyHands']
+PERK=['QuickHands','SealingSill','BoilOver','HuntersEye','Dash','Breakfall','Leap','ShadowStep','Lightweight','DeadHard','BrewSense','SteadyHands']
 ABIL=['Firewall','FrostField','Blink','VineSnare']
 NEED={'perks_a':[0,1,4,6,7,9],'perks_b':[2,3,5,7,8,11]}
 def counts(sc,seed):

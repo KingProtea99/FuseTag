@@ -84,10 +84,6 @@ void fillCooldown(PerkChipVm& chip, u32 ticksLeft, u32 ticksTotal, u32 rate) {
     chip.cdText = std::to_string((ticksLeft + rate - 1) / std::max(rate, 1u));
 }
 
-bool BarCardVm::* const kUnneeded[kHerbCells] = {&BarCardVm::u0, &BarCardVm::u1, &BarCardVm::u2, &BarCardVm::u3, &BarCardVm::u4, &BarCardVm::u5};
-bool BarCardVm::* const kPending[kHerbCells] = {&BarCardVm::p0, &BarCardVm::p1, &BarCardVm::p2, &BarCardVm::p3, &BarCardVm::p4, &BarCardVm::p5};
-bool BarCardVm::* const kHave[kHerbCells] = {&BarCardVm::h0, &BarCardVm::h1, &BarCardVm::h2, &BarCardVm::h3, &BarCardVm::h4, &BarCardVm::h5};
-
 // The file name of a model without folder and extension: "models/characters/forms/flame_tagger.glb" -> "flame_tagger"
 std::string stem(const std::string& path) {
     const size_t slash = path.find_last_of('/');
@@ -128,25 +124,11 @@ void fillBar(const World& world, u32 local, const SeatNames& names, HudVm& vm) {
         const bool hasSet = p.setId < world.tables.sets.size();
         if (c.escaped) {
             c.order = "#" + std::to_string(p.escapeOrder);
-            continue; // the order covers the card: no herbs
+            continue; // the order covers the card
         }
         if (c.tagger) {
             c.showAbility = hasSet;
             if (hasSet) c.abilityIcon = "ui/icons/ability_" + world.tables.sets.ids[p.setId] + ".png";
-            continue;
-        }
-        c.showHerbs = true;
-        u8 needed = 0;
-        if (hasSet) {
-            const CharacterSet& set = world.tables.sets[p.setId];
-            for (const auto* ref : {&set.herb1, &set.herb2, &set.herb3})
-                if (ref->index < kHerbCells) needed |= static_cast<u8>(1u << ref->index);
-        }
-        for (u32 k = 0; k < kHerbCells; ++k) {
-            const bool need = (needed & (1u << k)) != 0, have = (p.herbs & (1u << k)) != 0;
-            if (need && have) c.*kHave[k] = true;
-            else if (need) c.*kPending[k] = true;
-            else c.*kUnneeded[k] = true;
         }
     }
 }
@@ -225,7 +207,7 @@ int mapLevelOf(f32 y, const ViewTuning& look, int was) {
 const char* const kLevelNames[4] = {"b1", "f1", "f2", "f3"};
 
 // Minimap icons (north up, +x right, +z up; the frame is mapPixels square, centred on me, mapPpm per metre; what is off the frame sits on its
-// edge, pointing the way): herb sources and cauldrons everyone knows from the map, other players only while I see them (fading in and out),
+// edge, pointing the way): cauldrons and exit gates everyone knows from the map, other players only while I see them (fading in and out),
 // the cauldrons that boiled over for a tagger, and me as an arrow turned to my view. The picture is my level's
 // (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md); things on another level carry a small up or down arrow. Holding the map action opens the
 // big map in the middle of the screen (the whole map at bigMapScale, on my level; the wheel looks at the others while held)
@@ -264,23 +246,19 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
     auto add = [&](Vec3 at, f32 size, Color color, const std::string& icon, f32 opacity = 1.0f) { items.push_back({at, size, color, icon, opacity}); };
     const bool survivor = me.role == Role::Survivor;
     const bool escaped = me.role == Role::Escaped;
-    u8 needed = 0;
-    if (me.setId < world.tables.sets.size()) {
-        const CharacterSet& set = world.tables.sets[me.setId];
-        for (const auto* ref : {&set.herb1, &set.herb2, &set.herb3})
-            if (ref->index < kHerbCells) needed |= static_cast<u8>(1u << ref->index);
+    for (u32 i = 0; i < state.gateCount; ++i) { // exit gates: everyone knows them; bright once powered
+        const GateSpot& g = state.gates[i];
+        add(g.center, look.juice.mapGateSize, state.gatesPowered ? look.juice.gatePoweredColor : look.juice.gateColor, "ui/icons/map_gate.png",
+            g.open || state.gatesPowered ? 1.0f : 0.6f); // const-ok: dim until powered
     }
-    if (survivor || escaped)
-        for (u32 i = 0; i < state.herbSpotCount; ++i) {
-            const HerbSpot& h = state.herbSpots[i];
-            if (h.herb >= world.tables.herbs.size()) continue;
-            const std::string id = world.tables.herbs.ids[h.herb];
-            const bool need = survivor && (needed & (1u << h.herb)) != 0 && (me.herbs & (1u << h.herb)) == 0;
-            if (need) add(h.position, look.juice.mapHerbSize, world.tables.herbs[h.herb].color, "ui/icons/herb_" + id + "_fill.png");
-            else add(h.position, look.juice.mapHerbSize * 0.7f, Color::rgb(150, 160, 178), "ui/icons/herb_" + id + ".png", escaped ? 0.25f : 0.5f); // const-ok: gray, small, dim
-        }
+    if (state.hatchOpen && state.hatch < state.hatchCount) // the open hatch: everyone hears it
+        add(state.hatchSpots[state.hatch], look.juice.mapGateSize, look.juice.hatchOpenColor, "ui/icons/map_hatch.png");
     for (u32 i = 0; i < state.cauldronCount; ++i) {
         const CauldronSpot& c = state.cauldrons[i];
+        if (c.done) { // done: dim and gold, nothing left to do there
+            add(c.position, look.juice.mapCauldronSize * 0.8f, look.juice.doneColor, "ui/icons/map_cauldron.png", 0.5f); // const-ok: small, dim
+            continue;
+        }
         if (!(survivor || escaped) && c.revealed.ready(state.tick)) continue; // a tagger only sees the ones that boiled over
         const bool locked = !c.lockout.ready(state.tick);
         add(c.position, look.juice.mapCauldronSize * (c.user != kNoSlot ? 1.2f : 1.0f), locked ? look.juice.lockedColor : look.juice.mapCauldronColor,
@@ -289,11 +267,14 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
     for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) { // other players: only while seen, fading 0.5 s
         f32& seen = st.seen[slot];
         const PlayerSlot& p = state.slots[slot];
-        const Pawn* other = slot < state.playerCount && slot != local && p.connected && p.role != Role::Escaped && !hidden(p) ? playerPawn(state, slot) : nullptr;
+        const Pawn* other = slot < state.playerCount && slot != local && p.connected && p.role != Role::Escaped ? playerPawn(state, slot) : nullptr;
         bool visible = other && seenOnMap(world, *mine, me, *other, look);
-        // Ominous Aura (a tagger's perk): survivors past `amount` of stirTime flash on the map for a moment every `time`
+        // Crows at the last stage give an idle survivor away to taggers (rules v3)
+        if (other && me.role == Role::Tagger && p.role == Role::Survivor && p.crows >= 3) visible = true; // const-ok: the last stage
+        // Ominous Aura (a tagger's perk): survivors stirring a cauldron past `amount` of brewTime flash on the map for a moment every `time`
         if (const PerkKind* aura = me.role == Role::Tagger ? perkOf(world, local, PerkEffect::OminousAura) : nullptr; aura && other && p.role == Role::Survivor &&
-            static_cast<f32>(p.stir) >= aura->amount * static_cast<f32>(world.tuning.stirTime.value)) {
+            p.action == Action::Stir && p.actionTarget < state.cauldronCount &&
+            static_cast<f32>(state.cauldrons[p.actionTarget].progress) >= aura->amount * static_cast<f32>(world.tuning.brewTime.value)) {
             const u32 period = std::max(aura->time.value, 1u);
             visible |= (state.tick % period) < period / 4; // const-ok: on for a quarter of each period
         }
@@ -440,8 +421,28 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const loc::S
     vm.meEscaped = playing && me && me->role == Role::Escaped;
     vm.choosingStatue = vm.meEscaped && me->statueLook == kNoSlot;
     fillEdge(me, playing, look, dt, st, vm);
-    vm.hidden = playing && me && hidden(*me);
+    vm.crows = 0;
+    vm.crowWarn = false;
+    vm.collapse = state.collapse;
+    vm.powered = state.gatesPowered;
+    vm.brewedCount = state.cauldronsDone;
+    vm.brewNeeded = cauldronsNeeded(world);
+    vm.objective.clear();
     if (!playing || !me) return;
+    // The objective line (rules v3): brew, then open a gate, then run; the hatch for the last one
+    if (state.collapse)
+        vm.objective = strings.get(me->role == Role::Tagger ? "hud.objective.collapseTagger" : "hud.objective.collapse");
+    else if (state.hatchOpen && me->role == Role::Survivor)
+        vm.objective = strings.get("hud.objective.hatch");
+    else if (state.gatesPowered)
+        vm.objective = strings.get(me->role == Role::Tagger ? "hud.objective.gatesTagger" : "hud.objective.gates");
+    else
+        vm.objective = strings.format("hud.objective.brew", {{"done", std::to_string(vm.brewedCount)}, {"need", std::to_string(vm.brewNeeded)}});
+    if (me->role == Role::Survivor) {
+        vm.crows = me->crows;
+        vm.crowWarn = me->crows > 0;
+        vm.crowIcon = "ui/icons/crow_" + std::to_string(std::clamp(me->crows, 1u, 3u)) + ".png"; // const-ok: three stages
+    }
     const u32 statueRows = world.tables.statues.size();
     if (vm.choosingStatue) {
         std::string* names[] = {&vm.statue0, &vm.statue1, &vm.statue2};
@@ -493,16 +494,18 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const loc::S
             fillCooldown(chip, me->exhaust, std::max(world.tuning.exhaustTime.value, 1u), rate);
     }
     if (me->role == Role::Survivor) fillHeart(world, local, look, dt, st, vm);
-    // No state is written out (3.4): stars, cracks, the cabinet view and the portraits show it
+    // No state is written out (3.4): stars, cracks and the portraits show it
     if (me->role == Role::Tagger) {
         const u32 cd = me->attackCooldown.remaining(state.tick);
         const u32 total = std::max(world.tuning.hitCooldown.value, 1u);
         vm.attackReady = 1.0f - std::min(1.0f, static_cast<f32>(cd) / static_cast<f32>(total));
     } else {
-        const u32 stirTotal = std::max(world.tuning.stirTime.value, 1u);
-        vm.stir = std::min(1.0f, static_cast<f32>(me->stir) / static_cast<f32>(stirTotal));
-        vm.showStir = me->stir > 0 || hasAllHerbs(world, local);
         vm.stirring = me->action == Action::Stir;
+        if (vm.stirring && me->actionTarget < state.cauldronCount) { // the shared progress of the cauldron I stir
+            const u32 total = std::max(world.tuning.brewTime.value, 1u);
+            vm.stir = std::min(1.0f, static_cast<f32>(state.cauldrons[me->actionTarget].progress) / static_cast<f32>(total));
+            vm.showStir = true;
+        }
         vm.stirPaused = vm.stirring && !me->stirPause.ready(state.tick);
         if (vm.stirring) {
             vm.stirCw = me->stirDir > 0;
@@ -521,20 +524,17 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const loc::S
     fillMap(world, local, look, dt, actions.down("map"), actions.axis("zoom"), st, vm);
     if (me->action != Action::None) {
         static const char* kLabels[] = {"",
-                                        "hud.action.heal",
                                         "hud.action.grab",
-                                        "hud.action.gather",
                                         "hud.action.stir",
                                         "hud.action.kick",
                                         "hud.action.vault",
-                                        "hud.action.enter",
-                                        "hud.action.leave",
-                                        "hud.action.open",
+                                        "hud.action.gate",
                                         "hud.action.raise",
                                         "hud.action.pass",
                                         "hud.action.break"};
         constexpr u32 kCount = sizeof(kLabels) / sizeof(kLabels[0]);
-        vm.showProgress = me->action != Action::Gather || botDriven(world, local); // a person's herb mission has its own window
+        static_assert(kCount == static_cast<u32>(Action::Break) + 1, "one label per Action");
+        vm.showProgress = true;
         vm.progress = actionFraction(world, local);
         vm.progressLabel = strings.get(kLabels[static_cast<u32>(me->action) % kCount]);
     } else if (me->role == Role::Survivor && me->health == Health::Downed) {

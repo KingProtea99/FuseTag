@@ -65,9 +65,9 @@ amount 1.5
 time 0.6
 time2 1.5
 
-row herb_sense
+row brew_sense
 slot Wildcard
-effect HerbSense
+effect BrewSense
 
 row steady_hands
 slot Wildcard
@@ -86,9 +86,9 @@ amount 36
 amount2 20
 time 30
 
-row camaraderie
+row second_wind
 slot Wildcard
-effect Camaraderie
+effect SecondWind
 amount 1.5
 
 row unbreakable
@@ -96,9 +96,9 @@ slot Wildcard
 effect Unbreakable
 amount 0.4
 
-row quiet_pouch
+row quiet_brew
 slot Wildcard
-effect QuietPouch
+effect QuietBrew
 
 row trickster
 slot Mobility

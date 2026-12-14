@@ -1,6 +1,6 @@
 // Match flow: the matchflow module's matchflow::advanceMatch decides phases (waiting → countdown → playing → round end → results)
 // from tuning rules; this file calls the game's own functions on each transition.
-// Rules v2: one round of matchTime. taggerCount random players start as taggers (held for startHold), the rest as survivors.
+// Rules v3 (docs/RULES_V3.md): one round of matchTime (the collapse after the first open gate may cut it, sim/Exits.cpp). taggerCount random players start as taggers (held for startHold), the rest as survivors.
 // The round ends when no survivors are left (all escaped, or only taggers remain) or time runs out; when the survivors left drop
 // to endgameSurvivors, more than endgameTime left is cut to endgameTime. Escaping wins (score by escape order), everyone else loses.
 // All peers reach the same phase on the same tick (state field). The screen flow (app/) only reads the phase.
@@ -103,16 +103,13 @@ void resetRound(World& world) {
     }
     s.escapedCount = 0;
     s.endgame = false;
-    for (auto [id, herb] : s.dropped) s.dropped.destroy(id);
-    for (u32 i = 0; i < s.herbSpotCount; ++i) {
-        HerbSpot& spot = s.herbSpots[i];
-        spot.stock = spot.maxStock;
-        spot.refillAt = {};
-    }
     for (u32 i = 0; i < s.cauldronCount; ++i) {
         s.cauldrons[i].user = kNoSlot;
         s.cauldrons[i].lockout = {};
+        s.cauldrons[i].progress = 0;
+        s.cauldrons[i].done = false;
     }
+    placeGates(world);
     for (u32 slot = 0; slot < s.playerCount; ++slot)
         for (u32& c : s.slots[slot].statueChoices) c = kNoSlot;
     for (u32 i = 0; i < s.windowCount; ++i) {
@@ -129,11 +126,6 @@ void resetRound(World& world) {
     for (auto [id, z] : s.frostZones) s.frostZones.destroy(id);
     for (auto [id, v] : s.vines) s.vines.destroy(id);
     for (auto [id, d] : s.decoys) s.decoys.destroy(id);
-    for (u32 i = 0; i < s.cabinetCount; ++i) {
-        s.cabinets[i].occupant = kNoSlot;
-        s.cabinets[i].user = kNoSlot;
-        s.cabinets[i].openedAt = 0;
-    }
     for (u32 i = 0; i < s.barrierCount; ++i) {
         BarrierSpot& b = s.barriers[i];
         if (b.body != mealkit::physics::kInvalidBody) world.physics.destroy(b.body);

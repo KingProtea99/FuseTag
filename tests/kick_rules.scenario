@@ -1,0 +1,17 @@
+# Kicks on the academy map (eight bots; seed 1; rules v3). Tagger slot 0 holds Space at cauldrons[3] from tick 487 and kicks it after
+# 22 ticks (kickTime 1.5 s = 45, halved by its Quick Hands) at 509: the cauldron loses kickPenalty (15% of brewTime = 315 ticks: 138 → 0), anyone stirring it is
+# knocked off, and it is locked for kickLockout (5 s → 659).
+# Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
+seed 1
+scene scenes/academy.scene
+tick 487 slots[0].role == Tagger
+tick 487 slots[0].action == Kick
+tick 487 slots[0].actionTarget == 3
+tick 508 kicks == 0
+tick 508 cauldrons[3].progress == 138
+tick 508 cauldrons[3].user == 4294967295
+tick 509 kicks == 1
+tick 509 cauldrons[3].progress == 0
+tick 509 cauldrons[3].user == 4294967295
+tick 509 cauldrons[3].lockout.readyTick == 659
+tick 509 slots[0].action == None

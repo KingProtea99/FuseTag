@@ -1,9 +1,9 @@
 """Draws the HUD pictures of docs/IMPROVEMENTS_2026-12-09.md 3 (python3 -I art/ui/make_hud_icons.py [--sheet]).
 
 assets/ui/icons/:
-  herb_<id>.png, herb_<id>_fill.png   six herbs, each with its own shape (not only its color): outline = needed, fill = obtained
+  crow_1..3.png                       the crow warning over an idle survivor (rules v3), one more bird each stage
   portrait_<set>_<survivor|tagger>.png  head and shoulders of the eight forms (the survivor's emblem stays on the tagger form)
-  map_survivor / map_tagger / map_cauldron / map_statue.png, map_me_00..23.png (the arrow turned in 15 degree steps)
+  map_survivor / map_tagger / map_cauldron / map_gate / map_hatch / map_statue.png, map_me_00..23.png (the arrow turned in 15 degree steps)
   ability_<set>.png                   the four tagger abilities
   heart.png                          the terror radius heart (beats faster as a tagger comes closer)
   cd_00..cd_32.png                    the cooldown pie: frame n = n/32 of the time gone, a dark clockwise sweep over what is left
@@ -80,26 +80,14 @@ def around(f, cx, cy, k, n):  # n copies of f turned about (cx, cy) by 360/n deg
     return d
 
 
-# ---------------------------------------------------------------- herbs: six shapes
-HERBS = {
-    # a flame drop: ember moss glows
-    "embermoss": union(disc(12, 15, 6.2), tri(6.0, 13.5, 12, 1.5, 18.0, 13.5)),
-    # a crystal with roots: frost root
-    "frostroot": union(tri(12, 2, 17.5, 10, 12, 18, 6.5, 10), thick(12, 18, 12, 22.5, 1.8), thick(12, 18, 8, 22, 1.5), thick(12, 18, 16, 22, 1.5)),
-    # a root with two leaves: mandrake
-    "mandrake": union(tri(7.5, 10.5, 16.5, 10.5, 13, 22.5, 11, 22.5), disc(12, 12, 4.8), tri(12, 8, 5.5, 2, 9.5, 9), tri(12, 8, 18.5, 2, 14.5, 9)),
-    # a crescent: moon petal
-    "moonpetal": cut(disc(11.5, 12, 9), disc(16, 9.5, 7.2)),
-    # a mushroom with spots: star cap
-    "starcap": union(cut(clip(disc(12, 12, 9), above(12.5)), union(disc(9, 8.5, 1.5), disc(14.5, 7, 1.2), disc(15.5, 10.5, 1.0))),
-                     tri(9.5, 12, 14.5, 12, 15.5, 21.5, 8.5, 21.5)),
-    # a five petal flower: wisp bloom
-    "wispbloom": cut(union(around(disc(12, 6.4, 3.9), 12, 12, 1, 5), disc(12, 12, 3.0)), disc(12, 12, 1.5)),
-}
+# ---------------------------------------------------------------- crows (rules v3): one bird per stage, a wide V with a body
+def bird(cx, cy, k):
+    return union(thick(cx - 5 * k, cy - 2.2 * k, cx, cy + 0.6 * k, 1.3 * k), thick(cx, cy + 0.6 * k, cx + 5 * k, cy - 2.2 * k, 1.3 * k), disc(cx, cy + 0.8 * k, 1.5 * k))
 
 
-def herb_outline(f):
-    return outline(f, 1.9)
+def crows(n):
+    spots = [(12, 13, 1.6), (6.5, 7, 1.0), (17.5, 6, 1.0)]
+    return union(*[bird(*spots[i]) for i in range(n)])
 
 
 # ---------------------------------------------------------------- portraits: head and shoulders
@@ -189,6 +177,11 @@ MAP = {
     "tagger": union(disc(12, 13.5, 6.2), tri(5.0, 11, 4.0, 2.5, 10, 8.5), tri(19.0, 11, 20.0, 2.5, 14, 8.5)),
     "cauldron": union(cut(disc(12, 13, 8.3), above(13.0)), clip(ell(12, 13, 8.3, 4.2), above(13.0)), thick(4.2, 13, 19.8, 13, 2.0),
                       thick(7.5, 20.5, 6.5, 23.0, 1.8), thick(16.5, 20.5, 17.5, 23.0, 1.8)),
+    # an exit gate: two posts and an arch
+    "gate": union(thick(5, 8, 5, 22, 2.4), thick(19, 8, 19, 22, 2.4), cut(clip(disc(12, 9, 7.6), below(9.0)), disc(12, 9, 5.0)),
+                  cut(cut(disc(12, 9, 7.6), disc(12, 9, 5.0)), below(9.0)), thick(3, 22, 21, 22, 1.4)),
+    # the hatch: a ring with a cross bar
+    "hatch": union(cut(disc(12, 12, 9), disc(12, 12, 6.2)), thick(6, 12, 18, 12, 1.8), thick(12, 6, 12, 18, 1.8)),
     "statue": union(tri(12, 1.5, 19.5, 12, 12, 22.5, 4.5, 12)),
     # someone or something on the level above / below mine (docs/IMPROVEMENTS_2026-12-09c/08_MAP_UI.md 1): a small chevron
     "up": union(tri(12, 3, 21, 14, 3, 14), thick(12, 12, 12, 21, 4.0)),
@@ -303,9 +296,8 @@ def main():
         if show:
             sheet.append((name, rows, size))
 
-    for h, f in HERBS.items():
-        save("herb_" + h, render_sdf(herb_outline(f)))
-        save("herb_%s_fill" % h, render_sdf(f))
+    for n in (1, 2, 3):
+        save("crow_%d" % n, render_sdf(crows(n)))
     for s in SETS:
         for t in (False, True):
             save("portrait_%s_%s" % (s, "tagger" if t else "survivor"), render_sdf(portrait(s, t)))

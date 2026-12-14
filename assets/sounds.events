@@ -119,6 +119,27 @@ priority 20
 maxInstances 8
 steal quietest
 
+event splash
+clips sounds/splash_1.wav sounds/splash_2.wav sounds/splash_3.wav
+container random
+volume 0.5
+volumeRandom 0.15
+pitchRandom 0.12
+minDistance 2
+maxDistance 24
+priority 22
+maxInstances 8
+steal quietest
+
+event splashIn
+clips sounds/splash_in.wav
+volume 0.7
+pitchRandom 0.1
+minDistance 3
+maxDistance 32
+priority 35
+maxInstances 4
+
 event sprint
 clips sounds/sprint.wav
 volume 0.4

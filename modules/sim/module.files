@@ -1,13 +1,14 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine sim 0.2.1 v0.2.1 cdd6a868e3ecb4af7ab0ca828fcb8f88278fa78d https://github.com/MealKit-Engine/module-sim
-34b33396101fa28b62d70a66721d472c2af61adcb23da20f4fe5957c08166a32  API.txt
+source folder /mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/modules/module-sim
+e3c6fc6217bbdf549f1b4e57a54a8e1de6d5eab6bc62d3cc853d18a299a0d37f  API.txt
 828632decf713ac0b1e06bcdfd3713fb46f9085cdb64adc49eb0d0e335e8319d  include/mealkit/sim/Commands.h
-e5af7c3d2b23a82f45e45a23ead9f99fd1c5c5697620692209bb82080bc9fb3f  include/mealkit/sim/Movement.h
-a494fd8c44fcc9b4472deb4d0a36351abf6a01a9d2cb2f4b2f7828fb405877a4  include/mealkit/sim/NavGrid.h
+9aee3d5d5f69cc2c038fef068b5a36c487245a96eebf5cf9766774e68a562b01  include/mealkit/sim/Movement.h
+ddb44bd9ef79bdf1a82b1aeaab108be7d6b8a4826b1c8c07e58a013aeb0398d3  include/mealkit/sim/NavGrid.h
 2b5f1320b4dfd3561bb57ec58ed4b88cfd77ddd6203b38fe9a98ca172930a830  include/mealkit/sim/Pool.h
 d93ff99926c0797684d751a1def593fdf633ff9c3a359fafd1427cebbd31ba14  include/mealkit/sim/Ragdoll.h
 9267c225b670b0583bf671b9528965057858e4e24cdd2ba919edf4083e8e5c7c  include/mealkit/sim/Table.h
 029c0976a5a535bc91adbe501594c8166d30db913ab420404edd58bad3eeae5e  include/mealkit/sim/TickEvents.h
 3cf3ad35b87d03fc93afa02ab5dc3f9d29aa3cb4fe266d217836fbf420fc222a  include/mealkit/sim/TickTimer.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-d1cb500e7d2aa4e3a873eaa8c5587d8ea3a461a0849561fd3e4a56a9bbc00810  module.txt
+fd81485239479fc72c1960244a23b77d66e1a6d7617f3313acdebb9ab7277351  module.txt
+e5043ba4b7b9af176273a118f146236b9f01fbfe222043acef58ecc95190911d  tests/SimTests.cpp

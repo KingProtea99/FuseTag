@@ -1,22 +1,22 @@
-# Windows on scenes/tests/plain.scene (eight plain bots; seed 1). Running survivor slot 7 vaults window 1 at tick 113 in vaultRun
-# (0.9 s, 27 ticks): its body leaves physics (ghost) and the window is taken until it lands at 140.
-# Tagger slot 3 vaults window 2 at 816 in vaultTagger (1.7 s, 51 ticks), landing at 867.
+# Windows on scenes/tests/plain.scene (eight plain bots; seed 1). Running survivor slot 6 vaults window 1 at tick 304 in vaultRun
+# (0.9 s, 27 ticks): its body leaves physics (ghost) and the window is taken until it lands at 331.
+# Tagger slot 7 vaults window 2 at 1156 in vaultTagger (1.7 s, 51 ticks), landing at 1207.
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 1
 scene scenes/tests/plain.scene
 tick 0 windowCount == 3
 tick 0 windows[1].axis == 1 0 0
-tick 113 slots[7].action == Vault
-tick 113 slots[7].moveTicks == 27
-tick 113 slots[7].walking == false
-tick 113 windows[1].user == 7
-tick 113 pawns[7].ghost == true
-tick 139 slots[7].action == Vault
-tick 140 slots[7].action == None
-tick 140 windows[1].user == 4294967295
-tick 140 pawns[7].ghost == false
-tick 816 slots[3].role == Tagger
-tick 816 slots[3].action == Vault
-tick 816 slots[3].moveTicks == 51
-tick 866 slots[3].action == Vault
-tick 867 slots[3].action == None
+tick 304 slots[6].action == Vault
+tick 304 slots[6].moveTicks == 27
+tick 304 slots[6].walking == false
+tick 304 windows[1].user == 6
+tick 304 pawns[6].ghost == true
+tick 330 slots[6].action == Vault
+tick 331 slots[6].action == None
+tick 331 windows[1].user == 4294967295
+tick 331 pawns[6].ghost == false
+tick 1156 slots[7].role == Tagger
+tick 1156 slots[7].action == Vault
+tick 1156 slots[7].moveTicks == 51
+tick 1206 slots[7].action == Vault
+tick 1207 slots[7].action == None

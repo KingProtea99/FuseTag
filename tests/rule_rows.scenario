@@ -16,17 +16,17 @@ tick 13s parts[0].list[1].amount == 0.8
 tick 13s parts[6].list[0].rule == 4294967295
 tick 13s parts[6].list[1].rule == 809949796
 tick 13s parts[2].list[0].rule == 809949796
-# 15 s: the cold snap ended; slot 1 stays in the mud, slot 0 left
-tick 15s parts[0].list[0].rule == 4294967295
+# 15 s: the cold snap ended; slots 0 and 1 stay in the mud (slot 0 keeps list[0] = mud, its snap entry is empty)
+tick 15s parts[0].list[0].rule == 3817136361
 tick 15s parts[0].list[1].rule == 4294967295
 tick 15s parts[1].list[1].rule == 4294967295
-# 17 s: only slot 4 is still in the mud
+# 17 s: only slot 4 is still in the mud (slot 0 left after 15 s)
 tick 17s parts[8].inside == 16
 tick 17s parts[4].list[0].rule == 3817136361
 tick 17s parts[0].list[0].rule == 4294967295
 tick 17s parts[0].list[1].rule == 4294967295
 # 30 s: the second cold snap; slot 1 is back in the mud and has both (mud first: it was in the mud before the snap began; the snap took the next free entry)
-tick 30s parts[8].inside == 194
+tick 30s parts[8].inside == 122
 tick 30s parts[0].list[0].rule == 809949796
 tick 30s parts[1].list[0].rule == 3817136361
 tick 30s parts[1].list[1].rule == 809949796

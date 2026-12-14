@@ -51,6 +51,7 @@ void applyEnvironment(const scene::Environment& env, asset::ModelCache& models, 
     frame.environmentIntensity = env.hdriIntensity;
     frame.environmentRotation = env.hdriRotation * (3.14159265f / 180.0f);
     frame.post = render::postParams(models, env.post);
+    render::heightFog(frame, env.post);
 }
 
 void applyLights(const scene::Scene& scene, std::vector<render::PointLight>& lights, render::FrameParams& frame) {
@@ -77,7 +78,7 @@ void drawScene(const scene::Scene& scene, asset::ModelCache& models, const Vec3&
         }
         if (e.is(scene::kTypeTerrain)) {
             if (asset::Terrain* terrain = models.terrain(scene::terrainFile(e)))
-                render::addTerrain(out, models, *terrain, e.position, e.scale, e.color, e.flags, eye);
+                render::addTerrain(out, models, *terrain, scene::readObject<scene::TerrainFields>(e), e.position, e.scale, e.color, e.flags, eye);
             continue;
         }
         // A plain box with alpha 0 is collision only: the map's looks are textured meshes drawn by decorations (art/maps/make_academy_scene.py)
@@ -100,9 +101,19 @@ void pawnPositions(const WorldState& previous, const WorldState& current, f32 al
     }
 }
 
-void drawMapObjects(const WorldState& current, const ViewTuning& look, f64 viewTime, const f32* barrierRise, asset::ModelCache& models, const Vec3& eye, render::DrawList& out) {
+MapObjectLooks mapObjectLooks(const scene::Scene& flat) {
+    MapObjectLooks looks;
+    for (const scene::Entity& e : flat.entities) { // the same order and limits as loadScene (sim/World.cpp)
+        if (e.is<VaultWindow>() && looks.windows.size() < kMaxWindows) looks.windows.push_back(scene::readObject<VaultWindow>(e).model);
+        else if (e.is<Barrier>() && looks.barriers.size() < kMaxBarriers) looks.barriers.push_back(scene::readObject<Barrier>(e).model);
+    }
+    return looks;
+}
+
+void drawMapObjects(const WorldState& current, const ViewTuning& look, const MapObjectLooks& looks, f64 viewTime, const f32* barrierRise,
+                    asset::ModelCache& models, const Vec3& eye, render::DrawList& out) {
     const asset::Model* windowModel = staticModel(models, look.windowModel);
-    const asset::Model* cabinetModel = staticModel(models, look.cabinetModel);
+    const asset::Model* gateModel = staticModel(models, look.gateModel);
     const asset::Model* barrierModel = staticModel(models, look.barrierModel);
     const asset::Model* barrierDownModel = staticModel(models, look.barrierDownModel);
     const render::MeshId box = models.boxMesh();
@@ -113,33 +124,44 @@ void drawMapObjects(const WorldState& current, const ViewTuning& look, f64 viewT
         const Vec3 size = w.axis.x != 0.0f ? Vec3{w.halfDepth * 2.0f, height, w.halfWidth * 2.0f} : Vec3{w.halfWidth * 2.0f, height, w.halfDepth * 2.0f};
         // Wider than the wall on both faces: the same thickness as the wall drew coplanar faces (z-fighting)
         const Vec3 proud = w.axis.x != 0.0f ? Vec3{look.sillProud, 0.0f, 0.0f} : Vec3{0.0f, 0.0f, look.sillProud};
-        if (windowModel) // the model's thin side is z: width along x, turned a quarter when the wall runs along z
+        const asset::Model* own = i < looks.windows.size() && !looks.windows[i].empty() ? staticModel(models, looks.windows[i]) : nullptr;
+        if (own) // the map's own sill: its depth is the model's (a root or a log reaches past the wall)
+            addUnitModel(models, *own, eye, w.center, Vec3{w.halfWidth * 2.0f, height, w.halfDepth * 2.0f + look.sillProud},
+                         w.axis.x != 0.0f ? 1.5707964f : 0.0f, 0, out);
+        else if (windowModel) // the model's thin side is z: width along x, turned a quarter when the wall runs along z
             addUnitModel(models, *windowModel, eye, w.center, Vec3{w.halfWidth * 2.0f, height, w.halfDepth * 2.0f + look.sillProud},
                          w.axis.x != 0.0f ? 1.5707964f : 0.0f, 0, out);
         else out.add(box, {w.center, j.windowColor.value, Quat{}, size + proud, 0});
     }
-    for (u32 i = 0; i < current.cabinetCount; ++i) {
-        const CabinetSpot& c = current.cabinets[i];
-        const f32 width = 1.0f, height = 2.0f; // const-ok: the graybox cabinet size (Cabinet objects in the scene are 1 x 2 x 0.8)
-        const Vec3 body = c.front.x != 0.0f ? Vec3{c.halfDepth * 2.0f, height, width} : Vec3{width, height, c.halfDepth * 2.0f};
-        if (cabinetModel) { // the model's door faces -z: turn it to the cabinet's front; its own door is part of the model
-            const f32 yaw = std::atan2(-c.front.x, -c.front.z);
-            const f32 glow = c.user != kNoSlot ? 0.25f : 0.0f; // const-ok: a faint glow while someone hides inside
-            addUnitModel(models, *cabinetModel, eye, Vec3{c.center.x, c.floor + height * 0.5f, c.center.z}, Vec3{width, height, c.halfDepth * 2.0f}, yaw,
-                         render::instanceFlash(0, glow), out);
+    const f32 pulse = 0.5f + 0.5f * std::sin(static_cast<f32>(viewTime) * 3.0f); // const-ok: glow pulse rate
+    // Exit gates: a closed door (dark, glowing once powered, brighter as it opens); open, only the frame's glow on the floor
+    for (u32 i = 0; i < current.gateCount; ++i) {
+        const GateSpot& g = current.gates[i];
+        const f32 opening = g.user != kNoSlot ? 0.3f : 0.0f; // const-ok: brighter while someone opens it
+        const f32 glow = g.open ? 0.8f : current.gatesPowered ? 0.25f + opening + 0.15f * pulse : 0.0f; // const-ok: glow levels
+        const bool alongZ = g.halfExtents.z > g.halfExtents.x;
+        if (g.open) {
+            out.add(box, {Vec3{g.center.x, g.center.y - g.halfExtents.y + 0.02f, g.center.z}, j.gateOpenColor.value, Quat{},
+                          Vec3{g.halfExtents.x * 2.0f, 0.04f, g.halfExtents.z * 2.0f}, render::instanceFlash(0, glow)}); // const-ok: a glowing threshold
             continue;
         }
-        out.add(box, {Vec3{c.center.x, c.floor + height * 0.5f, c.center.z}, j.cabinetColor.value, Quat{}, body, 0});
-        // The door: a thin panel on the front, pushed out a little while someone uses it
-        const f32 ajar = c.user != kNoSlot ? 0.15f : 0.0f; // const-ok: door gap (m)
-        const Vec3 doorAt = Vec3{c.center.x, c.floor + height * 0.5f, c.center.z} + c.front * (c.halfDepth + 0.03f + ajar); // const-ok: on the face
-        const Vec3 door = c.front.x != 0.0f ? Vec3{0.05f, height * 0.95f, width * 0.9f} : Vec3{width * 0.9f, height * 0.95f, 0.05f}; // const-ok: panel
-        out.add(box, {doorAt, 0xFF2A3440u, Quat{}, door, 0});
+        if (gateModel) {
+            const Vec3 size = alongZ ? Vec3{g.halfExtents.z * 2.0f, g.halfExtents.y * 2.0f, g.halfExtents.x * 2.0f} : g.halfExtents * 2.0f;
+            addUnitModel(models, *gateModel, eye, g.center, size, alongZ ? 1.5707964f : 0.0f, render::instanceFlash(0, glow), out); // const-ok: a quarter turn
+        } else {
+            out.add(box, {g.center, current.gatesPowered ? j.gatePoweredColor.value : j.gateColor.value, Quat{}, g.halfExtents * 2.0f, render::instanceFlash(0, glow)});
+        }
     }
-    const f32 pulse = 0.5f + 0.5f * std::sin(static_cast<f32>(viewTime) * 3.0f); // const-ok: glow pulse rate
+    // The hatch: a round lid on the floor (shown only at the picked spot), glowing open for the last survivor
+    if (current.hatch < current.hatchCount) {
+        const Vec3 h = current.hatchSpots[current.hatch];
+        out.add(box, {h + Vec3{0.0f, 0.04f, 0.0f}, current.hatchOpen ? j.hatchOpenColor.value : j.hatchColor.value, quatFromAxisAngle({0, 1, 0}, 0.785398f), // const-ok: a diamond lid
+                      Vec3{1.1f, 0.08f, 1.1f}, current.hatchOpen ? render::instanceFlash(0, 0.5f + 0.4f * pulse) : 0u}); // const-ok: lid size, glow
+    }
     for (u32 i = 0; i < current.barrierCount; ++i) {
         const BarrierSpot& b = current.barriers[i];
-        if (b.state == BarrierState::Raised && barrierModel) { // the model's thin side is z: turn it when the wall runs along z
+        const asset::Model* raisedModel = i < looks.barriers.size() && !looks.barriers[i].empty() ? staticModel(models, looks.barriers[i]) : barrierModel;
+        if (b.state == BarrierState::Raised && raisedModel) { // the model's thin side is z: turn it when the wall runs along z
             const bool alongZ = b.halfExtents.z > b.halfExtents.x;
             const Vec3 size = (alongZ ? Vec3{b.halfExtents.z * 2.0f, b.halfExtents.y * 2.0f, b.halfExtents.x * 2.0f} : b.halfExtents * 2.0f) +
                               Vec3{0.0f, 0.0f, look.sillProud}; // a little thicker than the wall: no coplanar faces
@@ -149,7 +171,7 @@ void drawMapObjects(const WorldState& current, const ViewTuning& look, f64 viewT
             const f32 hy = size.y * std::max(grow, 0.02f); // const-ok: never zero
             const Vec3 at{b.center.x, b.center.y - b.halfExtents.y + hy * 0.5f, b.center.z};
             const f32 flare = (1.0f - t) * (1.0f - t) * j.barrierRiseFlash;
-            addUnitModel(models, *barrierModel, eye, at, Vec3{size.x * (0.6f + 0.4f * std::min(t * 2.0f, 1.0f)), hy, size.z}, alongZ ? 1.5707964f : 0.0f, // const-ok: narrow at first
+            addUnitModel(models, *raisedModel, eye, at, Vec3{size.x * (0.6f + 0.4f * std::min(t * 2.0f, 1.0f)), hy, size.z}, alongZ ? 1.5707964f : 0.0f, // const-ok: narrow at first
                          render::instanceFlash(0, std::min(1.0f, j.barrierGlow * (0.6f + 0.4f * pulse) + flare)), out);
         } else if (b.state == BarrierState::Raised) {
             const f32 t = barrierRise ? std::clamp(barrierRise[i], 0.0f, 1.0f) : 1.0f;
@@ -192,87 +214,59 @@ void drawEffects(const World& world, const WorldState& current, u32 local, const
     for (auto [id, v] : current.vines)
         out.add(box, {v.position, j.vineColor.value, quatFromAxisAngle({0, 1, 0}, std::atan2(v.direction.x, v.direction.z)),
                       Vec3{0.2f, 0.2f, 0.8f}, render::instanceFlash(0, 0.3f)}); // const-ok: a dart
-    // Herb Sense: beacons over the sources of my missing herbs, seen through walls in spirit (always drawn)
-    if (mine && hasPerk(world, local, PerkEffect::HerbSense)) {
-        const u8 missing = static_cast<u8>(neededHerbs(world, local) & ~current.slots[local].herbs);
-        for (u32 i = 0; i < current.herbSpotCount; ++i) {
-            const HerbSpot& spot = current.herbSpots[i];
-            if ((missing & (1u << spot.herb)) == 0 || spot.stock == 0) continue;
-            const u32 color = spot.herb < world.tables.herbs.size() ? world.tables.herbs[spot.herb].color.value : 0xFFFFFFFFu;
-            out.add(box, {spot.position + Vec3{0.0f, j.beaconSize.y * 0.5f, 0.0f}, color, Quat{}, j.beaconSize, render::instanceFlash(0, 0.6f)}); // const-ok: bright
+    // Brew Sense: a beacon over every unfinished cauldron, as tall as its progress (always drawn)
+    if (mine && hasPerk(world, local, PerkEffect::BrewSense)) {
+        const f32 total = static_cast<f32>(std::max(world.tuning.brewTime.value, 1u));
+        for (u32 i = 0; i < current.cauldronCount; ++i) {
+            const CauldronSpot& c = current.cauldrons[i];
+            if (c.done) continue;
+            const f32 k = std::max(static_cast<f32>(c.progress) / total, 0.05f); // const-ok: a stub when empty
+            const Vec3 size{j.beaconSize.x, j.beaconSize.y * k, j.beaconSize.z};
+            out.add(box, {c.position + Vec3{0.0f, size.y * 0.5f, 0.0f}, j.pillarColor.value, Quat{}, size, render::instanceFlash(0, 0.6f)}); // const-ok: bright
         }
+    }
+    // Crows (rules v3): birds circling over idle survivors, more each stage; at the last stage taggers also get a beacon through walls
+    const f32 time = static_cast<f32>(viewTime);
+    for (u32 slot = 0; slot < current.playerCount; ++slot) {
+        const PlayerSlot& p = current.slots[slot];
+        const Pawn* pawn = playerPawn(current, slot);
+        if (p.crows == 0 || !pawn || p.role != Role::Survivor) continue;
+        const u32 birds = p.crows * 2u; // const-ok: two birds a stage
+        for (u32 k = 0; k < birds; ++k) {
+            const f32 a = time * (1.2f + 0.15f * static_cast<f32>(k)) + static_cast<f32>(k) * 2.4f; // const-ok: wing speeds, spread
+            const f32 r = 0.9f + 0.25f * static_cast<f32>(k % 3u);                                  // const-ok: circle radii
+            const Vec3 at = pawn->position + Vec3{std::sin(a) * r, 1.7f + 0.2f * std::sin(a * 2.0f), std::cos(a) * r}; // const-ok: above the head
+            out.add(box, {at, j.crowColor.value, quatFromAxisAngle({0, 1, 0}, a), Vec3{0.32f, 0.05f, 0.12f}, 0}); // const-ok: a bird's wings
+        }
+        if (tagger && p.crows >= 3) // const-ok: the last stage
+            out.add(box, {pawn->position + Vec3{0.0f, 4.0f, 0.0f}, j.revealColor.value, Quat{}, Vec3{0.3f, 8.0f, 0.3f}, render::instanceFlash(0, 0.4f + 0.4f * pulse)}); // const-ok: a tall marker
     }
 }
 
-void drawPickups(const World& world, const WorldState& current, u32 local, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
-                 const Vec3& eye, render::DrawList& out) {
-    const asset::Model* sourceModel = staticModel(models, look.herbSourceModel);
-    // One model per herb row (prefix + id + ".glb"), looked up once per frame; a herb without one stays a cube
-    std::vector<const asset::Model*> herbModels(world.tables.herbs.ids.size(), nullptr);
-    for (u32 h = 0; h < herbModels.size(); ++h) herbModels[h] = staticModel(models, look.herbModelPrefix + world.tables.herbs.ids[h] + ".glb");
-    // Needed, collected or not needed by me (docs/IMPROVEMENTS_2026-12-09c/07_QUEST_UI.md 2): a herb I still need keeps its color and
-    // glows; one I already have keeps its color a little darker; one I don't need is the gray copy (art/models/make_gray_herbs.py),
-    // darker, no glow. A tagger needs none, and sees them all as collected (colored, not glowing)
-    std::vector<const asset::Model*> grayModels(herbModels.size(), nullptr);
-    for (u32 h = 0; h < grayModels.size(); ++h) grayModels[h] = staticModel(models, look.herbModelPrefix + world.tables.herbs.ids[h] + "_gray.glb");
-    const bool survivor = local < current.playerCount && current.slots[local].role == Role::Survivor;
-    const u32 neededBits = survivor ? neededHerbs(world, local) : 0u;
-    const u32 heldBits = survivor ? current.slots[local].herbs : 0u;
-    enum class Want : u8 { Needed, Collected, Unneeded };
-    auto want = [&](u32 herb) {
-        if (!survivor) return Want::Collected;
-        const u32 bit = 1u << herb;
-        if ((neededBits & bit) == 0) return Want::Unneeded;
-        return (heldBits & bit) ? Want::Collected : Want::Needed;
-    };
-    auto drawHerb = [&](u32 herb, const Vec3& at, f32 size, f32 spin, f32 glow) {
-        const Want w = want(herb);
-        const asset::Model* model = w == Want::Unneeded && grayModels[herb] ? grayModels[herb] : herbModels[herb];
-        const u32 color = w == Want::Collected ? 0xFFCCCCCCu : 0xFFFFFFFFu; // const-ok: 80 percent
-        const u32 flash = w == Want::Needed ? render::instanceFlash(0, glow) : 0u;
-        const Vec3 s{size, size, size};
-        render::addModel(out, *model, models.pickLod(*model, eye, at, s), {at, color, quatFromAxisAngle({0, 1, 0}, spin), s, flash});
-    };
+void drawCauldrons(const World& world, const WorldState& current, const ViewTuning& look, f64 viewTime, asset::ModelCache& models,
+                   render::DrawList& out) {
     const render::MeshId box = models.boxMesh();
     const JuiceTuning& j = look.juice;
     const f32 time = static_cast<f32>(viewTime);
-    auto herbColor = [&](u32 herb) { return herb < world.tables.herbs.size() ? world.tables.herbs[herb].color.value : 0xFFFFFFFFu; };
-    for (u32 i = 0; i < current.herbSpotCount; ++i) {
-        const HerbSpot& spot = current.herbSpots[i];
-        const Vec3 base = spot.position + Vec3{0.0f, j.sourceSize.y * 0.5f, 0.0f};
-        if (sourceModel) addUnitModel(models, *sourceModel, eye, base, j.sourceSize, 0.0f, 0, out);
-        else out.add(box, {base, 0xFF404850u, Quat{}, j.sourceSize, 0});
-        for (u32 k = 0; k < spot.stock; ++k) { // stock: cubes in a row on the base
-            const f32 x = (static_cast<f32>(k) - 0.5f * static_cast<f32>(spot.maxStock - 1)) * j.stockSize * 1.3f; // const-ok: spacing
-            const Vec3 at = base + Vec3{x, j.sourceSize.y * 0.5f + j.stockSize * 0.5f, 0.0f};
-            if (spot.herb < herbModels.size() && herbModels[spot.herb]) {
-                const f32 size = j.stockSize * look.herbModelScale;
-                drawHerb(spot.herb, at, size, time + static_cast<f32>(k), 0.25f); // const-ok: a little glow
-                continue;
-            }
-            out.add(box, {at, herbColor(spot.herb), quatFromAxisAngle({0, 1, 0}, time + static_cast<f32>(k)), Vec3{j.stockSize, j.stockSize, j.stockSize},
-                          render::instanceFlash(0, 0.2f)}); // const-ok: a little glow
-        }
-    }
+    const f32 total = static_cast<f32>(std::max(world.tuning.brewTime.value, 1u));
     for (u32 i = 0; i < current.cauldronCount; ++i) {
         const CauldronSpot& c = current.cauldrons[i];
+        if (c.done) { // done: a steady tall pillar everyone can see from afar
+            out.add(box, {c.position + Vec3{0.0f, j.donePillarSize.y * 0.5f, 0.0f}, j.doneColor.value, Quat{}, j.donePillarSize, render::instanceFlash(0, 0.6f)}); // const-ok: bright
+            continue;
+        }
         if (c.user != kNoSlot) {
             const f32 pulse = 0.5f + 0.5f * std::sin(time * 6.0f); // const-ok: bubbling pulse
             out.add(box, {c.position + Vec3{0.0f, j.pillarSize.y * 0.5f, 0.0f}, j.pillarColor.value, Quat{}, j.pillarSize,
                           render::instanceFlash(0, 0.3f + 0.4f * pulse)}); // const-ok: glow range
         }
+        if (c.progress > 0) { // the brew's level: a glowing disc on the rim that widens with progress
+            const f32 k = std::min(static_cast<f32>(c.progress) / total, 1.0f);
+            out.add(box, {c.position + Vec3{0.0f, 0.62f, 0.0f}, j.pillarColor.value, quatFromAxisAngle({0, 1, 0}, time * 0.5f), // const-ok: on the 1 m body
+                          Vec3{0.3f + 0.8f * k, 0.03f, 0.3f + 0.8f * k}, render::instanceFlash(0, 0.2f + 0.4f * k)}); // const-ok: disc size, glow
+        }
         if (!c.lockout.ready(current.tick))
             out.add(box, {c.position + Vec3{0.0f, 0.55f, 0.0f}, j.lockedColor.value, Quat{}, Vec3{1.3f, 0.1f, 1.3f}, 0}); // const-ok: lid on the 1 m body
-    }
-    for (auto [id, herb] : current.dropped) {
-        const f32 bob = j.droppedBob * (0.5f + 0.5f * std::sin(time * 3.0f + static_cast<f32>(id.slot))); // const-ok: bob rate
-        if (herb.herb < herbModels.size() && herbModels[herb.herb]) {
-            const f32 size = j.droppedSize * look.herbModelScale;
-            drawHerb(herb.herb, herb.position + Vec3{0.0f, size * 0.5f + bob, 0.0f}, size, time * 2.0f, 0.3f); // const-ok: spin, glow
-            continue;
-        }
-        out.add(box, {herb.position + Vec3{0.0f, j.droppedSize * 0.5f + bob, 0.0f}, herbColor(herb.herb),
-                      quatFromAxisAngle({0, 1, 0}, time * 2.0f), Vec3{j.droppedSize, j.droppedSize, j.droppedSize}, render::instanceFlash(0, 0.3f)}); // const-ok: spin, glow
     }
 }
 
@@ -340,7 +334,7 @@ bool drawFigure(asset::ModelCache& models, const FigureTuning& ft, const Vec3& e
     fig.clock += dt;
     fig.shove = d.attacked ? 1.0f : std::max(0.0f, fig.shove - dt / 0.3f); // const-ok: the punch lasts 0.3 s
 
-    // Falling over when downed (forward, a little bounce), getting back up when healed
+    // Falling over when downed (forward, a little bounce), getting back up when recovered
     f32 tilt = 0.0f;
     if (d.downed) {
         fig.downedFor = fig.downedFor < 0.0f ? 0.0f : fig.downedFor + dt;
@@ -515,7 +509,6 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
     for (u32 slot = 0; slot < session::kMaxPlayers; ++slot) {
         if (!has[slot]) continue;
         const PlayerSlot& p = current.slots[slot];
-        if (hidden(p)) continue; // inside a cabinet: nobody sees them (lockstep: a rendering rule only)
         Color color = look.juice.taggerColor; // overwritten by the set's color; only used when a slot has no set
         PawnLook l = juice.look(slot);
         const bool hasSet = p.setId < world.tables.sets.size();

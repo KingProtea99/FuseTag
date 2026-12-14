@@ -234,7 +234,9 @@ Graybox art still; a muted video of a match reads clearly.
 
 ## M9. Map 1: Moonmire (swamp)
 
-- Decided 2026-12-10: the swamp map replaces the academy as map 1 (`docs/VISUAL_OVERHAUL_2026-12-10/`, plan `art/maps/moonmire_draft.html`). Next: engine E1/E3, Blender blockout `art/maps/moonmire.blend` + `export_moonmire.py`, nav checks, 8-seed bot matches, then art. The academy items below are kept for a later map 2 rebuilt with the swamp kit.
+- Decided 2026-12-10: the swamp map replaces the academy as map 1 (`docs/VISUAL_OVERHAUL_2026-12-10/`, plan `art/maps/moonmire_draft.html`).
+- [x] 2026-12-14 built (`docs/VISUAL_OVERHAUL_2026-12-10/07_EXECUTION_2026-12-14.md`): one heightmap terrain with the layered terrain material and height fog (MkRender), the asset pack batch 1 (25 models, `art/swamp/`), `art/maps/make_moonmire.py` writes the scene, terrain, splat and scatter; it is the start scene.
+- [ ] Left (07 §6.3): commit the engine side (MkRender, modules), shadow cost (8.4 ms vs 8 ms budget), bot heals (4 vs 109: survivors spread wider than botHealRadius), swamp window/barrier looks, camera in tight spaces, a human playtest. The academy items below are kept for a later map 2 rebuilt with the swamp kit.
 
 ### Former map 1: Magic Academy at Night (now map 2 candidate)
 

@@ -1,6 +1,6 @@
-// Escape: stirTime of stirring makes a survivor escaped (a confirmed win, escape order kept for the results). They turn into a
-// statue: three random looks from tables/statues.table are offered and they pick one within statueChoiceTime (a confirmed command,
-// StatueChoice), the first one on timeout; meanwhile they stay at the cauldron. A statue can't be attacked or interact, moves at
+// Escape: walking out of an open gate or into the hatch (sim/Exits.cpp) makes a survivor escaped (a confirmed win, escape order kept
+// for the results). They turn into a statue: three random looks from tables/statues.table are offered and they pick one within
+// statueChoiceTime (a confirmed command, StatueChoice), the first one on timeout; meanwhile they stay where they got out. A statue can't be attacked or interact, moves at
 // statueSpeed and is light (statueMass), so it can block others but gets pushed. It stays until the match ends.
 #include "sim/Systems.h"
 
@@ -10,7 +10,7 @@ void escape(World& world, u32 slot) {
     WorldState& s = world.state;
     const Tuning& t = world.tuning;
     PlayerSlot& p = s.slots[slot];
-    cancelAction(world, slot); // frees the cauldron
+    cancelAction(world, slot); // frees what they were using
     p.role = Role::Escaped;
     p.health = Health::Healthy;
     p.recover = 0;
@@ -31,7 +31,7 @@ void escape(World& world, u32 slot) {
     for (u32 k = 0; k < kStatueChoices; ++k) p.statueChoices[k] = k < offered ? pool[k] : kNoSlot;
     p.statueLook = kNoSlot;
     p.statueDeadline.start(s.tick, t.statueChoiceTime);
-    p.hold.start(s.tick, t.statueChoiceTime); // stays at the cauldron while choosing
+    p.hold.start(s.tick, t.statueChoiceTime); // stays there while choosing
     setStatueBody(world, slot);
     world.events.push(makeEvent(EventKind::Escaped, static_cast<u8>(slot), pawnAt(s, slot), static_cast<f32>(p.escapeOrder)));
 }

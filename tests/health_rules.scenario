@@ -1,17 +1,13 @@
-# Survivor states and healing on scenes/tests/plain.scene (the graybox with eight plain bots: fixed sets, no perks or abilities; seed 1).
-# Slot 2 is hit at tick 302 (vulnerable, full 40 s timer). Slot 2 is downed at 395 (20 s timer).
-# Slot 7 heals slot 0 without a break from about tick 992: slot 0's timer runs healMultiplier (3) times as fast, 90 ticks in 30.
+# Survivor states on scenes/tests/plain.scene (the graybox with eight plain bots: fixed sets, no perks or abilities; seed 1).
+# Slot 0 is hit at tick 516 (vulnerable, full 40 s timer). Slot 7 is downed at 907 (20 s timer) and, left alone, its timer runs down one
+# a tick (rules v3: nobody heals anyone else; Second Wind speeds up only your own).
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
 seed 1
 scene scenes/tests/plain.scene
-tick 301 slots[2].health == Healthy
-tick 302 slots[2].health == Vulnerable
-tick 302 slots[2].recover == 1199
-tick 394 slots[2].health == Vulnerable
-tick 395 slots[2].health == Downed
-tick 395 slots[2].recover == 599
-tick 992 slots[7].action == Heal
-tick 992 slots[7].actionTarget == 0
-tick 992 slots[0].recover == 620
-tick 1022 slots[7].action == Heal
-tick 1022 slots[0].recover == 530
+tick 515 slots[0].health == Healthy
+tick 516 slots[0].health == Vulnerable
+tick 516 slots[0].recover == 1199
+tick 906 slots[7].health == Vulnerable
+tick 907 slots[7].health == Downed
+tick 907 slots[7].recover == 599
+tick 937 slots[7].recover == 569

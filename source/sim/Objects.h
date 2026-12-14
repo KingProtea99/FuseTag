@@ -3,6 +3,8 @@
 #include "mealkit/core/Reflect.h"
 #include "sim/Tables.h"
 
+#include <string>
+
 // Scene object kinds declared by the game. Shown in the editor [Add] menu and inspector, and field values are saved in the scene file.
 // The World reads them with scene::readObject<T>(entity) when a match starts (sim/World.cpp loadScene).
 // Values that differ per map (ranges, counts, heights) go into the position/size/fields of these objects instead of code constants.
@@ -14,16 +16,8 @@ MEALKIT_OBJECT(MatchArea) {
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
-// Herb source: survivors who need its herb hold interact next to it to gather one (sim/Herbs.cpp). Stock and refill time are per map
-MEALKIT_OBJECT(HerbSource) {
-    static constexpr const char* kObjectLabel = "Herb source";
-    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
-    MEALKIT_FIELD(mealkit::RowRef<HerbKind>, herb, {}, "Herb (tables/herbs.table)");
-    MEALKIT_FIELD(mealkit::u32, stock, 3, "Stock (at most 8)");
-    MEALKIT_FIELD(mealkit::Ticks, respawn, mealkit::Ticks::seconds(45.0f), "One taken comes back after (s)");
-};
-
-// Cauldron: one survivor with all three herbs stirs here to escape (sim/Cauldrons.cpp). Its body is a separate solid scene object
+// Cauldron: survivors brew it one at a time; the progress is shared, and cauldronsNeeded done power the exit gates (sim/Cauldrons.cpp).
+// Its body is a separate solid scene object
 MEALKIT_OBJECT(Cauldron) {
     static constexpr const char* kObjectLabel = "Cauldron";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
@@ -34,14 +28,21 @@ MEALKIT_OBJECT(Cauldron) {
 MEALKIT_OBJECT(VaultWindow) {
     static constexpr const char* kObjectLabel = "Window";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
+    MEALKIT_VIEW_FIELD(std::string, model, {}, "Sill model (view only; a 1 m box, thin side z; empty: the View tuning's windowModel)");
 };
 
-// Cabinet (area, axis-aligned): the box is the cabinet, a solid the game creates. One survivor hides inside (sim/Cabinets.cpp)
-MEALKIT_ENUM(Facing, mealkit::u8, North, South, East, West);
-MEALKIT_OBJECT(Cabinet) {
-    static constexpr const char* kObjectLabel = "Cabinet";
+// Exit gate (area, axis-aligned): the box is the doorway, a wall while closed. Powered by the cauldrons, a survivor holds the primary
+// button next to it for gateOpenTime to open it; a survivor stepping into the open doorway escapes (sim/Exits.cpp)
+MEALKIT_OBJECT(ExitGate) {
+    static constexpr const char* kObjectLabel = "Exit gate";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
-    MEALKIT_FIELD(Facing, door, Facing::North, "Door faces (North = +Z, East = +X)");
+};
+
+// Hatch spot (marker, on the floor): one of these is picked at match start; it opens when hatchSurvivors or fewer survivors are left,
+// and a survivor next to it presses Space to escape (sim/Exits.cpp)
+MEALKIT_OBJECT(EscapeHatch) {
+    static constexpr const char* kObjectLabel = "Hatch";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectMarker;
 };
 
 // Magic barrier (area, axis-aligned across a passage): a survivor raises it into a wall there; survivors pass through it, taggers
@@ -49,6 +50,7 @@ MEALKIT_OBJECT(Cabinet) {
 MEALKIT_OBJECT(Barrier) {
     static constexpr const char* kObjectLabel = "Magic barrier";
     static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
+    MEALKIT_VIEW_FIELD(std::string, model, {}, "Raised wall model (view only; a 1 m box, thin side z; empty: the View tuning's barrierModel)");
 };
 
 // Decoration statue (marker, at its feet): a statue the scene shows that survivors can push around like a real escaped player's statue
@@ -72,6 +74,13 @@ MEALKIT_OBJECT(TestLoadout) {
     MEALKIT_FIELD(mealkit::RowRef<PerkKind>, mobilityPerk, {}, "Mobility perk");
     MEALKIT_FIELD(mealkit::RowRef<PerkKind>, wildcardPerk, {}, "Wildcard perk");
     MEALKIT_FIELD(bool, plain, false, "Plain: no perks and no ability (base rule tests)");
+};
+
+// Water (area): its top face is the water surface. Anyone whose feet are deeper than waterDepth under it wades at waterSpeed
+// (sim/Players.cpp); the view draws the surface translucent and splashes where people wade (view/Water.cpp)
+MEALKIT_OBJECT(Water) {
+    static constexpr const char* kObjectLabel = "Water";
+    static constexpr mealkit::u32 kObjectFlags = mealkit::reflect::kObjectArea;
 };
 
 // Rule zone (area): reports who enters and leaves; tables/flow.table rows with from = rule say what happens (sim/Rules.cpp)

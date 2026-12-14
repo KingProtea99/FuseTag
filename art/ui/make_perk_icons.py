@@ -100,8 +100,7 @@ def fill_poly(*pts):
 # ---------------------------------------------------------------- icons (24 x 24 grid, 2-unit margin)
 ICONS = {
     # Cabinet opened fast: a cabinet with its door swung out and speed lines
-    "quick_hands": [poly(9, 3, 20, 3, 20, 21, 9, 21, closed=True), poly(9, 3, 4, 6, 4, 18, 9, 21), dot(16.5, 12, 1.3),
-                    seg(1.5, 9, 1.5, 9.01), seg(1.5, 15, 1.5, 15.01)],
+    "quick_hands": [seg(9, 13, 23, 13), arc(16, 13, 6.5, 0, 180), poly(1.5, 5, 6, 5, 6, 10, 9.5, 12, 9.5, 14.5, 1.5, 14.5, closed=True), seg(2, 18, 5, 18), seg(3, 21, 6, 21)],
     # Window sill sealed: an arched window crossed by a bar
     "sealing_sill": [poly(5, 21, 5, 10), poly(19, 21, 19, 10), arc(12, 10, 7, 180, 360), seg(3, 21, 21, 21), seg(12, 3, 12, 21),
                      seg(3, 14, 21, 14)],
@@ -125,7 +124,7 @@ ICONS = {
     # Dead hard: a shield with a lightning bolt
     "dead_hard": [poly(12, 2.5, 20, 5.5, 20, 11, 12, 21.5, 4, 11, 4, 5.5, closed=True), poly(13, 6, 9.5, 12.5, 14, 12.5, 11, 18)],
     # Herb sense: a leaf with rays around it
-    "herb_sense": [lens(5, 20, 19, 6, 9), seg(5, 20, 14.5, 10.5), seg(3, 9, 5.5, 10.5), seg(9.5, 2.5, 10.5, 5), seg(20.5, 15, 18, 14)],
+    "brew_sense": [seg(4, 15, 20, 15), arc(12, 15, 7, 0, 180), arc(12, 11, 9, 200, 340), arc(12, 1, 9, 40, 140), dot(12, 6.2, 1.6)],
     # Steady hands: the timing ring with a wide success zone and the needle
     "steady_hands": [ring(12, 12, 8.5), arc(12, 12, 8.5, 285, 340, w=4.5), seg(12, 12, 15.5, 5.5), dot(12, 12, 1.8)],
     # Hush: a finger over closed lips
@@ -133,11 +132,11 @@ ICONS = {
     # Premonition: an open eye with three rays above
     "premonition": [arc(12, 22, 12, 225, 315), arc(12, 6, 12, 45, 135), dot(12, 14, 2), seg(12, 2.5, 12, 5), seg(5, 4.5, 6.5, 6.5), seg(19, 4.5, 17.5, 6.5)],
     # Camaraderie: two hands clasped (two arcs crossing) with a small cross
-    "camaraderie": [arc(8, 14, 5, 180, 360), arc(16, 14, 5, 180, 360), seg(3, 14, 3, 21), seg(21, 14, 21, 21), seg(12, 2.5, 12, 7.5), seg(9.5, 5, 14.5, 5)],
+    "second_wind": [arc(10, 13, 6, 90, 330), arc(15, 13, 3.5, 150, 400), seg(12, 21, 12, 3), poly(8.5, 6.5, 12, 3, 15.5, 6.5)],
     # Unbreakable: a cracked heart still whole
     "unbreakable": [poly(12, 20.5, 4, 12, 4, 7, 7, 4, 10, 4, 12, 7, 14, 4, 17, 4, 20, 7, 20, 12, closed=True), poly(12, 8, 10.5, 11.5, 13.5, 13, 12, 16.5)],
     # Quiet Pouch: a tied pouch with a muted wave
-    "quiet_pouch": [poly(8, 7, 5, 12, 5, 19, 8, 21.5, 16, 21.5, 19, 19, 19, 12, 16, 7), seg(8, 7, 16, 7), poly(9, 3, 12, 7, 15, 3), seg(9.5, 14.5, 14.5, 14.5)],
+    "quiet_brew": [seg(4, 12, 20, 12), arc(12, 12, 8, 0, 180), seg(7.5, 21.5, 7, 19.5), seg(16.5, 21.5, 17, 19.5), ring(9, 7, 1.4), ring(14, 5, 1.1), seg(3, 3, 21, 21)],
     # Trickster: a barrier wall with a dash arrow past it
     "trickster": [poly(4, 21, 4, 5, 10, 5, 10, 21), seg(4, 13, 10, 13), seg(13, 9, 21, 9), poly(18, 6, 21, 9, 18, 12), seg(14, 15, 19, 15)],
     # Last Breath: an hourglass nearly empty

@@ -1,5 +1,7 @@
-// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/Headless.h"
+
+#include "mealkit/game/DevCommands.h"
 
 #if MEALKIT_HAS_NET
 #include "mealkit/net/Relay.h"
@@ -105,6 +107,14 @@ void printStateValues(const reflect::TypeInfo& type, const void* data, const std
 } // namespace
 
 void printFinalState(const reflect::TypeInfo& type, const void* state) { printStateValues(type, state, ""); }
+
+void printQuery(u32 tick, u64 hash, bool desynced, const reflect::TypeInfo& stateType, const void* state, const reflect::TypeInfo& tuningType,
+                const void* tuning, const std::vector<std::string>& paths) {
+    char head[96];
+    std::snprintf(head, sizeof head, "{\"tick\":%u,\"hash\":\"%016llx\",\"desync\":%s,", tick, static_cast<unsigned long long>(hash), desynced ? "true" : "false");
+    std::printf("QUERY %s\"state\":%s,\"tuning\":%s}\n", head, devFieldsJson(stateType, state, paths).c_str(), devFieldsJson(tuningType, tuning, paths).c_str());
+    std::fflush(stdout);
+}
 
 void printFinal(u32 tick, u64 hash, bool desynced) {
     std::printf("FINAL tick=%u hash=%016llx desync=%d\n", tick, static_cast<unsigned long long>(hash), desynced ? 1 : 0);

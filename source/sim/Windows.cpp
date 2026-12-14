@@ -19,7 +19,7 @@ Vec3 flatPerp(const Vec3& axis) { return {-axis.z, 0.0f, axis.x}; }
 
 bool canVault(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
-    const bool survivor = isSurvivor(p) && p.health != Health::Downed && !hidden(p);
+    const bool survivor = isSurvivor(p) && p.health != Health::Downed;
     return (survivor || isTagger(p)) && playerPawn(world.state, slot) && !frozen(world.state, slot) && p.lunge == 0;
 }
 

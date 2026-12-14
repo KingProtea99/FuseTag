@@ -319,90 +319,6 @@ flags 0
 end
 
 entity
-id 101
-name Moonpetal source
-kind HerbSource
-position 16 2.5 16
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb moonpetal
-field stock 3
-field respawn 45
-end
-
-entity
-id 102
-name Embermoss source
-kind HerbSource
-position -18 0 4
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb embermoss
-field stock 3
-field respawn 45
-end
-
-entity
-id 103
-name Frostroot source
-kind HerbSource
-position -16 0.8 -16
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb frostroot
-field stock 3
-field respawn 45
-end
-
-entity
-id 104
-name Starcap source
-kind HerbSource
-position 18 0 -6
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb starcap
-field stock 3
-field respawn 45
-end
-
-entity
-id 105
-name Mandrake source
-kind HerbSource
-position 0 0 18
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb mandrake
-field stock 3
-field respawn 45
-end
-
-entity
-id 106
-name Wispbloom source
-kind HerbSource
-position 2 0 -18
-rotation 0 0 0 1
-scale 1 1 1
-color FF7AD07A
-flags 0
-field herb wispbloom
-field stock 3
-field respawn 45
-end
-
-entity
 id 107
 name Cauldron 1
 kind solid
@@ -634,78 +550,6 @@ flags 0
 end
 
 entity
-id 216
-name Cabinet 1
-kind Cabinet
-position -21.6 1 -8
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6E5A46
-flags 0
-field door East
-end
-
-entity
-id 217
-name Cabinet 2
-kind Cabinet
-position 21.6 1 8
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6E5A46
-flags 0
-field door West
-end
-
-entity
-id 218
-name Cabinet 3
-kind Cabinet
-position -8 1 21.6
-rotation 0 0 0 1
-scale 1 2 0.8
-color FF6E5A46
-flags 0
-field door South
-end
-
-entity
-id 219
-name Cabinet 4
-kind Cabinet
-position -6 1 -21.6
-rotation 0 0 0 1
-scale 1 2 0.8
-color FF6E5A46
-flags 0
-field door North
-end
-
-entity
-id 220
-name Cabinet 5
-kind Cabinet
-position -12 1 11.6
-rotation 0 0 0 1
-scale 1 2 0.8
-color FF6E5A46
-flags 0
-field door North
-end
-
-entity
-id 221
-name Cabinet 6
-kind Cabinet
-position 5.1 1 -12
-rotation 0 0 0 1
-scale 0.8 2 1
-color FF6E5A46
-flags 0
-field door East
-end
-
-entity
 id 301
 name Test seat 0
 kind TestLoadout
@@ -804,7 +648,7 @@ field start Survivor
 field set vine
 field taggerPerk hunters_eye
 field mobilityPerk shadow_step
-field wildcardPerk herb_sense
+field wildcardPerk brew_sense
 end
 
 entity
@@ -839,4 +683,48 @@ field set frost
 field taggerPerk hunters_eye
 field mobilityPerk shadow_step
 field wildcardPerk lightweight
+end
+
+entity
+id 309
+name Exit gate west
+kind ExitGate
+position -21.4 1.5 17
+rotation 0 0 0 1
+scale 1.2 3 4
+color FF78C8FF
+flags 0
+end
+
+entity
+id 310
+name Exit gate east
+kind ExitGate
+position 21.4 1.5 -6
+rotation 0 0 0 1
+scale 1.2 3 4
+color FF78C8FF
+flags 0
+end
+
+entity
+id 311
+name Hatch 1
+kind EscapeHatch
+position 18 0 -19
+rotation 0 0 0 1
+scale 1 1 1
+color FF8CFFC8
+flags 0
+end
+
+entity
+id 312
+name Hatch 2
+kind EscapeHatch
+position -4 0 18
+rotation 0 0 0 1
+scale 1 1 1
+color FF8CFFC8
+flags 0
 end

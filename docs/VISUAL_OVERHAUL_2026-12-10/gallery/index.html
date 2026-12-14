@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문무어 늪 비주얼 자료집</title>
+<meta name="claude:search" content="FuseTag 게임의 새 맵 '문무어 늪'의 전후 비교 자료집. 같은 시드로 찍은 학원 맵(전)과 늪 맵(후) 게임 화면, 위에서 본 지도와 미니맵, 작집 '약초꾼의 은신처' 구조, Blender로 만든 에셋 팩 25종, 지형 층 텍스처, 지형 셰이더·높이 안개·에디터 브러시 같은 도구 작업과 성능·검증 수치를 어두운 늪 색조의 한 페이지에 정리했다. 게임 아트 비포·애프터, 레벨 디자인 리뷰 문서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1916;--deep:#09110f;--moss:#203a2e;--ink:#e4ebe3;--dim:#a9b8ad;--lamp:#f2a64e;--line:#2c443a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block;border-radius:6px}
+h1,h2,h3{font-family:"Gowun Batang",serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,54px)}
+h2{font-size:clamp(26px,3.4vw,38px)}
+h3{font-size:20px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--lamp)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.deep{background:var(--deep)}
+.moss{background:var(--moss)}
+nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--deep);border-bottom:1px solid var(--line);font-size:15px}
+nav a{flex:none;color:var(--dim);text-decoration:none;padding:6px 0}
+nav a:hover,nav a:focus-visible{color:var(--lamp)}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center}
+.hero img{border-radius:10px;box-shadow:0 20px 60px #000a}
+.lead{font-size:18px;color:var(--ink)}
+.small{font-size:14px;color:var(--dim)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.fig b{display:block;font:800 clamp(26px,3vw,36px)/1 "Noto Sans KR",sans-serif;color:var(--lamp)}
+.fig span{font-size:14px;color:var(--dim)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 26px}
+.pair figure{margin:0}
+figcaption{font-size:14px;color:var(--dim);margin-top:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;margin-bottom:6px}
+.before{background:#3a4560;color:#d8def0}.after{background:var(--lamp);color:#1b1206}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+ul{margin:0 0 1em;padding-left:1.2em}li{margin:.25em 0}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.row figure{margin:0}
+.bars div{display:grid;grid-template-columns:9em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bars i{display:block;height:14px;border-radius:3px;background:#5a6d8f}
+.bars i.a{background:var(--lamp)}
+.bars em{font-style:normal;color:var(--dim);text-align:right}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.scroll{overflow-x:auto}
+@media(max-width:820px){.hero,.two,.pair{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bars div{grid-template-columns:7em minmax(0,1fr) 4.2em}}
+</style>
+</head>
+<body>
+<nav class="scroll"><a href="#compare">전후 비교</a><a href="#map">지도</a><a href="#hollow">작집</a><a href="#pack">에셋 팩</a><a href="#tools">셰이더·에디터</a><a href="#check">검증</a><a href="#left">남은 일</a></nav>
+
+<section class="band">
+<div class="wrap hero">
+<img src="after_s5.jpg" alt="늪 맵 게임 화면: 사이프러스 숲, 늘어진 이끼, 등불, 버섯빛 아래 술래와 생존자">
+<div>
+<h1>사각형 학원이 늪이 되었다</h1>
+<p class="lead">FuseTag의 시작 맵이 문무어 늪으로 바뀌었다. 땅은 상자가 아니라 높이맵 지형 한 장이고, 그 위에 랜드마크 5개, 추격 타일 18곳, 나무 39그루가 서 있다.</p>
+<p class="small">같은 시드·틱으로 찍은 실제 게임 화면(Release 빌드, 봇 조작). 2026-12-14 기준이며 아직 커밋 전이다.</p>
+<div class="figs">
+<div class="fig"><b>25종</b><span>Blender 에셋 팩</span></div>
+<div class="fig"><b>513²</b><span>높이맵 (25 cm 칸)</span></div>
+<div class="fig"><b>8 · 6</b><span>창틀 · 장벽</span></div>
+<div class="fig"><b>119 fps</b><span>내장 GPU, 예산 약간 넘음</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band deep" id="compare">
+<div class="wrap">
+<h2>같은 시드, 다른 땅</h2>
+<p>왼쪽은 지금까지의 학원 맵, 오른쪽은 늪 맵이다. 벽돌 상자와 평평한 잔디가 사라지고 땅이 굽이치며, 실루엣이 매번 다르다.</p>
+<div id="pairs"></div>
+</div>
+</section>
+
+<section class="band" id="map">
+<div class="wrap two">
+<figure style="margin:0"><img src="top_view.jpg" alt="문무어 위에서 본 지도: 북서 연못, 동쪽으로 휘는 수로, 랜드마크와 충돌 상자"><figcaption>생성 스크립트가 그린 검토용 평면도: 흰 선은 충돌, 주황은 창틀, 보라는 장벽, 초록은 약초, 갈색은 캐비닛.</figcaption></figure>
+<div>
+<h2>물길을 따라 짠 104 × 88 m</h2>
+<p>북서쪽 연못에서 수로가 동쪽으로 휘어 나간다. 물보다 낮은 땅은 무릎 깊이 진흙이라 걸어서 건넌다. 그 위를 검은 물 한 장이 덮어 하늘을 비춘다.</p>
+<ul>
+<li><b>글래스웨이크</b>: 수로에 좌초한 온실 강배다. 선미 널다리로 2.2 m 갑판에 오르고, 온실 뱃머리 벽에 창틀이 있다.</li>
+<li><b>소금 저장고</b>: 마른 분지의 장대 24개 위에 있다. 아래는 정글짐이고, 위는 계단 → 베란다 → 창틀 → 문으로 이어진다.</li>
+<li><b>어미 버드나무</b>: 언덕 위에 있다. 다섯 줄기가 꼬인 속 빈 둥치 사이로 지나갈 수 있다.</li>
+<li><b>옛 선착장</b>: 연못으로 18 m 뻗은 부두와 보트하우스다.</li>
+<li><b>약초꾼의 은신처</b>: 작집이다(아래).</li>
+</ul>
+<img src="minimap.png" alt="새 미니맵" style="max-width:300px;margin-top:14px"><p class="small" style="margin-top:6px">HUD 미니맵도 새로 그렸다. HUD가 96 × 80 m로 고정이라 바깥 4 m 나무 벽은 잘린다.</p>
+</div>
+</div>
+</section>
+
+<section class="band moss" id="hollow">
+<div class="wrap two">
+<div>
+<h2>작집: 약초꾼의 은신처</h2>
+<p>DbD 킬러 쉑의 역할을 원리로만 가져왔다. 강한 루프 하나와 위험한 지하가 그것이고, 겉모습은 따로 만들었다. 둥근 돌 기초, 기운 목조, 원뿔 이엉 지붕, 휜 굴뚝이 실루엣이다.</p>
+<div class="scroll"><table>
+<tr><th>요소</th><th>위치</th><th>역할</th></tr>
+<tr><td>강한 창틀</td><td>본채 북벽 가운데</td><td>집 둘레 루프의 핵심</td></tr>
+<tr><td>문 3</td><td>남쪽 현관, 본채↔건조실, 건조실 동쪽</td><td>안쪽 통과 경로</td></tr>
+<tr><td>장벽</td><td>본채 서쪽 모서리 ↔ 돌담 끝 (2 m)</td><td>남서 마당 주머니를 막는다</td></tr>
+<tr><td>돌담 L (1.1 m)</td><td>남서</td><td>짧은 시야 차단</td></tr>
+<tr><td>지하 저장고</td><td>건조실 남쪽 문 → 계단 1개 → 2.2 m 아래</td><td>캐비닛 3 + 서리뿌리(3개, 45초): 보상 크고 출구 하나</td></tr>
+</table></div>
+</div>
+<figure style="margin:0"><img src="landmark_hollow.jpg" alt="약초꾼의 은신처 모델: 이엉 지붕 본채, 건조실, 흙 둔덕 아래 지하 저장고"><figcaption>Blender 미리보기, 5.6만 삼각형. 충돌은 같은 수치(art/swamp/layouts.py)로 생성한다.</figcaption></figure>
+</div>
+</section>
+
+<section class="band" id="pack">
+<div class="wrap">
+<h2>에셋 팩 1차: 스크립트로 다시 만들 수 있는 25종</h2>
+<p><code>art/swamp/make_swamp_pack.py</code>를 실행하면 Blender가 시드 고정으로 모두 다시 만든다. 공용 팔레트 재질을 쓰고, 버텍스 컬러로 땅에 닿는 어둠과 이끼 선, 바람 무게를 칠했다. 엔진이 LOD를 자동으로 만든다.</p>
+<div class="row" id="landmarks"></div>
+<figure style="margin:18px 0 0"><img src="asset_pack.jpg" alt="에셋 팩 25종 미리보기 시트"><figcaption>랜드마크 5, 추격 타일 7, 자연물 8(사이프러스 3변형, 죽은 나무, 갈대, 이끼, 버섯, 물), 소품 4, 지형 층 모델 1. 합계 26.5만 삼각형.</figcaption></figure>
+<figure style="margin:18px 0 0"><img src="ground_layers.jpg" alt="지형 층 텍스처 4장: 갈라진 진흙, 이끼, 젖은 진흙, 뿌리와 돌, 아래 줄은 높이"><figcaption>지형 층 4장(1024², 이음매 없음, 알파에 높이): 진흙 · 이끼 · 젖은 진흙 · 뿌리와 돌. <code>make_ground_layers.py</code>.</figcaption></figure>
+</div>
+</section>
+
+<section class="band deep" id="tools">
+<div class="wrap two">
+<figure style="margin:0"><img src="editor_glasswake.jpg" alt="MkRender 에디터에서 연 늪 맵, 글래스웨이크 선택"><figcaption>MkRender 에디터에서 연 늪 맵. 흰 상자는 에디터에만 보이는 충돌이다.</figcaption></figure>
+<div>
+<h2>렌더러와 에디터에 더한 것</h2>
+<h3>지형 재질 셰이더</h3>
+<p>층 4개를 스플랫 가중치와 높이로 섞는다. 경사에는 바위가 삼면 투영으로, 물가 아래에는 젖은 진흙이 저절로 깔린다. 층마다 가까운·먼 두 스케일로 읽어 타일 반복을 숨기고, 섞인 높이로 법선을 만든다. (MkRender <code>kMaterialTerrain</code>)</p>
+<h3>높이 안개</h3>
+<p>낮은 곳에 고이는 지수 안개다. 장면의 후처리 값 4개(밀도·기준·옅어짐·최대)로 조절한다.</p>
+<h3>에디터 브러시</h3>
+<p>MkRender 지형 브러시에 <b>잔기복</b>(노이즈)과 <b>층 칠하기</b>(층 1~4, Shift로 되돌림, 실행 취소)를 더했다. 스플랫 파일은 장면과 함께 저장되고, 높이 안개 슬라이더도 환경 패널에 있다.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="check">
+<div class="wrap two">
+<div>
+<h2>검증: 통과, 한 가지 숙제</h2>
+<ul>
+<li>빌드: MkRender, 엔진 Editor, FuseTag Editor·Release 모두 통과.</li>
+<li>MkRender 테스트 43/0, 골든 13/0, 문자열 검사 통과.</li>
+<li>시나리오 15개 통과. 늪 맵용 <code>round_flow_moonmire</code>를 새로 기록했다.</li>
+<li><code>mp_test</code> 3클라이언트 900틱 PASS (4피어 해시 동일).</li>
+<li>봇 10분 매치(seed 1): 탈출 3, 다운 47, 교대 46.</li>
+</ul>
+<p><b>숙제</b>: 봇 치료가 109회에서 4회로 줄었다. 넓고 트인 맵이라 다친 동료가 봇 치료 반경 15 m 안에 드물기 때문이다. 반경을 40 m로 놓으면 130회로 돌아오니, 길찾기 문제는 아니다. 튜닝으로 맞출지 배치를 좁힐지 정해야 한다.</p>
+</div>
+<div>
+<h3>GPU 프레임 시간 (Intel 내장, ms)</h3>
+<div class="bars" id="bars"></div>
+<p class="small">예산 8 ms. 처음 14.0 ms에서 갈대를 평면 카드로 바꾸고 나무·돌 폴리곤을 줄여 8.3 ms까지 내렸다. 남은 비용은 그림자 3.5 ms다.</p>
+</div>
+</div>
+</section>
+
+<section class="band moss" id="left">
+<div class="wrap">
+<h2>남은 일</h2>
+<ul>
+<li>엔진 쪽 커밋: MkRender 커밋·태그 → <code>update_mkrender.ps1</code>. asset·scene·render·editor 모듈 커밋·태그 → <code>engine bump</code>(그 전에 <code>engine local off</code>).</li>
+<li>그림자 0.4 ms: 그림자를 드리우지 않는 인스턴스 플래그(흩뿌림·이끼 가닥).</li>
+<li>창틀·장벽 모델의 늪 변형: 맵별 모델 지정 방법이 먼저 필요하다.</li>
+<li>좁은 곳(지하 저장고, 장대 아래)에서 카메라가 벽에 붙는다.</li>
+<li>사람이 직접 하는 플레이 테스트.</li>
+</ul>
+<p class="small">기록: docs/VISUAL_OVERHAUL_2026-12-10/07_EXECUTION_2026-12-14.md</p>
+</div>
+</section>
+
+<script>
+{
+const seeds=[[5,"사이프러스와 늘어진 이끼, 버섯빛"],[6,"성소 아치(창틀)와 거목들"],[1,"작집 남서 마당의 돌담"],[3,"작집으로 이어지는 둔덕"]];
+document.getElementById("pairs").innerHTML=seeds.map(([s,t])=>`<div class="pair"><figure><span class="tag before">전 · 학원</span><img src="before_s${s}.jpg" alt="학원 맵, 시드 ${s}" loading="lazy"></figure><figure><span class="tag after">후 · 늪</span><img src="after_s${s}.jpg" alt="늪 맵, 시드 ${s}: ${t}" loading="lazy"><figcaption>시드 ${s}: ${t}</figcaption></figure></div>`).join("");
+const lm=[["landmark_glasswake","글래스웨이크","4.7만"],["landmark_mother_willow","어미 버드나무","4.3만"],["landmark_salt_store","소금 저장고","1.0만"],["landmark_dock","옛 선착장","1.9만"],["landmark_hollow","약초꾼의 은신처","5.6만"]];
+document.getElementById("landmarks").innerHTML=lm.map(([f,n,t])=>`<figure><img src="${f}.jpg" alt="${n}" loading="lazy"><figcaption>${n} · ${t} 삼각형</figcaption></figure>`).join("");
+const b=[["학원",3.6,0],["늪 (처음)",14.0,0],["늪 (최적화 후)",8.3,1]];
+document.getElementById("bars").innerHTML=b.map(([n,v,a])=>`<div><span>${n}</span><i class="${a?"a":""}" style="width:${v/14*100}%"></i><em>${v.toFixed(1)}</em></div>`).join("");
+}
+</script>
+</body>
+</html>

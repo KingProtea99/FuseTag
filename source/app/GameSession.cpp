@@ -1,6 +1,7 @@
 #include "app/GameSession.h"
 #include "app/Headless.h"
 #include "sim/Commands.h"
+#include "sim/Systems.h"
 #include "view/Vfx.h"
 
 #include "mealkit/sim/Commands.h"
@@ -27,13 +28,6 @@ using namespace mealkit;
 
 namespace fusetag {
 namespace {
-
-// The cabinet my survivor hides in, nullptr if none (the camera looks out of its door)
-const CabinetSpot* hidingIn(const WorldState& state, u32 local) {
-    if (local >= state.playerCount) return nullptr;
-    const u32 c = state.slots[local].cabinet;
-    return c < state.cabinetCount ? &state.cabinets[c] : nullptr;
-}
 
 // Lobby choice = character set, in tables/sets.table row order (strings "set.<id>"); the perks are chosen beside it (ui/lobby.ui)
 constexpr const char* kSetKeys[] = {"set.flame", "set.frost", "set.shadow", "set.vine", "set.wind", "set.mirror", "set.bell", "set.book"};
@@ -110,6 +104,7 @@ void GameSession::lobby(session::Session& session, const game::PlayOptions& opti
 void GameSession::start(game::GameContext& ctx, const scene::Scene& scene, const game::PlayOptions& options) {
     m_scene = scene::flattened(scene); // flattens the parent/child hierarchy to world coordinates
     m_sceneSource = &scene;
+    m_mapLooks = mapObjectLooks(m_scene);
     m_options = options;
     Tuning tuning;
     game::loadTuning(reflect::typeOf<Tuning>(), &tuning, options.tuningPath);
@@ -141,57 +136,8 @@ void GameSession::stop(game::GameContext& ctx) {
     ctx.audio.stopMusic(1.0f);
     if (m_hud) ctx.ui.close(m_hud);
     m_hud = 0;
-    if (m_missionScreen) ctx.ui.close(m_missionScreen);
-    m_missionScreen = 0;
-    m_mission.stop();
     m_flow.stop(ctx);
     game::writeSave(m_save, ctx.userFolder, "progress", kSaveVersion);
-}
-
-// Herb missions (docs/IMPROVEMENTS_2026-12-09b.md 4.1): the window opens when the simulation puts me on a source's mission and stays
-// a moment after the result to show it. The result goes out as a HerbMission command, not before herbMissionMin (the simulation
-// ignores an early one), and again every half second while the simulation still has me on that mission.
-void GameSession::updateMission(game::GameContext& ctx, bool mouseFree, f32 dt) {
-    static const char* kScreens[kMissionKinds] = {"ui/herb_moonpetal.ui", "ui/herb_embermoss.ui", "ui/herb_frostroot.ui",
-                                                  "ui/herb_starcap.ui",   "ui/herb_mandrake.ui",  "ui/herb_wispbloom.ui"};
-    const World& world = sim().world();
-    const WorldState& s = world.state;
-    const u32 me = ctx.session.localPlayer();
-    const MissionTuning& t = ctx.viewTuning<ViewTuning>().mission;
-    const bool on = me < s.playerCount && s.slots[me].action == Action::Gather && s.slots[me].actionTarget < s.herbSpotCount &&
-                    !botDriven(world, me) && !m_options.bot;
-    const u32 source = on ? s.slots[me].actionTarget : kNoSlot;
-    if (on && (!m_mission.active() || m_mission.source() != source)) {
-        if (m_missionScreen) ctx.ui.close(m_missionScreen);
-        m_mission.start(s.herbSpots[source].herb, source, s.tick * 31u + me, t); // const-ok: any mix of tick and seat
-        m_missionScreen = ctx.ui.open(kScreens[m_mission.herb()]);
-        m_missionSentAt = -1.0;
-    }
-    if (!m_mission.active()) return;
-    const bool showingResult = m_mission.result() != MissionGame::Result::None && m_mission.resultAge() < t.resultSeconds;
-    if (!on && !showingResult) {
-        if (m_missionScreen) ctx.ui.close(m_missionScreen);
-        m_missionScreen = 0;
-        m_mission.stop();
-        return;
-    }
-    // The mission cursor is the free OS pointer (GameCamera::freeCursor), read in board units of the mission screen
-    Vec2 pointer;
-    if (mouseFree) pointer = ctx.ui.screenToBoard(m_missionScreen, ctx.window.input().mouseX(), ctx.window.input().mouseY());
-    const bool down = mouseFree && ctx.actions.down("primary");
-    const bool pressed = mouseFree && ctx.actions.pressed("primary");
-    m_mission.update(dt, mouseFree ? &pointer : nullptr, down, pressed, t);
-    ctx.ui.bind(m_missionScreen, m_mission.vm);
-    if (!on || m_mission.result() == MissionGame::Result::None) return;
-    const bool success = m_mission.result() == MissionGame::Result::Success;
-    const f32 minSeconds = static_cast<f32>(world.tuning.herbMissionMin.value) / static_cast<f32>(std::max(world.tickRate, 1u));
-    if (success && m_mission.elapsed() < minSeconds + 0.1f) return; // const-ok: a little margin for the tick the command lands on
-    if (m_missionSentAt >= 0.0 && m_viewTime - m_missionSentAt < 0.5) return; // const-ok: resend interval
-    HerbMission command;
-    command.source = source;
-    command.success = success;
-    sim::sendCommand(ctx.session, command);
-    m_missionSentAt = m_viewTime;
 }
 
 void GameSession::update(game::GameContext& ctx, f64 dt) {
@@ -236,6 +182,7 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         if (ctx.scene && ctx.scene != m_sceneSource) { // the scene shown behind the menu
             m_scene = scene::flattened(*ctx.scene);
             m_sceneSource = ctx.scene;
+            m_mapLooks = mapObjectLooks(m_scene);
         }
         return;
     }
@@ -252,17 +199,14 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
         sim::sendCommand(session, c);
     }
     if (!m_flow.blocksInput() && !choosing) { // during pause/chat/results/statue choice: the camera stays
-        // Stirring and herb missions take the mouse: the camera holds still
-        m_camera.lockLook = (me < now.playerCount && (now.slots[me].action == Action::Stir || now.slots[me].action == Action::Gather)) ||
+        // Stirring takes the mouse: the camera holds still
+        m_camera.lockLook = (me < now.playerCount && now.slots[me].action == Action::Stir) ||
                             m_hudVm.bigMap; // the big map holds the view still (moving still works)
-        m_camera.freeCursor = m_mission.active() && m_mission.result() == MissionGame::Result::None;
         const bool captured = m_camera.control(ctx.window, ctx.actions, look.camera);
         if (captured) m_input.poll(ctx.actions);
-        updateMission(ctx, captured, static_cast<f32>(dt));
         if (ctx.actions.pressed("menu.settings")) ctx.settings.open(); // standard settings screen
     } else {
         m_camera.release(ctx.window, ctx.actions);
-        updateMission(ctx, false, static_cast<f32>(dt));
     }
     if (!ctx.feedback.hitStop()) m_viewTime += dt;
     m_chars.states.poll(dt); // edits to animation.table apply while playing // hitstop freezes only the view (the simulation continues)
@@ -336,12 +280,6 @@ void GameSession::update(game::GameContext& ctx, f64 dt) {
                 v.color = m_hudVm.liquidColor;
             }
         }
-    }
-    { // the cabinet door's slats stay on the door while the look turns inside (docs: cabinet view)
-        const f32 halfFov = std::max(ctx.settings.values().display.fov, 10.0f) * 0.5f * (3.14159265f / 180.0f); // const-ok: degrees to radians
-        const f32 k = 540.0f / std::tan(halfFov); // const-ok: half the 1080p board height
-        m_hudVm.slatsX = -std::tan(m_camera.peek.x) * k;
-        m_hudVm.slatsY = -std::tan(m_camera.peek.y) * k;
     }
     m_hudTime = m_viewTime;
 }
@@ -417,7 +355,7 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
         }
         m_camera.update(sim().world(), followed, hasTarget ? &target : nullptr, hitStop ? 0.0f : dt,
                         ctx.settings.values().display.fov + m_juice.fovOffset(), shake, local < current.playerCount && current.slots[local].role == Role::Tagger,
-                        hidingIn(current, local), look.camera);
+                        look.camera);
         m_camera.apply(ctx.viewport, look.camera, frame);
     }
     if (sim().started()) fillWorldMarks(sim().world(), ctx.session.localPlayer(), frame.viewProj, m_hudVm);
@@ -446,17 +384,32 @@ void GameSession::buildFrame(game::GameContext& ctx, f64 now, render::FrameParam
             m_barrierWasUp[i] = up;
             m_barrierRise[i] = up ? static_cast<f32>(m_viewTime - m_barrierUpAt[i]) / std::max(look.juice.barrierRiseTime, 0.01f) : 1.0f; // const-ok: guard
         }
-        drawMapObjects(shown, look, m_viewTime, m_barrierRise, ctx.models, frame.cameraPos, out);
+        drawMapObjects(shown, look, m_mapLooks, m_viewTime, m_barrierRise, ctx.models, frame.cameraPos, out);
         drawEffects(sim().world(), shown, ctx.session.localPlayer(), look, m_viewTime, ctx.models, out);
-        drawPickups(sim().world(), shown, ctx.session.localPlayer(), look, m_viewTime, ctx.models, frame.cameraPos, out);
+        drawCauldrons(sim().world(), shown, look, m_viewTime, ctx.models, out);
         m_chars.previous = m_frozen ? &m_frozenPrevious : &sim().previous();
         m_chars.alpha = m_frozen ? m_frozenAlpha : sim().alpha();
         drawWorld(sim().world(), shown, m_pawnAt, m_pawnHas, look, m_juice, m_chars, m_viewTime, ctx.models, frame.cameraPos, out);
         if (!m_sprites) m_sprites = std::make_unique<render::SpriteTextures>(ctx.renderer);
         drawVfx(sim().world(), shown, m_pawnAt, m_pawnHas, ctx.session.localPlayer(), look, m_juice, m_viewTime, *m_sprites, frame.cameraPos, out);
-        if (!hidingIn(shown, ctx.session.localPlayer())) // the 'screen flashes' setting also turns the streaks off
-            drawSpeedStreaks(m_juice.speedK() * ctx.settings.values().gameplay.flashScale, m_viewTime, frame.cameraPos, frame.cameraForward, look.juice, *m_sprites, out);
-        for (const auto& [row, at] : m_chars.events) ctx.feedback.play(row, at); // footsteps from the animation table
+        drawSpeedStreaks( // the 'screen flashes' setting also turns the streaks off
+            m_juice.speedK() * ctx.settings.values().gameplay.flashScale, m_viewTime, frame.cameraPos, frame.cameraForward, look.juice, *m_sprites, out);
+        // Footsteps from the animation table; in the water they splash instead (sim wading: the Water areas), and stepping in splashes big
+        const World& w = sim().world();
+        auto surface = [&](Vec3 at) {
+            for (const World::WaterBox& b : w.waters)
+                if (at.x >= b.min.x && at.x <= b.max.x && at.z >= b.min.z && at.z <= b.max.z) return Vec3{at.x, b.max.y, at.z};
+            return at;
+        };
+        for (const auto& [row, at] : m_chars.events) {
+            if (row == "Footstep" && wading(w, at)) ctx.feedback.play("Wade", surface(at)); // the events are at the character's centre
+            else ctx.feedback.play(row, at);
+        }
+        for (u32 i = 0; i < m_pawnAt.size(); ++i) {
+            const bool in = m_pawnHas[i] && wading(w, m_pawnAt[i]);
+            if (in && !m_pawnWading[i]) ctx.feedback.play("SplashIn", surface(m_pawnAt[i]));
+            m_pawnWading[i] = in;
+        }
     }
 }
 
@@ -466,49 +419,76 @@ void GameSession::debugUi(game::GameContext& ctx) {
     if (!sim().started()) return;
     const World& world = sim().world();
     const WorldState& s = world.state;
-    ImGui::SetNextWindowPos(ImVec2(ctx.viewport.x + 10.0f, ctx.viewport.y + 200.0f), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("FuseTag", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    // Developer panel (F1 in the game exe, always during editor play): match counters and per-player cheats. Starts collapsed at the top
+    // right of the game view (nothing of the HUD there) so it doesn't cover play; resizable, the table scrolls
+    ImGui::SetNextWindowPos(ImVec2(ctx.viewport.x + ctx.viewport.width - 10.0f, ctx.viewport.y + 10.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(620.0f, 280.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowCollapsed(true, ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("FuseTag debug: match state and cheats (double-click to fold)###FuseTagDebug")) {
         const u32 left = s.matchEnd > s.tick ? (s.matchEnd - s.tick) / world.tickRate : 0u;
-        ImGui::Text("tick %u | phase %u | left %us%s | hits %u downs %u swaps %u heals %u | escaped %u kicks %u fails %u", s.tick,
-                    static_cast<u32>(s.flow.phase), left, s.endgame ? " (endgame)" : "", s.hits, s.downs, s.swaps, s.heals, s.escapedCount,
-                    s.kicks, s.skillFails);
+        ImGui::TextWrapped("tick %u | phase %u | left %us%s%s | hits %u downs %u swaps %u | brewed %u/%u%s | escaped %u kicks %u fails %u", s.tick,
+                           static_cast<u32>(s.flow.phase), left, s.endgame ? " (endgame)" : "", s.collapse ? " (collapse)" : "", s.hits,
+                           s.downs, s.swaps, s.cauldronsDone, cauldronsNeeded(world), s.gatesPowered ? " powered" : "", s.escapedCount,
+                           s.kicks, s.skillFails);
         auto cheat = [&](CheatKind kind, u32 slot) {
             DebugCheat d;
             d.kind = kind;
             d.slot = slot;
             sim::sendCommand(ctx.session, d);
         };
-        static const char* kRole[] = {"surv", "TAGR", "esc "};
-        static const char* kHealth[] = {"healthy", "hurt   ", "DOWN   "};
-        for (u32 i = 0; i < s.playerCount; ++i) {
-            const PlayerSlot& p = s.slots[i];
-            ImGui::PushID(static_cast<int>(i));
-            const Pawn* pawn = playerPawn(s, i);
-            ImGui::Text("%u%s %s %s rec %4.1fs set %u herbs %02x stir %4.1fs hits %u swaps %u", i + 1, p.bot ? " bot" : "    ",
-                        kRole[static_cast<u32>(p.role) % 3], p.role == Role::Survivor ? kHealth[static_cast<u32>(p.health) % 3] : "       ",
-                        static_cast<f32>(p.recover) / static_cast<f32>(world.tickRate), p.setId, p.herbs,
-                        static_cast<f32>(p.stir) / static_cast<f32>(world.tickRate), p.hits, p.swaps);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("tagger")) cheat(CheatKind::MakeTagger, i);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("hit")) cheat(CheatKind::Hit, i);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("down")) cheat(CheatKind::Down, i);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("heal")) cheat(CheatKind::Recover, i);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("herbs")) cheat(CheatKind::GiveHerbs, i);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("escape")) cheat(CheatKind::Escape, i);
-            if (pawn && botDriven(world, i)) { // bot debug: task, its target, the goal and the path left
-                ImGui::SameLine();
-                ImGui::TextDisabled("%s %s -> %.0f %.0f (%u/%u pts)", reflect::enumName(p.botTask).c_str(),
-                                    p.botTarget == kNoSlot ? "-" : std::to_string(p.botTarget).c_str(), p.botGoal.x, p.botGoal.z,
-                                    p.botPathNext, p.botPathCount);
-            }
-            ImGui::PopID();
-        }
         if (ImGui::Button(world.tuning.navDebug ? "Hide bot paths" : "Show bot paths")) cheat(CheatKind::ToggleNavDebug, 0);
+        ImGui::SameLine();
+        if (ImGui::Button("Power gates")) cheat(CheatKind::PowerGates, 0);
+        static const char* kRole[] = {"survivor", "tagger", "escaped"};
+        static const char* kHealth[] = {"healthy", "hurt", "DOWN"};
+        const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY |
+                                      ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable;
+        if (ImGui::BeginTable("players", 9, flags)) {
+            ImGui::TableSetupScrollFreeze(2, 1);
+            for (const char* name : {"#", "role", "health", "recover", "set", "crows", "brewed", "hits/swaps", "cheats / bot task"})
+                ImGui::TableSetupColumn(name);
+            ImGui::TableHeadersRow();
+            for (u32 i = 0; i < s.playerCount; ++i) {
+                const PlayerSlot& p = s.slots[i];
+                ImGui::PushID(static_cast<int>(i));
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text("%u%s", i + 1, p.bot ? " bot" : "");
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(kRole[static_cast<u32>(p.role) % 3]);
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(p.role == Role::Survivor ? kHealth[static_cast<u32>(p.health) % 3] : "-");
+                ImGui::TableNextColumn();
+                ImGui::Text("%.1fs", static_cast<f32>(p.recover) / static_cast<f32>(world.tickRate));
+                ImGui::TableNextColumn();
+                ImGui::Text("%u", p.setId);
+                ImGui::TableNextColumn();
+                ImGui::Text("%u", p.crows);
+                ImGui::TableNextColumn();
+                ImGui::Text("%.1fs", static_cast<f32>(p.brewed) / static_cast<f32>(world.tickRate));
+                ImGui::TableNextColumn();
+                ImGui::Text("%u / %u", p.hits, p.swaps);
+                ImGui::TableNextColumn();
+                if (ImGui::SmallButton("tagger")) cheat(CheatKind::MakeTagger, i);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("hit")) cheat(CheatKind::Hit, i);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("down")) cheat(CheatKind::Down, i);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("recover")) cheat(CheatKind::Recover, i);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("escape")) cheat(CheatKind::Escape, i);
+                const Pawn* pawn = playerPawn(s, i);
+                if (pawn && botDriven(world, i)) { // bot debug: task, its target, the goal and the path left
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%s %s -> %.0f %.0f (%u/%u pts)", reflect::enumName(p.botTask).c_str(),
+                                        p.botTarget == kNoSlot ? "-" : std::to_string(p.botTarget).c_str(), p.botGoal.x, p.botGoal.z,
+                                        p.botPathNext, p.botPathCount);
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
     }
     ImGui::End();
 #else

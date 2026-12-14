@@ -50,9 +50,6 @@ reaction Downed.local
 reaction Recovered
   sound jump
 
-reaction HealStart
-  sound pickup
-
 reaction GrabStart
   sound alarm
 
@@ -87,24 +84,6 @@ reaction EndgameStart
 
 reaction MatchEnd
   sound roundWin
-
-reaction GatherStart
-  sound rustle
-  effect leaves
-
-reaction HerbGathered
-  sound pickup
-  effect star
-
-reaction HerbPickup
-  sound pickup
-
-reaction HerbDropped
-  sound rustle
-  effect leaves
-
-reaction HerbReturned
-  sound crateBack
 
 reaction StirStart
   sound itemUse
@@ -162,21 +141,6 @@ reaction Vault
 
 reaction VaultEnd
   sound land
-
-reaction CabinetHide
-  sound rustle
-
-reaction CabinetLeave
-  sound rustle
-
-reaction CabinetOpen
-  sound found
-  shake 0.08
-  shakeRange 10
-
-reaction CabinetOpen.caught
-  sound tag
-  effect star
 
 reaction BarrierRaise
   sound itemUse
@@ -261,3 +225,43 @@ reaction MatchStart
 
 reaction Footstep
   sound step
+
+reaction Wade
+  sound splash
+  effect splash
+
+reaction SplashIn
+  sound splashIn
+  effect splash
+
+reaction CauldronDone
+  sound roundWin
+  effect star
+  shake 0.1
+  shakeRange 60
+
+reaction GatesPowered
+  sound alarm
+  shake 0.12
+  shakeSeconds 0.4
+
+reaction GateOpenStart
+  sound itemUse
+
+reaction GateOpened
+  sound found
+  effect spark
+  shake 0.15
+  shakeRange 30
+
+reaction CollapseStart
+  sound alarm
+  flash 0.2
+  flashSeconds 0.5
+  flashColor #C01E28
+
+reaction HatchOpened
+  sound crateBack
+
+reaction Crows
+  sound rustle

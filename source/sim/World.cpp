@@ -20,7 +20,7 @@ namespace scene = mealkit::scene;
 
 } // namespace
 
-// A static box for a game object that blocks (window sill, cabinet, raised barrier)
+// A static box for a game object that blocks (window sill, closed gate, raised barrier)
 mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents) {
     BodyDesc d;
     d.motion = Motion::Static;
@@ -31,7 +31,7 @@ mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3&
 
 namespace {
 
-// The scene's collision objects (static: box, or the model's convex hull), terrain, spawn points, match area.
+// The scene's collision objects (static: box, or the model's triangles; a skinned model's convex hull), terrain, spawn points, match area.
 // Game object kinds (sim/Objects.h) are read here with scene::readObject<T>(entity).
 void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCache& models) {
     bool arena = false;
@@ -43,7 +43,26 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             d.rotation = e.rotation;
             d.friction = world.tuning.solidFriction;
             const mealkit::asset::Model* model = e.model.empty() ? nullptr : models.get(e.model);
-            if (model) {
+            // the model's own triangles, so collision matches what you see; small props take their convex hull instead (a barrel group or
+            // an anchor has pockets a body could drop into and not climb out of)
+            Vec3 lo{}, hi{};
+            if (model && !model->collisionTriangles.empty()) {
+                lo = hi = model->collisionTriangles[0];
+                for (const Vec3& p : model->collisionTriangles) {
+                    lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+                    hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+                }
+            }
+            const f32 size = std::max({(hi.x - lo.x) * std::abs(e.scale.x), (hi.y - lo.y) * std::abs(e.scale.y), (hi.z - lo.z) * std::abs(e.scale.z)});
+            if (model && !model->collisionTriangles.empty() && size >= world.tuning.meshCollisionMinSize) {
+                std::vector<Vec3> tris;
+                tris.reserve(model->collisionTriangles.size());
+                for (const Vec3& p : model->collisionTriangles) tris.push_back({p.x * e.scale.x, p.y * e.scale.y, p.z * e.scale.z});
+                const bool mirrored = e.scale.x * e.scale.y * e.scale.z < 0.0f; // a negative scale turns the faces inside out
+                if (mirrored)
+                    for (size_t i = 0; i + 2 < tris.size(); i += 3) std::swap(tris[i + 1], tris[i + 2]);
+                world.physics.createMesh(tris.data(), static_cast<u32>(tris.size() / 3), d);
+            } else if (model) {
                 std::vector<Vec3> points;
                 points.reserve(model->hullPoints.size());
                 for (const Vec3& p : model->hullPoints)
@@ -65,23 +84,6 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             world.physics.createHeightField(heights.data(), map.size, e.scale * -0.5f, e.scale.x / cells, e.scale.z / cells, d);
         } else if (e.is(scene::kTypeSpawn)) {
             world.spawns.push_back(e.position);
-        } else if (e.is<HerbSource>()) {
-            const HerbSource o = scene::readObject<HerbSource>(e);
-            const u32 herb = world.tables.herbs.find(o.herb.id);
-            if (herb == mealkit::kNoRow) {
-                MEALKIT_WARN("Herb source '%s' names no herb in tables/herbs.table ('%s') - skipped", e.name.c_str(), o.herb.id.c_str());
-                continue;
-            }
-            if (world.state.herbSpotCount >= kMaxSources) {
-                MEALKIT_WARN("More than %u herb sources - '%s' skipped", kMaxSources, e.name.c_str());
-                continue;
-            }
-            HerbSpot& spot = world.state.herbSpots[world.state.herbSpotCount++];
-            spot.position = e.position;
-            spot.herb = herb;
-            spot.maxStock = std::min(o.stock, kMaxStock);
-            spot.stock = spot.maxStock;
-            spot.respawn = o.respawn.value;
         } else if (e.is<StatueSpot>()) {
             const StatueSpot o = scene::readObject<StatueSpot>(e);
             const u32 look = world.tables.statues.find(o.look.id);
@@ -108,21 +110,18 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             w.halfWidth = alongX ? half.z : half.x;
             w.top = b.max.y;
             staticBox(world, w.center, half);
-        } else if (e.is<Cabinet>()) {
-            if (world.state.cabinetCount >= kMaxCabinets) continue;
-            const scene::Bounds b = scene::areaBounds(e);
-            const Vec3 half = (b.max - b.min) * 0.5f;
-            CabinetSpot& c = world.state.cabinets[world.state.cabinetCount++];
-            c.center = (b.min + b.max) * 0.5f;
-            c.floor = b.min.y;
-            switch (scene::readObject<Cabinet>(e).door) {
-            case Facing::North: c.front = {0.0f, 0.0f, 1.0f}; break;
-            case Facing::South: c.front = {0.0f, 0.0f, -1.0f}; break;
-            case Facing::East: c.front = {1.0f, 0.0f, 0.0f}; break;
-            case Facing::West: c.front = {-1.0f, 0.0f, 0.0f}; break;
+        } else if (e.is<ExitGate>()) {
+            if (world.state.gateCount >= kMaxGates) {
+                MEALKIT_WARN("More than %u exit gates - '%s' skipped", kMaxGates, e.name.c_str());
+                continue;
             }
-            c.halfDepth = c.front.x != 0.0f ? half.x : half.z;
-            staticBox(world, c.center, half);
+            const scene::Bounds b = scene::areaBounds(e);
+            GateSpot& g = world.state.gates[world.state.gateCount++];
+            g.center = (b.min + b.max) * 0.5f;
+            g.halfExtents = (b.max - b.min) * 0.5f;
+        } else if (e.is<EscapeHatch>()) {
+            if (world.state.hatchCount >= kMaxHatches) continue;
+            world.state.hatchSpots[world.state.hatchCount++] = e.position;
         } else if (e.is<Barrier>()) {
             if (world.state.barrierCount >= kMaxBarriers) continue;
             const scene::Bounds b = scene::areaBounds(e);
@@ -142,6 +141,9 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             seat.wildcardPerk = find(world.tables.perks, o.wildcardPerk.id);
             seat.plain = o.plain;
             world.testSeats.push_back(seat);
+        } else if (e.is<Water>()) {
+            const scene::Bounds b = scene::areaBounds(e);
+            world.waters.push_back({b.min, b.max});
         } else if (e.is<MatchArea>() && !arena) {
             const scene::Bounds b = scene::areaBounds(e);
             world.arenaMin = b.min;
@@ -193,6 +195,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
     spawns.clear();
     testSeats.clear();
+    waters.clear();
     zoneCount = 0;
     state = WorldState{};
     events.clear();
@@ -202,15 +205,17 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     if (systems.setup(composition, {"Player", "RuleZone", "RuleTimer"}, state.parts, errors)) systems.setFlow(tables.flow, errors);
     for (const std::string& error : errors) MEALKIT_ERROR("%s", error.c_str());
 
-    // Fixed body creation order: scene → characters (slot order). Herb sources and cauldrons in scene order
-    state.dropped.init(mealkit::session::kMaxPlayers * 3 * 2); // const-ok: three herbs per player, twice over
+    // Fixed body creation order: scene → closed gates (resetRound) → characters (slot order). Cauldrons and gates in scene order
     state.footprints.init(512);   // const-ok: six runners, a footprint every 0.3 s for up to ~10 s
     state.firewalls.init(mealkit::session::kMaxPlayers);
     state.frostZones.init(mealkit::session::kMaxPlayers);
     state.vines.init(mealkit::session::kMaxPlayers * 2); // const-ok: a couple in flight per player
     state.decoys.init(mealkit::session::kMaxPlayers);    // const-ok: one running per tagger is plenty
     loadScene(*this, scene, models);
-    nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, tuning.nav); // only static scene bodies exist now
+    mealkit::sim::NavBakeSettings navSettings = tuning.nav;
+    navSettings.maxSlope = tuning.move.maxSlope; // bots walk what players can walk
+    nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, navSettings); // only static scene bodies exist now
+    warnUnreachable(*this);
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.humanCount = std::min(humans, mealkit::session::kMaxPlayers);
     state.playerCount = std::max(state.humanCount, std::min(tuning.botFill, mealkit::session::kMaxPlayers));
@@ -287,22 +292,20 @@ void World::step(const mealkit::session::TickInputs& tickInputs) {
     runRules(*this);
     updateAttacks(*this); // taggers swing: hits and downs
     updateGrabs(*this);   // taggers grab the downed: role swaps
-    // Hold interactions start in this order (the first that applies wins): grab, heal, gather, stir, kick
-    updateHealing(*this);   // survivors heal each other
-    updateGathering(*this); // herb sources: gather, refill; dropped herbs: pick up, return
-    updateCauldrons(*this); // stir, timing checks, kicks, escapes
+    // Hold interactions start in this order (the first that applies wins): grab, stir, kick, gate
+    updateCauldrons(*this); // stir, timing checks, kicks, done → power
+    updateExits(*this);     // gate opening, escapes through gates and the hatch
     updateWindows(*this);   // vaults (and the scripted move of barrier passes)
-    updateCabinets(*this);  // hide, leave, open → catch
     updateBarriers(*this);  // raise → stun, pass, break
     updateStatues(*this);   // escaped players pick their look
     updateHealth(*this);    // recovery timers
+    updateCrows(*this);     // idle survivors draw crows
     updateInfo(*this);      // running, footprints, exhaustion
     updatePerks(*this);     // perk triggers (Dash, Shadow Step, Dead Hard, ...)
     updateAbilities(*this); // tagger abilities and what they left in the world
     checkMatchEnd(*this);
     // End of tick: delete bodies of characters removed this tick, and put ones created this tick into iteration from the next tick
     state.pawns.endTick([this](Pawn& pawn) { mealkit::sim::destroyMover(physics, pawn.mover); });
-    state.dropped.endTick();
     state.footprints.endTick();
     state.firewalls.endTick([this](FireWall& wall) { physics.destroy(wall.body); });
     state.frostZones.endTick();
@@ -344,50 +347,31 @@ f32 actionFraction(const World& world, u32 slot) {
         const u32 total = world.tuning.swapHoldTime.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
-    case Action::Heal: return p.actionTarget < world.state.playerCount ? recoverFraction(world, p.actionTarget) : 0.0f;
-    case Action::Gather: {
-        const u32 total = world.tuning.gatherTime.value; // a bot's mission time (a person's mission shows its own progress)
-        return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 0.0f;
-    }
     case Action::Stir: {
-        const u32 total = world.tuning.stirTime.value;
-        return total ? std::min(1.0f, static_cast<f32>(p.stir) / static_cast<f32>(total)) : 0.0f;
+        const u32 total = world.tuning.brewTime.value;
+        const u32 done = p.actionTarget < world.state.cauldronCount ? world.state.cauldrons[p.actionTarget].progress : 0u;
+        return total ? std::min(1.0f, static_cast<f32>(done) / static_cast<f32>(total)) : 0.0f;
+    }
+    case Action::Gate: {
+        const u32 total = world.tuning.gateOpenTime.value;
+        const u32 done = p.actionTarget < world.state.gateCount ? world.state.gates[p.actionTarget].progress : 0u;
+        return total ? std::min(1.0f, static_cast<f32>(done) / static_cast<f32>(total)) : 0.0f;
     }
     case Action::Kick: {
         const u32 total = world.tuning.kickTime.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::Vault:
-    case Action::Pass:
-    case Action::Enter: // cabinet motions keep their chosen length (walking or running) in moveTicks
-    case Action::Leave: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
-    case Action::Open:
+    case Action::Pass: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
     case Action::Raise:
     case Action::Break: {
         const Tuning& t = world.tuning;
-        const u32 total = p.action == Action::Open    ? t.cabinetOpen.value
-                          : p.action == Action::Raise ? t.barrierRaise.value
-                                                      : t.barrierBreak.value;
+        const u32 total = p.action == Action::Raise ? t.barrierRaise.value : t.barrierBreak.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::None: break;
     }
     return 0.0f;
-}
-
-u8 neededHerbs(const World& world, u32 slot) {
-    const u32 set = world.state.slots[slot].setId;
-    if (set >= world.tables.sets.size()) return 0;
-    const CharacterSet& c = world.tables.sets[set];
-    u8 bits = 0;
-    for (const auto* ref : {&c.herb1, &c.herb2, &c.herb3})
-        if (ref->index < 8) bits |= static_cast<u8>(1u << ref->index); // const-ok: bits in a u8
-    return bits;
-}
-
-bool hasAllHerbs(const World& world, u32 slot) {
-    const u8 need = neededHerbs(world, slot);
-    return need != 0 && (world.state.slots[slot].herbs & need) == need;
 }
 
 bool hasPerk(const World& world, u32 slot, PerkEffect effect) { return perkOf(world, slot, effect) != nullptr; }
@@ -466,7 +450,6 @@ bool frozen(const WorldState& state, u32 slot) {
     const PlayerSlot& p = state.slots[slot];
     return !p.hold.ready(state.tick) || !p.stunned.ready(state.tick) || !p.knocked.ready(state.tick);
 }
-bool hidden(const PlayerSlot& slot) { return slot.cabinet != kNoSlot; }
 bool scripted(const PlayerSlot& slot) { return slot.action == Action::Vault || slot.action == Action::Pass; }
 
 u8 heldButtons(const World& world, u32 slot) {

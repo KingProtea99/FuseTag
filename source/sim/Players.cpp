@@ -2,8 +2,8 @@
 // slowdown), respawn after falling, players joining and leaving mid-match. No jumping (rules v2).
 // Bodies: a standing character is a floating capsule. A downed survivor, or one knocked over by a push or a hit (PlayerSlot::knocked), is an
 // active ragdoll (the engine's Ragdoll movement mode kept limp): it flies, tumbles and is shoved by others, and a downed one crawls by
-// dragging its parts along. When the knock ends or the survivor is healed it stands up as a capsule again on the floor under its pelvis.
-// Vaulting, passing a barrier and hiding in a cabinet take the body out of physics (ghost) for a script.
+// dragging its parts along. When the knock ends or the survivor recovers it stands up as a capsule again on the floor under its pelvis.
+// Vaulting and passing a barrier take the body out of physics (ghost) for a script.
 #include "sim/Systems.h"
 
 #include <algorithm>
@@ -113,6 +113,15 @@ mealkit::sim::MoveIntent intentFromInput(const GameInput& in) {
 
 } // namespace
 
+bool wading(const World& world, Vec3 center) {
+    const Vec3 feet = center - Vec3{0.0f, world.tuning.pawnHalfHeight, 0.0f};
+    for (const World::WaterBox& w : world.waters)
+        if (feet.x >= w.min.x && feet.x <= w.max.x && feet.z >= w.min.z && feet.z <= w.max.z && feet.y >= w.min.y &&
+            feet.y <= w.max.y - world.tuning.waterDepth)
+            return true;
+    return false;
+}
+
 const Pawn* playerPawn(const WorldState& state, u32 slot) {
     return slot < state.playerCount ? state.pawns.get(state.slots[slot].pawn) : nullptr;
 }
@@ -171,9 +180,9 @@ void refreshBody(World& world, u32 slot) {
 void knock(World& world, u32 slot, u32 ticks, const Vec3& impulse) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[slot];
-    if (!isSurvivor(p) || hidden(p) || scripted(p)) return;
+    if (!isSurvivor(p) || scripted(p)) return;
     if (p.knocked.ready(s.tick) || p.knocked.remaining(s.tick) < ticks) p.knocked.start(s.tick, ticks);
-    cancelAction(world, slot); // a knock stops stirring, gathering and healing (progress kept)
+    cancelAction(world, slot); // a knock stops stirring and gate opening (progress kept)
     refreshBody(world, slot);
     Pawn* pawn = s.pawns.get(p.pawn);
     if (!pawn || !pawn->limp) return;
@@ -199,7 +208,7 @@ void movePawns(World& world) {
     for (auto [id, pawn] : s.pawns) { // Pawn slot order
         const u32 slot = pawn.player;
         PlayerSlot& p = s.slots[slot];
-        refreshBody(world, slot); // a knock that ended stands up; healed from downed stands up
+        refreshBody(world, slot); // a knock that ended stands up; recovered from downed stands up
         mealkit::sim::MoveIntent intent;
         const bool bot = botDriven(world, slot);
         if (!bot) p.botButtons = 0;
@@ -217,7 +226,7 @@ void movePawns(World& world) {
         // Survivors walk (quiet) unless the run button is held; bots always run (they are never quiet on purpose)
         p.walking = p.role == Role::Survivor && !bot && (buttons & kButtonRun) == 0;
         p.crouching = (buttons & kButtonCrouch) != 0 && p.role == Role::Survivor;
-        if (scripted(p) || hidden(p)) continue; // the body follows a script (sim/Windows.cpp) or sits in a cabinet
+        if (scripted(p)) continue; // the body follows a script (sim/Windows.cpp)
         // Standing still: held or stunned players, and hold interactions except grabbing and kicking (those may move: keeping up
         // with a crawler; leaving the range cancels)
         if (frozen(s, slot) || (p.action != Action::None && p.action != Action::Grab && p.action != Action::Kick)) intent.wish = {};
@@ -244,6 +253,7 @@ void movePawns(World& world) {
             if (!p.hitBoost.ready(s.tick)) speed *= t.hitBoostMul;
             if (!p.boost.ready(s.tick)) speed *= t.escapeBoost;
         }
+        if (p.role != Role::Escaped && wading(world, pawn.position)) speed *= t.waterSpeed;
         speed *= t.speedScale;
         if (bot) speed *= t.botSpeedScale;
         speed *= ruleSpeed(s, slot); // rule zones and timers (sim/Rules.cpp)

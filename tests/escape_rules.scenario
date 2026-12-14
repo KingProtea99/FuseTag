@@ -1,20 +1,32 @@
-# Escapes on the one-cauldron test map (the M2 graybox with eight plain bots; seed 11). Slot 0 stirs to stirTime (28 s) and escapes on
-# tick 14903: role Escaped, escape order 1, three statue looks offered; the bot doesn't pick, so after statueChoiceTime (5 s) it gets
-# the first one, and it stays put until then (hold). The match ends on time with 1 escaped; escaped players score by escape order.
+# Exits on the one-cauldron test map (the M2 graybox with eight plain bots; seed 2; rules v3). Once the cauldron is done the
+# gates are powered; slot 6 starts opening gates[1] at tick 5132 (holding interact, gateOpenTime 15 s; progress is kept when they let go).
+# Slot 6 finishes gates[1] at 7790: its body goes, and the first open gate starts the collapse: matchEnd 18090 → 11390
+# (collapseTime 2 min). Slot 6 walks into an open gate at 7806 and escapes: role Escaped, escape order 1, three statue looks offered;
+# the bot doesn't pick, so after statueChoiceTime (5 s) it gets the first one, and it stays put until then (hold).
 # Update with FuseTag_headless --test <file> --update-expected and check the comments still hold.
-seed 11
+seed 2
 scene scenes/tests/one_cauldron.scene
-tick 14902 slots[0].role == Survivor
-tick 14903 slots[0].role == Escaped
-tick 14903 slots[0].escapeOrder == 1
-tick 14903 slots[0].escapeTick == 14903
-tick 14903 slots[0].statueLook == 4294967295
-tick 14903 slots[0].statueChoices[0] == 0
-tick 14903 slots[0].statueDeadline.readyTick == 15053
-tick 14903 slots[0].hold.readyTick == 15053
-tick 14903 cauldrons[0].user == 4294967295
-tick 15052 slots[0].statueLook == 4294967295
-tick 15053 slots[0].statueLook == 0
-tick 723s escapedCount == 1
-tick 723s flow.phase == Results
-tick 723s slots[0].score == 8
+tick 0 gateCount == 2
+tick 0 hatchCount == 2
+tick 5131 gatesPowered == true
+tick 5132 slots[6].action == Gate
+tick 5132 gates[1].user == 6
+tick 5132 gates[1].progress == 0
+tick 7789 gates[1].open == false
+tick 7789 collapse == false
+tick 7789 matchEnd == 18090
+tick 7790 gates[1].open == true
+tick 7790 gates[1].body == 4294967295
+tick 7790 gates[1].progress == 450
+tick 7790 collapse == true
+tick 7790 matchEnd == 11390
+tick 7805 slots[6].role == Survivor
+tick 7806 slots[6].role == Escaped
+tick 7806 slots[6].escapeOrder == 1
+tick 7806 slots[6].escapeTick == 7806
+tick 7806 slots[6].statueLook == 4294967295
+tick 7806 slots[6].statueChoices[0] == 1
+tick 7806 slots[6].statueDeadline.readyTick == 7956
+tick 7806 slots[6].hold.readyTick == 7956
+tick 7955 slots[6].statueLook == 4294967295
+tick 7956 slots[6].statueLook == 1

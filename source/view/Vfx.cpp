@@ -130,7 +130,7 @@ void drawVfx(const World& world, const WorldState& current, const std::array<Vec
 
     // Another body is drawn (and so gets effects) when it is in the open: not behind a wall for me (my own is always there)
     auto shown = [&](u32 slot, const Vec3& where) {
-        if (slot >= session::kMaxPlayers || !has[slot] || slot >= current.playerCount || hidden(current.slots[slot])) return false;
+        if (slot >= session::kMaxPlayers || !has[slot] || slot >= current.playerCount) return false;
         if (slot == local || !mine) return true;
         const Vec3 d = where - at[local];
         if (d.x * d.x + d.z * d.z > j.auraSeeRange * j.auraSeeRange) return false;

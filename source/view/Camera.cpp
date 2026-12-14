@@ -26,8 +26,7 @@ bool GameCamera::control(Window& window, const input::Actions& actions, const Ca
     }
     if (swallowing && !actions.down("primary")) swallowing = false;
     orbiting = window.focused() && !waitingClick;
-    window.setCursorCaptured(orbiting && !freeCursor);
-    window.setCursorVisible(!(orbiting && freeCursor)); // a free pointer that the game draws itself (herb mission cursor)
+    window.setCursorCaptured(orbiting);
     Vec2 l = actions.axis2("turn"); // gamepad stick: immediately, without holding
     if (orbiting && !lockLook) l += actions.axis2("look"); // the mouse is in pixels, up is +
     look += Vec2{l.x * t.orbitSensitivity, -l.y * t.orbitSensitivity};
@@ -46,20 +45,7 @@ void GameCamera::release(Window& window, const input::Actions& actions) {
 }
 
 void GameCamera::update(const World& world, const Pawn* followed, const Vec3* target, f32 dt, f32 fov, Vec3 shake, bool tagger,
-                        const CabinetSpot* cabinet, const CameraTuning& t) {
-    // Cabinet view: the look turns only the peek, within the limits; the third person camera holds still meanwhile
-    const f32 hideStep = dt / std::max(t.cabinetBlend, 0.001f);
-    hide = std::clamp(hide + (cabinet ? hideStep : -hideStep), 0.0f, 1.0f);
-    if (cabinet) {
-        const f32 degToRad = 3.14159265f / 180.0f; // const-ok: unit conversion
-        peek.x = std::clamp(peek.x + look.x, -t.cabinetYaw * degToRad, t.cabinetYaw * degToRad);
-        peek.y = std::clamp(peek.y + look.y, -t.cabinetPitch * degToRad, t.cabinetPitch * degToRad);
-        hideFront = cabinet->front;
-        hideEye = Vec3{cabinet->center.x, cabinet->floor + t.cabinetEye, cabinet->center.z} + cabinet->front * (cabinet->halfDepth + t.cabinetOut);
-        look = {};
-    } else if (hide <= 0.0f) {
-        peek = {};
-    }
+                        const CameraTuning& t) {
     const f32 topStep = dt / std::max(t.topBlend, 0.001f);
     top = std::clamp(top + (topOn ? topStep : -topStep), 0.0f, 1.0f);
     // Survivor and tagger profiles: the height and distances blend over profileBlend when the role changes
@@ -78,18 +64,37 @@ void GameCamera::update(const World& world, const Pawn* followed, const Vec3* ta
     in.look = look;
     in.zoom = zoom;
     in.hasTarget = target != nullptr;
+    const physics::BodyId ignore = followed ? followed->mover.body : physics::kInvalidBody;
+    const auto castFraction = [&world, ignore](Vec3 from, Vec3 to) { // view-side query, changes nothing. 1 = clear
+        physics::RayHit hit;
+        return world.physics.castRay(from, to - from, hit, ignore) ? std::clamp(hit.fraction, 0.0f, 1.0f) : 1.0f;
+    };
+    const f32 recover = 1.0f - std::exp(-dt / std::max(t.armRecover, 0.001f));
+    const auto ease = [recover](f32& value, f32 free) { value = free < value ? free : value + (free - value) * recover; };
     if (target) {
-        const Vec3 right = cross(Vec3{0, 1, 0}, brain.flatForward()); // the camera's right: the character stands left of the center
-        in.target = *target + right * t.shoulderOffset;
+        // The follow point sits shoulderOffset to the camera's right (the character stands left of the center). Against a wall on that
+        // side the point would be inside the wall, and the arm ray from there hits at once: the camera stuck to the wall. So the offset
+        // shrinks to what is free at head height first
+        const Vec3 right = cross(Vec3{0, 1, 0}, brain.flatForward());
+        const Vec3 head = *target + Vec3{0.0f, f.height, 0.0f};
+        const f32 reach = t.shoulderOffset + f.collisionRadius;
+        const f32 freeOffset = reach > 0.0f ? std::max(0.0f, castFraction(head, head + right * reach) * reach - f.collisionRadius) : 0.0f;
+        ease(shoulder, t.shoulderOffset > 0.0f ? freeOffset / t.shoulderOffset : 1.0f);
+        in.target = *target + right * (t.shoulderOffset * shoulder);
     }
     in.defaultFov = fov;
     in.shake = shake;
-    const physics::BodyId ignore = followed ? followed->mover.body : physics::kInvalidBody;
-    in.ray = [&world, ignore](Vec3 from, Vec3 to, f32& fraction) { // view-side query, changes nothing
-        physics::RayHit hit;
-        if (!world.physics.castRay(from, to - from, hit, ignore)) return false;
-        fraction = hit.fraction;
-        return true;
+    // Spring arm: the center ray plus four around it at collisionRadius (a thin ray let the camera graze walls and see into them), the
+    // nearest wins; it pulls in at once and lets out over armRecover
+    in.ray = [&, castFraction, ease](Vec3 from, Vec3 to, f32& fraction) {
+        const Vec3 dir = to - from;
+        const Vec3 side = normalize(cross(Vec3{0, 1, 0}, dir)) * f.collisionRadius;
+        const Vec3 up = normalize(cross(dir, side)) * f.collisionRadius;
+        f32 free = castFraction(from, to);
+        for (const Vec3 off : {side, side * -1.0f, up, up * -1.0f}) free = std::min(free, castFraction(from, to + off));
+        ease(arm, free);
+        fraction = arm;
+        return arm < 1.0f;
     };
     brain.update(in);
     look = {};
@@ -98,7 +103,7 @@ void GameCamera::update(const World& world, const Pawn* followed, const Vec3* ta
 
 void GameCamera::apply(render::Viewport viewport, const CameraTuning& t, render::FrameParams& frame) const {
     brain.apply(viewport, t.nearPlane, t.farPlane, frame);
-    if (top > 0.0f && hide <= 0.0f) { // above the cauldron, looking down at it, a little from behind where I looked
+    if (top > 0.0f) { // above the cauldron, looking down at it, a little from behind where I looked
         const f32 k = top * top * (3.0f - 2.0f * top);
         const camera::CameraPose& third = brain.pose();
         const Vec3 thirdForward = rotate(third.rotation, Vec3{0, 0, 1});
@@ -115,21 +120,6 @@ void GameCamera::apply(render::Viewport viewport, const CameraTuning& t, render:
         frame.cameraForward = normalize(lookAt - eye);
         return;
     }
-    if (hide <= 0.0f) return;
-    // Out of the cabinet's door, turned by the peek; blended with the third person pose by a smoothstep of `hide`
-    const f32 k = hide * hide * (3.0f - 2.0f * hide);
-    const f32 baseYaw = std::atan2(hideFront.x, hideFront.z);
-    const Quat cabinetRot = quatFromAxisAngle({0, 1, 0}, baseYaw + peek.x) * quatFromAxisAngle({1, 0, 0}, peek.y);
-    const camera::CameraPose& third = brain.pose();
-    const Vec3 eye = third.position + (hideEye - third.position) * k;
-    const Quat rot = nlerp(third.rotation, cabinetRot, k);
-    const Vec3 forward = rotate(rot, Vec3{0, 0, 1});
-    const f32 width = viewport.width > 0.0f ? viewport.width : 1.0f;
-    const f32 height = viewport.height > 0.0f ? viewport.height : 1.0f;
-    frame.viewProj = lookAtLH(eye, eye + forward, rotate(rot, Vec3{0, 1, 0})) *
-                     perspectiveReversedZ(third.fovDegrees * (3.14159265f / 180.0f), width / height, t.nearPlane, t.farPlane); // const-ok: degrees to radians
-    frame.cameraPos = eye;
-    frame.cameraForward = forward;
 }
 
 } // namespace fusetag

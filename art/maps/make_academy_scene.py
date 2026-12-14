@@ -156,9 +156,14 @@ def cauldron(name, x, z, y=0.0):
     add(name + " spot", "Cauldron", (x, y + 0.5, z), (1, 1, 1), "FFB070FF")
 
 
-def cabinet(name, x, z, door, y=0.0):
-    sc = (0.8, 2.0, 1.0) if door in ("East", "West") else (1.0, 2.0, 0.8)
-    add(name, "Cabinet", (x, y + 1.0, z), sc, "FF6B4A35", 0, fields=("door " + door,))
+def exit_gate(name, x, z, along_z, y=0.0):
+    """An exit gate (rules v3) against the boundary wall: a 3 m high block, 4 m wide, that opens into the way out."""
+    add(name, "ExitGate", (x, y + 1.5, z), (1.2, 3.0, 4.0) if along_z else (4.0, 3.0, 1.2), "FF78C8FF")
+    light(name + " lamp", x, y + 3.2, z, color="#9FD8FF", intensity=5, rng=9)
+
+
+def hatch(name, x, z, y=0.0):
+    add(name, "EscapeHatch", (x, y, z), (1, 1, 1), "FF8CFFC8")
 
 
 def statue(name, kind, x, z, y=0.0):
@@ -206,17 +211,6 @@ def stair(name, axis, a0, a1, y0, y1, c0, c1, floor, color=RAMP):
         else:
             look(top_mat, side_mat, c0, c1, floor, y, s0, s1)
 
-
-HERBS = []  # (name, herb, x, y, z) for the glow lights
-
-
-def source(name, herb_id, x, y, z, stock=2, respawn=60):
-    add(name, "HerbSource", (x, y, z), (1, 1, 1), "FF7FB35E", 0, fields=("herb " + herb_id, "stock %d" % stock, "respawn %d" % respawn))
-    HERBS.append((name, herb_id, x, y, z))
-
-
-HERB_GLOW = {"moonpetal": "#C8D8FF", "embermoss": "#FF7A3C", "frostroot": "#7FE0FF", "starcap": "#F5E07A", "mandrake": "#9BD46A",
-             "wispbloom": "#C89BFF"}
 
 # ---------------------------------------------------------------- terrain blocks (top heights; all reach BOTTOM)
 CX0, CX1, CZ0, CZ1 = -14.0, 14.0, -34.0, -16.0  # the catacombs, under the garden
@@ -280,10 +274,6 @@ wall("Catacomb nave S", "x", -28.5, -10, 10, ((-6, "barrier"), (0, "door"), (6, 
 for i, (x0, x1, z) in enumerate(((-9, -8, -25), (8, 9, -25))):  # nave pillars to circle
     box("Catacomb pillar %d" % (i + 1), x0, x1, CRYPT, -0.4, z - 0.5, z + 0.5, STONE_DARK)
 cauldron("Cauldron catacombs", 5, -25, CRYPT)
-source("Frostroot ice store", "frostroot", -11, CRYPT, -18.5)
-source("Wispbloom catacomb", "wispbloom", 10, CRYPT, -32)
-for i, (x, z, door) in enumerate(((CX0 + 0.7, -24, "East"), (CX1 - 0.7, -26, "West"), (-3, CZ0 + 0.7, "North"))):
-    cabinet("Cabinet catacomb %d" % (i + 1), x, z, door, CRYPT)
 for i, (x, z) in enumerate(((2, -32), (-4, -18.5))):
     box("Sarcophagus %d" % (i + 1), x - 1.1, x + 1.1, CRYPT, CRYPT + 0.9, z - 0.5, z + 0.5, GRAVE)
 light("Catacomb cauldron candle", 5, CRYPT + 1.6, -25, intensity=4, rng=6)
@@ -307,7 +297,6 @@ for side, f in (("N", 4.5), ("S", -4.5)):  # two inner walls with windows: a jun
     wall("Cloister inner " + side, "x", f, -6, 6, ((0, "window"),), 0.0, 2.6)
 for i, (x, z, kind) in enumerate(((-12.5, -7, "armor"), (12.5, 7, "armor"), (0, 0, "angel"))):
     statue("Cloister statue %d" % (i + 1), kind, x, z)
-cabinet("Cabinet cloister", CX1 - 0.7, 6, "West")
 for i, (x0, x1, z0, z1) in enumerate(((-5, -2, -7.5, -6.8), (2, 5, 6.8, 7.5))):  # stone benches: low cover
     box("Courtyard bench %d" % (i + 1), x0, x1, 0.0, 0.5, z0, z1, TRIM)
 light("Cloister lamp", 0, 2.4, 0, color="#9FB8FF", intensity=3, rng=10)
@@ -330,12 +319,9 @@ for i, (x, z) in enumerate(((-37, 12), (-27, 13))):  # planters to vault and a s
     add("Balcony planter %d" % (i + 1), "VaultWindow", (x, UP + 0.45, z), (4.0, 0.9, 1.4), "FF2E5A3C")
 statue("Balcony statue", "bust", -32, 10, UP)
 stair("Dorm stair", "z", 0 + T / 2, DZ1, 0.0, UP, -23.4, DX1 - T / 2, 0.0)  # in its own room, up over the north wall to the balcony
-for i, (x, z, door) in enumerate(((DX0 + 0.7, 5, "East"), (-36.3, 5, "East"), (DX0 + 0.7, -10, "East"), (DX1 - 0.7, -10, "West"))):
-    cabinet("Cabinet dorm %d" % (i + 1), x, z, door)
 for i, (x, z) in enumerate(((-40.5, 5.5), (-33.5, 5.5), (-27, 5.5), (-40.5, -9), (-33.5, -9))):
     box("Bed %d" % (i + 1), x - 1.4, x + 1.4, 0, 0.6, z - 0.9, z + 0.9, WOOD)
 box("Fireplace", -24, -21, 0, 1.2, DZ0 + T / 2, DZ0 + 1.0, STONE_DARK)
-source("Embermoss dorm fireplace", "embermoss", -22.5, 0, -10.2)
 cauldron("Cauldron dorm", -26, -7.5)
 light("Dorm fireplace", -22.5, 1.4, -10.2, intensity=6, rng=8)
 light("Dorm corridor lamp", -32, 2.6, -2, intensity=3, rng=10)
@@ -350,8 +336,7 @@ for i, (x0, x1, z0, z1) in enumerate(((WX0, WX1, WZ0, -25), (WX0, -37, -25, WZ1)
 wall("Watch roof S", "x", WZ0, WX0 - T / 2, WX1 + T / 2, ((-34, "door", 3.0),), UP, 1.0, STONE)  # a gap to jump down
 wall("Watch roof W", "z", WX0, WZ0 + T / 2, WZ1 - T / 2, ((-27, "door", 3.0),), UP, 1.0, STONE)  # north and east edges are open
 box("Watch house table", -36, -33, 0.0, 0.8, -30, -28.5, WOOD)
-cabinet("Cabinet watch house", WX0 + 0.7, -30, "East")
-source("Moonpetal watch roof", "moonpetal", -37, UP, -29.5, stock=3, respawn=45)
+cauldron("Cauldron watch roof", -37, -29.5, UP)
 light("Watch house lamp", -33, 2.4, -28, intensity=4, rng=8)
 light("Watch roof lantern", -37, UP + 1.6, -29.5, color="#BFD0FF", intensity=3, rng=8)
 
@@ -359,7 +344,6 @@ light("Watch roof lantern", -37, UP + 1.6, -29.5, color="#BFD0FF", intensity=3, 
 wall("Hedge gate W", "x", -20.5, -12, -4, ((-8, "window"),), 0.0, 1.2, HEDGE)
 wall("Hedge gate E", "x", -30, 3, 12, ((7.5, "window"),), 0.0, 1.2, HEDGE)
 wall("Hedge stem", "z", -6, -30 + T / 2, -23, ((-26.5, "window"),), 0.0, 1.2, HEDGE)
-source("Mandrake garden", "mandrake", -10, 0, -26)
 for i, (x, z, kind) in enumerate(((-12, -28.5, "stone"), (11, -23, "bust"))):
     statue("Garden statue %d" % (i + 1), kind, x, z)
 for i, x in enumerate((-12, 12)):
@@ -381,13 +365,11 @@ wall("Ruin L W", "z", 18, -32, -22 - T / 2, ((-27, "barrier"),), 0.0, 2.6, STONE
 wall("Ruin T", "x", -36, 24, 44, ((29, "window"), (40, "barrier")), 0.0, 2.6, STONE_DARK)
 wall("Ruin T stem", "z", 34, -36 + T / 2, -33.5, (), 0.0, 2.6, STONE_DARK)
 box("Ruin rubble", 22, 24.5, 0.0, 0.9, -31, -29, STONE_DARK)
-source("Embermoss ruin hearth", "embermoss", 21, 0, -25)
 room("Greenhouse", 30, 44, -31, -21, n=((34, "door"), (41, "window")), s=((37, "door", 3.0),), w=((-26, "window"),), e=((-26, "barrier"),),
      y0=0.0, height=3.0, color=GLASS)
 for i, (x, z) in enumerate(((34, -24.5), (40, -27.5))):
     add("Planter %d" % (i + 1), "VaultWindow", (x, 0.45, z), (4.0, 0.9, 1.4), "FF2E5A3C")
-source("Starcap greenhouse", "starcap", 32, 0, -29.5)
-cabinet("Cabinet greenhouse", 43.3, -29, "West")
+cauldron("Cauldron greenhouse", 32, -29.5)
 light("Ruin hearth", 21, 1.2, -25, intensity=5, rng=8)
 light("Greenhouse lamp", 37, 2.4, -26, color="#9FB8FF", intensity=4, rng=10)
 
@@ -397,7 +379,6 @@ room("Stable", 24, 38, 2, 10, s=((27, "door"), (35, "door")), w=((6, "window"),)
 for i, x in enumerate((29, 33)):
     wall("Stall %d" % (i + 1), "z", x, 6.5, 10 - T / 2, (), 0.0, 2.0, WOOD)
 box("Hay pile", 34, 37, 0.0, 1.1, 8, 9.6, HAY)
-cabinet("Cabinet stable", 37.3, 4, "West")
 for nm, axis, f, a0, a1, gaps in (("Paddock N", "x", -2, 22, 44, ((26, "door"), (38, "window"))),
                                   ("Paddock S", "x", -14, 22, 44, ((27, "window"), (40, "door"))),
                                   ("Paddock W", "z", 22, -14, -2, ((-8, "window"),)),
@@ -421,8 +402,7 @@ for i, (x, z) in enumerate(((-44.4, 22), (-36.5, 22), (-44.4, 34.5), (-36.5, 34.
     box("Mezzanine post %d" % (i + 1), x, x + 0.5, UP, TOP - 0.4, z, z + 0.5, WOOD)
 for i, (x0, x1, z, y) in enumerate(((-31, -24, 24.5, UP), (-30, -25, 29, UP), (-31, -26, 34, UP), (-43, -38, 26.5, TOP), (-43, -39, 31.5, TOP))):
     box("Shelf %d" % (i + 1), x0, x1, y, y + 2.0, z - 0.4, z + 0.4, WOOD)
-source("Starcap mezzanine", "starcap", -40, TOP, 33.5)
-cabinet("Cabinet library", LX0 + 0.7, 25, "East", UP)
+cauldron("Cauldron mezzanine", -40, 33.5, TOP)
 light("Library candles", -28, UP + 2.4, 30, intensity=5, rng=11)
 light("Mezzanine candles", -41, TOP + 1.8, 29, intensity=4, rng=9)
 
@@ -434,23 +414,18 @@ for i, (x0, x1, z) in enumerate(((-10, -3, 22.5), (3, 10, 22.5), (-10, -3, 29.5)
 for i, x in enumerate((-6, 6)):
     box("Hall pillar %d" % (i + 1), x - 0.5, x + 0.5, UP, UP + 4.0, 25.5, 26.5, STONE)
 cauldron("Cauldron great hall", 0, 26, UP)
-cabinet("Cabinet hall", -11.3, 30, "East", UP)
 light("Great hall candle", 0, UP + 1.6, 26)
 light("Great hall chandelier", 0, UP + 3.2, 23, intensity=4, rng=10)
 
 # ---------------------------------------------------------------- north yard (+4): standing stones, the garden shed, the chapel
 for i, (x, z) in enumerate(((-8, 35.5), (-3, 37.5), (3, 35))):
     box("Standing stone %d" % (i + 1), x - 0.6, x + 0.6, UP, UP + 2.6, z - 0.6, z + 0.6, ROCK)
-source("Frostroot standing stones", "frostroot", 0, UP, 37.5)
 room("Garden shed", 15, 21, 21, 26, s=((18, "door"),), w=((23.5, "window"),), e=((23.5, "window"),), y0=UP, height=2.8, color=WOOD)
-source("Mandrake shed", "mandrake", 18, UP, 28)
 room("Chapel", 14, 24, 30, 37.5, s=((19, "door", 3),), w=((33.5, "window"),), e=((33.5, "barrier"),), y0=UP, height=5.0)
 for i, z in enumerate((32.5,)):
     box("Pew W %d" % (i + 1), 15.2, 18, UP, UP + 0.7, z - 0.4, z + 0.4, WOOD)
     box("Pew E %d" % (i + 1), 20, 22.8, UP, UP + 0.7, z - 0.4, z + 0.4, WOOD)
 wall("Altar rail", "x", 35, 14.3, 23.7, ((19, "window"),), UP, 1.0, WOOD)
-source("Wispbloom chapel", "wispbloom", 16, UP, 36.4)
-cabinet("Cabinet chapel", 23.3, 31.5, "West", UP)
 light("Chapel altar", 19, UP + 2.0, 36.4, color="#FFD08A", intensity=5, rng=10)
 light("North yard lamp", 0, UP + 2.4, 36, color="#9FB8FF", intensity=3, rng=9)
 
@@ -461,11 +436,13 @@ ramp("Tower ramp S", "x", TX0, TX1, UP, UP + 2.0, TZ0 - 3, TZ0, UP)
 box("Tower landing SE", TX1, TX1 + 3, BOTTOM, UP + 2.0, TZ0 - 3, TZ0, RAMP)
 ramp("Tower ramp E", "z", TZ0, 34, UP + 2.0, TOP, TX1, TX1 + 3, UP)
 box("Tower landing NE", TX1, TX1 + 3, BOTTOM, TOP, 34, TZ1, RAMP)
-source("Moonpetal tower top", "moonpetal", 31, TOP, 32)
 light("Tower brazier", 31, TOP + 1.4, 33.5, color="#BFD0FF", intensity=5, rng=10)
 
-for name, herb_id, x, y, z in HERBS:
-    light("Herb glow " + name, x, y + 1.0, z, color=HERB_GLOW[herb_id], intensity=3, rng=5)
+# ---------------------------------------------------------------- exits (rules v3): two gates on opposite edges, hatch spots
+exit_gate("Exit gate west", -MAP_X + 0.6, 0.0, True)
+exit_gate("Exit gate east", MAP_X - 0.6, -12.0, True)
+for i, (x, y, z) in enumerate(((-12, 0.0, -36), (24, 0.0, -14), (-20, UP, 36), (36, UP, 20))):
+    hatch("Hatch %d" % (i + 1), x, z, y)
 
 # ---------------------------------------------------------------- spawns: spread over the map (sim/Players.cpp turns them each round)
 SPAWNS = ((0, 0.0, -36), (-46, 0.0, -14), (-22, 0.0, -30), (46, 0.0, -32), (46, 0.0, -6), (-31, UP, 18), (8, UP, 37), (44, UP, 28))
@@ -530,7 +507,7 @@ def blocked(x, z, y, reach):
         if abs(gy - y) < 2.5 and math.hypot(gx - x, gz - z) < reach + 2.2:
             return True
     for name, kind, pos, scale, color, flags, rot, fields in ents:
-        if kind in ("HerbSource", "Cauldron", "Cabinet", "StatueSpot", "spawn", "VaultWindow", "Barrier"):
+        if kind in ("ExitGate", "EscapeHatch", "Cauldron", "StatueSpot", "spawn", "VaultWindow", "Barrier"):
             if abs(pos[1] - y) < 3 and math.hypot(pos[0] - x, pos[2] - z) < reach + 2.0:
                 return True
         elif kind == "solid":  # anything in the space from knee to head height around the prop (the floor it stands on is below that)

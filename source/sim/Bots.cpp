@@ -1,27 +1,24 @@
-// Bots v2 (docs/ROADMAP.md M5). Taggers only chase survivors they can see (botSight, not behind walls); with nobody in sight they
-// go to a cauldron being stirred within botHearRadius, one that blew up in a failed check within botHearTime (heard map-wide) or one
-// Boil Over reveals, else follow the freshest footprint they can see within botTrackRadius, else wander and open cabinets.
+// Bots v3 (rules v3, docs/RULES_V3.md). Taggers only chase survivors they can see (botSight, not behind walls) or that crows give away
+// (stage 3); with nobody in sight they go to a cauldron being stirred within botHearRadius, one that blew up in a failed check within
+// botHearTime (heard map-wide) or one Boil Over reveals, else follow the freshest footprint they can see within botTrackRadius, else
+// wander. Near a cauldron with progress (botKickRadius) and nobody to chase they kick it.
 // Survivors flee a tagger within botFleeRadius, or one they can see coming their way inside the terror radius. Statues stand in front of the nearest
 // tagger within botStatueRadius (botStatueAhead along where it looks) to block it.
 // Bot brain on the nav grid (also drives players whose input has kButtonAuto: --bot and headless tests).
 // Every botThink ticks a bot picks a task (with some jitter, which is also its reaction time), then follows a nav path to it:
 //   tagger:   Grab the nearest downed survivor (hold interact) when it's at least as close as anyone standing, else Chase the
 //             nearest survivor it may hit: straight at them when close, attack (held: lunge) when in reach and in front.
-//             A survivor immune to it stirring nearer than that (within botKickRadius): Kick their cauldron
-//   survivor: Flee a tagger inside botFleeRadius; else Heal an injured survivor within botHealRadius; else with all three herbs
-//             Stir at the nearest free cauldron (hitting the timing check botReaction into the zone, missing botSkillMiss %), or Kick the nearest one in
-//             use within botKickRadius when none is free; else Pickup a dropped herb
-//             it needs, or Gather at the nearest source of a missing herb with stock; else Wander
-//   map objects: a tagger whose prey is across a window or a raised barrier nearby Vaults it or Breaks it, and Opens cabinets it
-//             passes (not opened within botCabinetRecheck) when no prey is close; a fleeing survivor near an empty cabinet Hides in it
-//             (botHideChance per decision, comes out after botHideTime), near a barrier with the tagger across it Raises it
-//             (a raised one on the tagger's side it Passes), near a window with the tagger on its side Vaults it. Any survivor whose
-//             way to its goal crosses a raised barrier nearby Passes it. A started cabinet, raise or break hold is kept to the end,
-//             and crossing a window or barrier makes the bot decide again at once
+//   survivor: Flee a tagger inside botFleeRadius; else Exit through an open gate; else open a powered gate (Gate); else the open
+//             Hatch; else Stir at the nearest free cauldron that isn't done (hitting the reverse check botReaction after the flip,
+//             missing botSkillMiss %); else Wander
+//   map objects: a tagger whose prey is across a window or a raised barrier nearby Vaults it or Breaks it; a fleeing survivor near a
+//             barrier with the tagger across it Raises it (a raised one on the tagger's side it Passes), near a window with the tagger
+//             on its side Vaults it. Any survivor whose way to its goal crosses a raised barrier nearby Passes it. A started raise or
+//             break hold is kept to the end, and crossing a window or barrier makes the bot decide again at once
 //   abilities: a chasing tagger uses its set's ability by one rule each (abilityButton); a vulnerable runner with Dead Hard presses it
 //             when a tagger comes within reach
-//   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): stand still (M5 makes them block taggers)
-// Bots see everyone (no hidden information yet). Paths are searched in slot order, at most botPathsPerTick per tick.
+//   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): block taggers
+// Paths are searched in slot order, at most botPathsPerTick per tick.
 // The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
 #include "sim/Systems.h"
 
@@ -29,13 +26,15 @@
 #include "mealkit/debug/DebugDraw.h"
 
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <cmath>
 
 namespace fusetag {
 namespace {
 
-// What a bot presses for "interact" (it acts on whatever it stands at): survivors the primary button (heal, gather, stir) and Space
-// (vault, cabinet, barrier); taggers Space (grab, kick, break). Their attack is the primary button, set by the Chase task only.
+// What a bot presses for "interact" (it acts on whatever it stands at): survivors the primary button (stir, gate) and Space
+// (vault, barrier, hatch); taggers Space (grab, kick, break). Their attack is the primary button, set by the Chase task only.
 u8 interactButtons(const PlayerSlot& p) { return p.role == Role::Tagger ? kButtonFastHeld : static_cast<u8>(kButtonPrimary | kButtonFastHeld); }
 
 Vec3 feetOf(const Pawn& p) { return {p.position.x, p.position.y - p.mover.halfHeight, p.position.z}; }
@@ -88,61 +87,46 @@ Vec3 wanderSpot(World& world, const Pawn& pawn) {
     return clampToArena(world, feetOf(pawn) + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * dist);
 }
 
-// Center of the nearest source in the map of a herb the slot still needs, with stock (kNoSlot if none). The source the bot already
-// heads for counts as botKeepTarget times its distance, so two sources at about the same distance don't swap every think
-u32 nearestSource(const World& world, u32 self, const Pawn& pawn, u32 keep) {
+// The nearest free cauldron that isn't done. The one the bot already heads for counts as botKeepTarget times its distance, so two
+// cauldrons at about the same distance don't swap every think
+u32 nearestFreeCauldron(const World& world, u32 self, const Pawn& pawn, u32 keep) {
     const WorldState& s = world.state;
-    const u8 missing = static_cast<u8>(neededHerbs(world, self) & ~s.slots[self].herbs);
     u32 best = kNoSlot;
     f32 bestD2 = 0.0f;
-    for (u32 i = 0; i < s.herbSpotCount; ++i) {
-        const HerbSpot& spot = s.herbSpots[i];
-        if (spot.stock == 0 || (missing & (1u << spot.herb)) == 0) continue;
-        f32 d2 = flatDistance2(spot.position, pawn.position);
+    for (u32 i = 0; i < s.cauldronCount; ++i) {
+        const CauldronSpot& c = s.cauldrons[i];
+        if (c.done || (c.user != kNoSlot && c.user != self) || !c.lockout.ready(s.tick)) continue;
+        f32 d2 = flatDistance2(c.position, pawn.position);
         if (i == keep) d2 *= world.tuning.botKeepTarget * world.tuning.botKeepTarget;
         if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
     }
     return best;
 }
 
-u32 nearestFreeCauldron(const World& world, u32 self, const Pawn& pawn) {
-    const WorldState& s = world.state;
-    u32 best = kNoSlot;
-    f32 bestD2 = 0.0f;
-    for (u32 i = 0; i < s.cauldronCount; ++i) {
-        const CauldronSpot& c = s.cauldrons[i];
-        if ((c.user != kNoSlot && c.user != self) || !c.lockout.ready(s.tick)) continue;
-        const f32 d2 = flatDistance2(c.position, pawn.position);
-        if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
-    }
-    return best;
-}
-
-// The nearest cauldron someone else stirs within botKickRadius (and that stirrer passes `who`), kNoSlot if none
-template <class Who>
-u32 nearestBusyCauldron(const World& world, u32 self, const Pawn& pawn, f32& bestD2, Who who) {
+// The nearest cauldron a tagger may kick within botKickRadius (progress, not done, not locked), kNoSlot if none
+u32 nearestKickable(const World& world, const Pawn& pawn, f32& bestD2) {
     const WorldState& s = world.state;
     u32 best = kNoSlot;
     bestD2 = world.tuning.botKickRadius * world.tuning.botKickRadius;
     for (u32 i = 0; i < s.cauldronCount; ++i) {
         const CauldronSpot& c = s.cauldrons[i];
-        if (c.user == kNoSlot || c.user == self || !who(s.slots[c.user])) continue;
+        if (c.progress == 0 || c.done || !c.lockout.ready(s.tick)) continue;
         const f32 d2 = flatDistance2(c.position, pawn.position);
         if (d2 < bestD2) best = i, bestD2 = d2;
     }
     return best;
 }
 
-// A dropped herb the slot needs (pool slot, kNoSlot if none) and where it lies
-u32 nearestDropped(const World& world, u32 self, const Pawn& pawn, Vec3& at) {
+// The nearest gate that is open (or closed and free to open), kNoSlot if none
+u32 nearestGate(const World& world, const Pawn& pawn, bool open) {
     const WorldState& s = world.state;
-    const u8 missing = static_cast<u8>(neededHerbs(world, self) & ~s.slots[self].herbs);
     u32 best = kNoSlot;
     f32 bestD2 = 0.0f;
-    for (auto [id, herb] : s.dropped) {
-        if ((missing & (1u << herb.herb)) == 0) continue;
-        const f32 d2 = flatDistance2(herb.position, pawn.position);
-        if (best == kNoSlot || d2 < bestD2) best = id.slot, bestD2 = d2, at = herb.position;
+    for (u32 i = 0; i < s.gateCount; ++i) {
+        const GateSpot& g = s.gates[i];
+        if (g.open != open || (!open && g.user != kNoSlot)) continue;
+        const f32 d2 = flatDistance2(g.center, pawn.position);
+        if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
     }
     return best;
 }
@@ -166,19 +150,15 @@ bool clearLine(const World& world, const Pawn& pawn, const Vec3& to) {
 }
 
 // A goal at a map object, on that object's floor (y = its floor height): the nav grid then finds the right layer on
-// multi-floor maps (a source on a roof, a cabinet in a basement) instead of the spot under or over it on the bot's floor
+// multi-floor maps (a cauldron on a roof or in a basement) instead of the spot under or over it on the bot's floor
 Vec3 floorAt(const Vec3& p, f32 floorY) { return {p.x, floorY, p.z}; }
 
-// Where to stand to use a map object (on `side` of a window or barrier, in front of a cabinet door)
+// Where to stand to use a map object (on `side` of a window or barrier)
 Vec3 windowFace(const World& world, const WindowSpot& w, f32 side) { return w.center + w.axis * (side * (w.halfDepth + world.tuning.vaultReach * 0.5f)); } // const-ok: half way into reach
 Vec3 barrierFace(const World& world, const BarrierSpot& b, f32 side) {
     const f32 half = b.axis.x != 0.0f ? b.halfExtents.x : b.halfExtents.z;
     return b.center + b.axis * (side * (half + world.tuning.barrierReach * 0.5f)); // const-ok: half way into reach
 }
-Vec3 doorFace(const World& world, const CabinetSpot& c) {
-    return c.center + c.front * (c.halfDepth + world.tuning.pawnRadius + world.tuning.cabinetRange * 0.25f); // const-ok: as sim/Cabinets.cpp
-}
-
 // The nearest window within botWindowRadius where `want(window, mySide)` holds
 template <class Want>
 u32 nearWindow(const World& world, const Pawn& pawn, Want want) {
@@ -202,19 +182,6 @@ u32 nearBarrier(const World& world, const Pawn& pawn, Want want) {
         const BarrierSpot& b = s.barriers[i];
         const f32 d2 = flatDistance2(b.center, pawn.position);
         if (d2 < bestD2 && b.user == kNoSlot && want(b, barrierSide(b, pawn.position))) best = i, bestD2 = d2;
-    }
-    return best;
-}
-
-template <class Want>
-u32 nearCabinet(const World& world, const Pawn& pawn, f32 radius, Want want) {
-    const WorldState& s = world.state;
-    u32 best = kNoSlot;
-    f32 bestD2 = radius * radius;
-    for (u32 i = 0; i < s.cabinetCount; ++i) {
-        const CabinetSpot& c = s.cabinets[i];
-        const f32 d2 = flatDistance2(doorFace(world, c), pawn.position);
-        if (d2 < bestD2 && c.user == kNoSlot && want(c)) best = i, bestD2 = d2;
     }
     return best;
 }
@@ -265,7 +232,7 @@ void think(World& world, u32 self, const Pawn& pawn) {
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     p.botThink.start(s.tick, t.botThink.value + s.rng.below(t.botThink.value / 2 + 1));
-    const u32 keptSource = p.botTask == BotTask::Gather ? p.botTarget : kNoSlot; // the source it was heading for
+    const u32 keptCauldron = p.botTask == BotTask::Stir ? p.botTarget : kNoSlot; // the cauldron it was heading for
     p.botTarget = kNoSlot;
     p.botTask = BotTask::Wander;
     if (p.role == Role::Escaped) { // a statue blocks the nearest tagger
@@ -278,18 +245,13 @@ void think(World& world, u32 self, const Pawn& pawn) {
             p.botTarget = hunter;
             p.botGoal = floorAt(h->position + s.slots[hunter].aim * t.botStatueAhead, h->position.y - h->mover.halfHeight);
         }
-    } else if (hidden(p)) { // in a cabinet: stay for botHideTime, then come out (sim: hold interact)
-        p.botTask = BotTask::Hide;
-        p.botTarget = p.cabinet;
-        p.botGoal = feetOf(pawn);
-        if (p.botSince == 0) p.botSince = s.tick + 1;
     } else if (isTagger(p)) {
         f32 downD2 = 0.0f, upD2 = 0.0f;
         const u32 downed = nearest(world, self, pawn, downD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health == Health::Downed; });
         const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32 slot) {
-            if (!isSurvivor(o) || o.health == Health::Downed || hidden(o) || (o.immuneFrom == self && !o.immune.ready(s.tick))) return false;
+            if (!isSurvivor(o) || o.health == Health::Downed || (o.immuneFrom == self && !o.immune.ready(s.tick))) return false;
             const Pawn* op = playerPawn(s, slot);
-            return op && canSee(world, pawn, *op);
+            return op && (o.crows >= 3 || canSee(world, pawn, *op)); // const-ok: the crows' last stage gives them away
         });
         // Grab the downed when it's at least as close as anyone standing (or nobody is)
         const bool grab = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2);
@@ -307,7 +269,7 @@ void think(World& world, u32 self, const Pawn& pawn) {
                 const bool blew = c.failedAt != 0 && s.tick + 1 < c.failedAt + t.botHearTime.value;
                 if ((stirred || blew || !c.revealed.ready(s.tick)) && (heard == kNoSlot || d2 < heardD2)) heard = i, heardD2 = d2;
             }
-            // A loud noise notification (fast vault, running into a cabinet ...) is news too: the newest one in hearing range
+            // A loud noise notification (fast vault, a failed check ...) is news too: the newest one in hearing range
             u32 noise = kNoSlot;
             for (u32 i = 0; i < kMaxNoises; ++i) {
                 const NoiseSpot& n = s.noises[i];
@@ -338,8 +300,8 @@ void think(World& world, u32 self, const Pawn& pawn) {
             }
         }
         f32 kickD2 = 0.0f;
-        const u32 kick = nearestBusyCauldron(world, self, pawn, kickD2, [&](const PlayerSlot& o) { return o.immuneFrom == self && !o.immune.ready(s.tick); });
-        if (kick != kNoSlot && !grab && (standing == kNoSlot || kickD2 < upD2)) {
+        const u32 kick = nearestKickable(world, pawn, kickD2);
+        if (kick != kNoSlot && !grab && standing == kNoSlot) {
             p.botTask = BotTask::Kick;
             p.botTarget = kick;
             p.botGoal = floorAt(s.cauldrons[kick].position, s.cauldrons[kick].position.y);
@@ -360,28 +322,14 @@ void think(World& world, u32 self, const Pawn& pawn) {
                 p.botGoal = floorAt(windowFace(world, s.windows[w], windowSide(s.windows[w], pawn.position)), s.windows[w].center.y * 2.0f - s.windows[w].top); // const-ok: window floor = centre mirrored below the top
             }
         }
-        // Nobody close to chase: check cabinets on the way
-        const f32 close = t.botFleeRadius;
-        if ((p.botTask == BotTask::Wander || (p.botTask == BotTask::Chase && upD2 > close * close))) {
-            const u32 c = nearCabinet(world, pawn, t.botCabinetRadius, [&](const CabinetSpot& cab) {
-                return cab.openedAt == 0 || s.tick + 1 > cab.openedAt + t.botCabinetRecheck.value;
-            });
-            if (c != kNoSlot) {
-                p.botTask = BotTask::Open;
-                p.botTarget = c;
-                p.botGoal = floorAt(doorFace(world, s.cabinets[c]), s.cabinets[c].floor);
-            }
-        }
     } else if (p.health == Health::Downed) {
         f32 d2 = 0.0f;
         const u32 hunter = nearestTagger(world, self, pawn, d2);
         p.botTask = BotTask::Flee;
         p.botGoal = hunter != kNoSlot ? fleeSpot(world, pawn, pawnAt(s, hunter)) : feetOf(pawn);
     } else {
-        f32 d2 = 0.0f, hurtD2 = 0.0f;
+        f32 d2 = 0.0f;
         const u32 hunter = nearestTagger(world, self, pawn, d2);
-        const u32 hurt = nearest(world, self, pawn, hurtD2, [](const PlayerSlot& o, u32) { return isSurvivor(o) && o.health != Health::Healthy && !hidden(o); });
-        Vec3 dropAt;
         // Inside the terror radius a tagger counts only if it can be seen coming this way (facing within ~60 degrees)
         bool seen = false;
         if (hunter != kNoSlot && d2 < t.terrorRadius * t.terrorRadius && canSee(world, pawn, *playerPawn(s, hunter))) {
@@ -395,16 +343,11 @@ void think(World& world, u32 self, const Pawn& pawn) {
             p.botTask = BotTask::Flee;
             const Vec3 h = pawnAt(s, hunter);
             p.botGoal = fleeSpot(world, pawn, h);
-            const u32 cab = nearCabinet(world, pawn, t.botWindowRadius, [](const CabinetSpot& c) { return c.occupant == kNoSlot; });
             const u32 bar = nearBarrier(world, pawn, [&](const BarrierSpot& b, f32 side) {
                 return (b.state == BarrierState::Down && barrierSide(b, h) != side) || (b.state == BarrierState::Raised && barrierSide(b, h) == side);
             });
             const u32 win = nearWindow(world, pawn, [&](const WindowSpot& w, f32 side) { return windowSide(w, h) == side; });
-            if (cab != kNoSlot && s.rng.below(100) < t.botHideChance) { // const-ok: percent
-                p.botTask = BotTask::Hide;
-                p.botTarget = cab;
-                p.botGoal = floorAt(doorFace(world, s.cabinets[cab]), s.cabinets[cab].floor);
-            } else if (bar != kNoSlot) {
+            if (bar != kNoSlot) {
                 p.botTask = s.barriers[bar].state == BarrierState::Down ? BotTask::Raise : BotTask::Pass;
                 p.botTarget = bar;
                 p.botGoal = floorAt(barrierFace(world, s.barriers[bar], barrierSide(s.barriers[bar], pawn.position)), s.barriers[bar].center.y - s.barriers[bar].halfExtents.y);
@@ -413,27 +356,24 @@ void think(World& world, u32 self, const Pawn& pawn) {
                 p.botTarget = win;
                 p.botGoal = floorAt(windowFace(world, s.windows[win], windowSide(s.windows[win], pawn.position)), s.windows[win].center.y * 2.0f - s.windows[win].top); // const-ok: window floor = centre mirrored below the top
             }
-        } else if (hurt != kNoSlot && hurtD2 < t.botHealRadius * t.botHealRadius) {
-            p.botTask = BotTask::Heal;
-            p.botTarget = hurt;
-            p.botGoal = feetOf(*playerPawn(s, hurt));
-        } else if (hasAllHerbs(world, self) && (p.botTarget = nearestFreeCauldron(world, self, pawn)) != kNoSlot) {
+        } else if (const u32 gate = nearestGate(world, pawn, true); gate != kNoSlot) {
+            p.botTask = BotTask::Exit;
+            p.botTarget = gate;
+            p.botGoal = floorAt(s.gates[gate].center, s.gates[gate].center.y - s.gates[gate].halfExtents.y);
+        } else if (const u32 shut = s.gatesPowered ? nearestGate(world, pawn, false) : kNoSlot; shut != kNoSlot) {
+            p.botTask = BotTask::Gate;
+            p.botTarget = shut;
+            p.botGoal = floorAt(s.gates[shut].center, s.gates[shut].center.y - s.gates[shut].halfExtents.y);
+        } else if (s.hatchOpen) {
+            p.botTask = BotTask::Hatch;
+            p.botGoal = s.hatchSpots[s.hatch];
+        } else if ((p.botTarget = nearestFreeCauldron(world, self, pawn, keptCauldron)) != kNoSlot) {
             p.botTask = BotTask::Stir;
             p.botGoal = floorAt(s.cauldrons[p.botTarget].position, s.cauldrons[p.botTarget].position.y);
-        } else if (f32 kd2 = 0.0f; hasAllHerbs(world, self) &&
-                   (p.botTarget = nearestBusyCauldron(world, self, pawn, kd2, [](const PlayerSlot&) { return true; })) != kNoSlot) {
-            p.botTask = BotTask::Kick;
-            p.botGoal = floorAt(s.cauldrons[p.botTarget].position, s.cauldrons[p.botTarget].position.y);
-        } else if ((p.botTarget = nearestDropped(world, self, pawn, dropAt)) != kNoSlot) {
-            p.botTask = BotTask::Pickup;
-            p.botGoal = floorAt(dropAt, dropAt.y);
-        } else if ((p.botTarget = nearestSource(world, self, pawn, keptSource)) != kNoSlot) {
-            p.botTask = BotTask::Gather;
-            p.botGoal = floorAt(s.herbSpots[p.botTarget].position, s.herbSpots[p.botTarget].position.y);
         } else {
             p.botGoal = wanderSpot(world, pawn);
         }
-        if (p.botTask != BotTask::Hide && p.botTask != BotTask::Raise && p.botTask != BotTask::Pass && p.botTask != BotTask::Vault) {
+        if (p.botTask != BotTask::Raise && p.botTask != BotTask::Pass && p.botTask != BotTask::Vault) {
             const Vec3 goal = p.botGoal;
             const u32 bar = nearBarrier(world, pawn, [&](const BarrierSpot& b, f32 side) {
                 return b.state == BarrierState::Raised && barrierSide(b, goal) != side;
@@ -455,8 +395,8 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     const Vec3 feet = feetOf(pawn);
-    // A cabinet, raise or break hold in progress: keep holding until it's done (or the sim cancels it)
-    if (p.action == Action::Enter || p.action == Action::Open || p.action == Action::Raise || p.action == Action::Break) {
+    // A raise or break hold in progress: keep holding until it's done (or the sim cancels it)
+    if (p.action == Action::Raise || p.action == Action::Break) {
         p.botButtons = interactButtons(p);
         return {};
     }
@@ -472,33 +412,27 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     p.botButtons = 0;
     p.botStir = 0;
     if (p.role == Role::Escaped && (p.statueLook == kNoSlot || p.botTask != BotTask::Block)) return {};
-    if (!hidden(p)) p.botSince = 0;
-    if (hidden(p)) {
-        if (p.botSince != 0 && s.tick + 1 >= p.botSince + t.botHideTime.value) p.botButtons |= interactButtons(p);
-        return {};
-    }
 
-    // Where the task is (a player, a source, a cauldron), and acting on it once in reach
+    // Where the task is (a player, a cauldron, a gate), and acting on it once in reach
     const Pawn* target = nullptr;
     Vec3 targetAt = p.botGoal;
     bool direct = false; // close enough to head straight at it
     switch (p.botTask) {
     case BotTask::Chase:
     case BotTask::Grab:
-    case BotTask::Heal:
         target = p.botTarget != kNoSlot ? playerPawn(s, p.botTarget) : nullptr;
         if (target) targetAt = target->position;
         break;
-    case BotTask::Gather:
-        if (p.botTarget < s.herbSpotCount) targetAt = s.herbSpots[p.botTarget].position;
+    case BotTask::Gate:
+    case BotTask::Exit:
+        if (p.botTarget < s.gateCount) targetAt = s.gates[p.botTarget].center;
         break;
     case BotTask::Stir:
     case BotTask::Kick:
         if (p.botTarget < s.cauldronCount) targetAt = s.cauldrons[p.botTarget].position;
         break;
     case BotTask::Vault:
-    case BotTask::Hide:
-    case BotTask::Open:
+    case BotTask::Hatch:
     case BotTask::Raise:
     case BotTask::Pass:
     case BotTask::Break: targetAt = p.botGoal; break;
@@ -522,21 +456,19 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         if (target && d2 < reach * reach) p.botButtons |= kButtonPrimary;
         break;
     }
-    case BotTask::Heal:
-        if (target && d2 < t.healRange * t.healRange * kWell) {
-            p.botButtons |= interactButtons(p);
+    case BotTask::Gate: // keep holding once opening (the gate's user is me then, so the query no longer offers it)
+        if ((p.action == Action::Gate && p.actionTarget == p.botTarget) || gateQuery(world, self) == p.botTarget) {
+            p.botButtons |= kButtonPrimary;
             return {};
         }
         break;
-    case BotTask::Gather:
-        if (d2 < t.gatherRange * t.gatherRange * kWell) {
-            p.botButtons |= interactButtons(p);
+    case BotTask::Hatch:
+        if (hatchQuery(world, self)) {
+            p.botButtons |= kButtonFast | kButtonFastHeld;
             return {};
         }
         break;
     case BotTask::Vault:
-    case BotTask::Hide:
-    case BotTask::Open:
     case BotTask::Raise:
     case BotTask::Pass:
     case BotTask::Break:
@@ -571,7 +503,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
         break;
     default: break;
     }
-    direct = (p.botTask == BotTask::Chase || p.botTask == BotTask::Grab || p.botTask == BotTask::Heal) && target &&
+    direct = (((p.botTask == BotTask::Chase || p.botTask == BotTask::Grab) && target) || p.botTask == BotTask::Exit) &&
              d2 < t.botChaseDirect * t.botChaseDirect && clearLine(world, pawn, targetAt);
 
     if (p.botRepath && pathBudget > 0) {
@@ -634,6 +566,111 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     if ((p.botTask == BotTask::Wander || p.botTask == BotTask::Flee) && mealkit::lengthSq(move.wish) > 0.0f) p.aim = move.wish;
     p.botButtons |= abilityButton(world, self, pawn) | deadHardButton(world, self) | shadowButton(world, self);
     return move;
+}
+
+// Map check after the nav bake (log only, no state changes; navSearch is scratch): every cauldron, exit gate and hatch spot must be
+// reachable on the nav grid from the first spawn, or bots never get there, and usually players can't either (a broken stair, a door
+// too narrow, a step too high)
+void warnUnreachable(World& world) {
+    if (world.nav.empty() || world.spawns.empty()) return;
+    const WorldState& s = world.state;
+    const Vec3 from = world.spawns[0] - Vec3{0.0f, world.nav.stepHeight, 0.0f}; // spawn points float about a body's half height up
+    std::array<Vec3, kBotPathPoints> path{};
+    bool reported = false;
+    const auto check = [&](const char* what, u32 i, Vec3 at) {
+        u32 count = 0;
+        const mealkit::sim::PathResult r =
+            mealkit::sim::findPath(world.nav, world.navSearch, from, at, path.data(), kBotPathPoints, count, world.nav.nodeCount());
+        if (r == mealkit::sim::PathResult::None) { // an end off the grid: spawn 1 (said once) or this target
+            if (world.nav.nearest(from) == mealkit::sim::NavGrid::kNone) {
+                if (!reported) MEALKIT_WARN("Map check: spawn 1 (%.1f, %.1f, %.1f) is not on the nav grid", from.x, from.y, from.z);
+                reported = true;
+            } else
+                MEALKIT_WARN("Map check: %s %u at (%.1f, %.1f, %.1f) has no nav grid floor near it", what, i + 1, at.x, at.y, at.z);
+        } else if (r != mealkit::sim::PathResult::Found)
+            MEALKIT_WARN("Map check: %s %u at (%.1f, %.1f, %.1f) can't be reached from spawn 1 on the nav grid", what, i + 1, at.x, at.y,
+                         at.z);
+    };
+    for (u32 i = 0; i < s.cauldronCount; ++i) check("cauldron", i, floorAt(s.cauldrons[i].position, s.cauldrons[i].position.y));
+    for (u32 i = 0; i < s.gateCount; ++i) check("exit gate", i, floorAt(s.gates[i].center, s.gates[i].center.y - s.gates[i].halfExtents.y));
+    for (u32 i = 0; i < s.hatchCount; ++i) check("hatch spot", i, s.hatchSpots[i]);
+
+    // Walkable floors cut off from spawn 1 (flood fill over 8 neighbors within stepHeight, like findPath): an upper floor whose stair
+    // doesn't connect, a pit with no way in, but also roofs. Patches under navReportCells are left out (ledges, tops of crates)
+    const mealkit::sim::NavGrid& g = world.nav;
+    const u32 start = g.nearest(from);
+    if (start == mealkit::sim::NavGrid::kNone) return;
+    std::vector<u32> region(g.nodeCount(), mealkit::sim::NavGrid::kNone);
+    std::vector<u32> queue;
+    u32 regions = 0;
+    const auto fill = [&](u32 seed, Vec3& sum, u32& cells) {
+        queue.assign(1, seed);
+        region[seed] = regions;
+        sum = {};
+        cells = 0;
+        for (size_t q = 0; q < queue.size(); ++q) {
+            const u32 n = queue[q];
+            sum += g.position(n);
+            ++cells;
+            const i32 cx = static_cast<i32>(g.cellX(n)), cz = static_cast<i32>(g.cellZ(n));
+            for (i32 dz = -1; dz <= 1; ++dz)
+                for (i32 dx = -1; dx <= 1; ++dx) {
+                    const i32 x = cx + dx, z = cz + dz;
+                    if ((dx == 0 && dz == 0) || x < 0 || z < 0 || x >= static_cast<i32>(g.width) || z >= static_cast<i32>(g.depth)) continue;
+                    const u32 m = g.layerNear(static_cast<u32>(x), static_cast<u32>(z), g.height[n], g.stepHeight);
+                    if (m == mealkit::sim::NavGrid::kNone || region[m] != mealkit::sim::NavGrid::kNone) continue;
+                    region[m] = regions;
+                    queue.push_back(m);
+                }
+        }
+        ++regions;
+    };
+    Vec3 sum;
+    u32 cells = 0;
+    fill(start, sum, cells);
+    // A pit: a cut-off area you can drop into from spawn 1's area (a floor within pitReach cells higher than a step, open air between;
+    // a steep bank between them isn't walkable itself) but not walk out of: players and bots fall in and stay there
+    const auto pitEntry = [&](u32 k, Vec3& at) {
+        const Vec3 pk = g.position(k);
+        const i32 cx = static_cast<i32>(g.cellX(k)), cz = static_cast<i32>(g.cellZ(k));
+        const i32 reach = static_cast<i32>(world.tuning.pitReach);
+        for (i32 dz = -reach; dz <= reach; ++dz)
+            for (i32 dx = -reach; dx <= reach; ++dx) {
+                const i32 x = cx + dx, z = cz + dz;
+                if ((dx == 0 && dz == 0) || x < 0 || z < 0 || x >= static_cast<i32>(g.width) || z >= static_cast<i32>(g.depth)) continue;
+                for (u32 l = 0; l < g.layers; ++l) {
+                    const u32 n = g.node(static_cast<u32>(x), static_cast<u32>(z), l);
+                    if (!g.walkable(n) || region[n] != 0 || g.height[n] <= pk.y + g.stepHeight) continue;
+                    const Vec3 pn = g.position(n);
+                    const f32 mid = g.height[n] + world.tuning.pitProbeHeight; // across at body height, then down into the pit
+                    mealkit::physics::RayHit hit;
+                    if (world.physics.castRay({pn.x, mid, pn.z}, {pk.x - pn.x, 0.0f, pk.z - pn.z}, hit)) continue;
+                    const f32 drop = mid - pk.y + g.stepHeight;
+                    if (!world.physics.castRay({pk.x, mid, pk.z}, {0.0f, -drop, 0.0f}, hit)) continue;
+                    if (std::abs(mid - drop * hit.fraction - pk.y) > g.stepHeight) continue; // something in between catches you
+                    at = pk;
+                    return true;
+                }
+            }
+        return false;
+    };
+    for (u32 n = 0; n < g.nodeCount(); ++n) {
+        if (!g.walkable(n) || region[n] != mealkit::sim::NavGrid::kNone) continue;
+        fill(n, sum, cells);
+        Vec3 pit;
+        bool trapped = false;
+        for (const u32 k : queue)
+            if ((trapped = pitEntry(k, pit))) break;
+        if (trapped) {
+            MEALKIT_WARN("Map check: a pit of %u cells at (%.1f, %.1f, %.1f): you can fall in from spawn 1's area but not walk out", cells, pit.x,
+                         pit.y, pit.z);
+            continue;
+        }
+        if (cells < world.tuning.navReportCells) continue;
+        const Vec3 c = sum * (1.0f / static_cast<f32>(cells)); // const-ok: average
+        // info, not a warning: roof tops and mound tops are such areas on purpose
+        MEALKIT_INFO("Map check: a walkable area of %u cells around (%.1f, %.1f, %.1f) can't be reached from spawn 1", cells, c.x, c.y, c.z);
+    }
 }
 
 } // namespace fusetag

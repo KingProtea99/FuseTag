@@ -30,22 +30,25 @@ void updateAttacks(World& world);              // taggers' swings and lunges; a 
 void hitSurvivor(World& world, u32 tagger, u32 survivor); // one hit (also the debug cheat)
 
 // Health.cpp
-void updateHealing(World& world);  // survivors holding interact next to an injured survivor
-void updateHealth(World& world);   // recovery timers (faster while healed): downed → vulnerable → healthy
+void updateHealth(World& world);   // recovery timers: downed → vulnerable → healthy (Second Wind: faster)
 void setHealth(World& world, u32 slot, Health health); // state change with its timer, ghost body and events
-void cancelAction(World& world, u32 slot); // stops a hold interaction (HealEnd / GrabCancel)
-
-// Herbs.cpp
-void updateGathering(World& world);         // herb sources (gather, refill) and dropped herbs (pick up, return)
-void dropHerbs(World& world, u32 slot);     // a grabbed survivor drops what they carry
-u32 herbSourceOf(const World& world, u32 herb); // the first source of a herb (kNoSlot if the map has none)
+void cancelAction(World& world, u32 slot); // stops a hold interaction (StirStop, GrabCancel ...)
 
 // Cauldrons.cpp
-void updateCauldrons(World& world);         // stirring, timing checks, kicks; escape at stirTime
+void updateCauldrons(World& world);         // stirring, timing checks, tagger kicks; done at brewTime → gates powered
 void stopStirring(World& world, u32 slot);  // the cauldron is free again (called by cancelAction)
 
+// Exits.cpp
+void placeGates(World& world);              // round start: gates closed (wall bodies), no power, a hatch spot picked
+void powerGates(World& world);              // the needed cauldrons are done
+void updateExits(World& world);             // gate opening, escapes through open gates and the hatch, the collapse
+void stopOpening(World& world, u32 slot);   // the gate is free again (called by cancelAction)
+
+// Crows.cpp
+void updateCrows(World& world);             // idle survivors draw crows; stage 3 shows them to taggers
+
 // Escape.cpp
-void escape(World& world, u32 slot);        // stirTime reached: role escaped, statue look choice starts
+void escape(World& world, u32 slot);        // out through a gate or the hatch: role escaped, statue look choice starts
 void updateStatues(World& world);           // the choice times out → the first look
 void chooseStatue(World& world, u32 slot, u32 choice); // confirmed command from the escaped player (0..2)
 
@@ -54,20 +57,15 @@ void updateWindows(World& world);          // start vaults, move vaulting bodies
 void finishScriptedMove(World& world, u32 slot); // a vault or barrier pass ends at its destination (also when cut short)
 f32 windowSide(const WindowSpot& w, const Vec3& p); // which side of the window a point is on (sign)
 
-// Cabinets.cpp
-void updateCabinets(World& world);         // enter, leave, open (a survivor inside → swap)
-void leaveCabinet(World& world, u32 slot); // out in front of the door
-
 // Barriers.cpp
 void updateBarriers(World& world);         // raise (stuns taggers there), pass through, break
 f32 barrierSide(const BarrierSpot& b, const Vec3& p);
 
-mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents);
+mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3& halfExtents); // World.cpp
 
 // Info.cpp
 void updateInfo(World& world);   // who runs, footprints left and fading, exhaustion running down (not while running)
 void exhaust(World& world, u32 slot); // an exhaustion perk was used
-void herbMissionDone(World& world, u32 slot, u32 source, bool success); // a HerbMission command (Herbs.cpp)
 void perkBoost(World& world, u32 slot, PerkEffect effect); // a speed-boost perk (Trickster) triggers if the slot has it (and isn't exhausted)
 bool hasteTick(const World& world, u32 slot);              // Last Breath: this tick the slot's work takes one extra step
 // A loud noise notification at `at` (taggers see it through walls for noiseLife; bots hear it). Survivors only: a tagger's noise isn't news
@@ -88,6 +86,7 @@ void senseDecor(World& world);   // decoration statues: position and velocity af
 
 // Abilities.cpp
 void updateAbilities(World& world); // ability button → the set's ability; firewalls, frost fields and vines over time
+bool wading(const World& world, Vec3 center);             // a body with its capsule centre here stands in water (Water areas)
 f32 frostSlow(const WorldState& state, u32 slot);          // survivors' speed multiplier inside frost fields
 
 // Tag.cpp
@@ -110,13 +109,12 @@ void applyCommands(World& world, const mealkit::session::TickInputs& inputs); //
 
 // Interaction queries (what the buttons would start right now; Interact.cpp joins them for the prompts). Each one is the same selection the
 // system makes when its button is held, so a prompt is never shown for something that wouldn't happen. kNoSlot = nothing.
-u32 gatherQuery(const World& world, u32 slot);                       // Herbs.cpp: the source (index)
-u32 healQuery(const World& world, u32 slot);                         // Health.cpp: the injured survivor (slot)
 u32 grabQuery(const World& world, u32 slot);                         // Tag.cpp: the downed survivor (slot)
 u32 vaultQuery(const World& world, u32 slot);                        // Windows.cpp: the window
-u32 cabinetQuery(const World& world, u32 slot, bool& inside);        // Cabinets.cpp: the cabinet (inside = leaving it)
 u32 barrierQuery(const World& world, u32 slot, bool& pass);          // Barriers.cpp: the barrier (pass = through a raised one, else raise or break)
-u32 cauldronQuery(const World& world, u32 slot, u32& mode);          // Cauldrons.cpp: the cauldron; mode 1 stir, 2 kick, 3 herbs missing, 4 locked
+u32 cauldronQuery(const World& world, u32 slot, u32& mode);          // Cauldrons.cpp: the cauldron; mode 1 stir, 2 kick, 4 locked
+u32 gateQuery(const World& world, u32 slot);                         // Exits.cpp: the gate a survivor would open
+bool hatchQuery(const World& world, u32 slot);                       // Exits.cpp: the open hatch is in reach
 
 // Shared helpers
 inline f32 flatDistance2(const Vec3& a, const Vec3& b) {
@@ -124,7 +122,7 @@ inline f32 flatDistance2(const Vec3& a, const Vec3& b) {
     return dx * dx + dz * dz;
 }
 // On the same floor as a point at floor height y: within attackHeight of the pawn's feet (multi-floor maps: nothing is used
-// through a ceiling or a roof; dropped herbs already use the same reach)
+// through a ceiling or a roof)
 inline bool sameFloor(const World& world, const Pawn& pawn, f32 floorY) {
     const f32 dy = floorY - (pawn.position.y - pawn.mover.halfHeight);
     return dy <= world.tuning.attackHeight && -dy <= world.tuning.attackHeight;

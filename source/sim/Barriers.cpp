@@ -95,7 +95,7 @@ void updateBarriers(World& world) {
         if (p.stunned.readyTick == s.tick && s.tick > 0)
             world.events.push(makeEvent(EventKind::StunEnd, static_cast<u8>(slot), pawnAt(s, slot), 0.0f));
         const bool held = (heldButtons(world, slot) & kButtonQuick) != 0;
-        const bool survivor = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && playerPawn(s, slot);
+        const bool survivor = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
         const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
         if (p.action == Action::Raise || p.action == Action::Break) {
             BarrierSpot& b = s.barriers[p.actionTarget];
@@ -155,7 +155,7 @@ u32 barrierQuery(const World& world, u32 slot, bool& pass) {
     const WorldState& s = world.state;
     const PlayerSlot& p = s.slots[slot];
     pass = false;
-    const bool survivor = isSurvivor(p) && p.health != Health::Downed && !hidden(p) && playerPawn(s, slot);
+    const bool survivor = isSurvivor(p) && p.health != Health::Downed && playerPawn(s, slot);
     const bool tagger = isTagger(p) && playerPawn(s, slot) && !frozen(s, slot) && p.lunge == 0;
     if (survivor) {
         if (const u32 i = barrierTarget(world, slot, BarrierState::Raised); i != kNoSlot) {

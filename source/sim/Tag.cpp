@@ -2,7 +2,7 @@
 // or out of range (crawling away, or the tagger pushed off by bodies) cancels it. On success, on one tick:
 //   the grabbed survivor → tagger (their set's tagger form), held for tagHold, ability cooldown reset to end with the hold;
 //   the tagger → a healthy survivor with an escape boost, immune to that new tagger for tagBackImmunity.
-// (M2: the grabbed survivor drops their herbs and both cauldron progresses reset. M3: cabinets swap on being caught too.)
+// Cauldron progress belongs to the cauldrons (rules v3), so nothing is lost on a swap.
 #include "sim/Systems.h"
 
 namespace fusetag {
@@ -46,17 +46,12 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
     PlayerSlot& to = s.slots[survivor];
     cancelAction(world, tagger);
     cancelAction(world, survivor);
-    // Healers of the grabbed survivor have nobody to heal now
-    for (u32 slot = 0; slot < s.playerCount; ++slot)
-        if (s.slots[slot].action == Action::Heal && s.slots[slot].actionTarget == survivor) cancelAction(world, slot);
-
     const Vec3 at = (pawnAt(s, tagger) + pawnAt(s, survivor)) * 0.5f;
-    // Herbs drop where the grabbed survivor lay; both cauldron progresses start over
-    dropHerbs(world, survivor);
+    // Both start fresh (the cauldrons keep their progress: it is shared)
     for (PlayerSlot* p : {&from, &to}) {
-        p->herbs = 0;
-        p->stir = 0;
         p->stirPause = {};
+        p->idleTicks = 0;
+        p->crows = 0;
         p->skillStart = 0;
         p->perkBoost = {};
         p->shadow = {};

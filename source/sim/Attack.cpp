@@ -19,7 +19,7 @@ u32 attackTarget(const World& world, u32 tagger) {
     f32 bestD2 = t.attackRange * t.attackRange;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         const PlayerSlot& p = s.slots[slot];
-        if (!isSurvivor(p) || p.health == Health::Downed || hidden(p)) continue;
+        if (!isSurvivor(p) || p.health == Health::Downed) continue;
         if (p.immuneFrom == tagger && !p.immune.ready(s.tick)) continue;
         const Pawn* runner = playerPawn(s, slot);
         if (!runner) continue;
@@ -58,7 +58,7 @@ void hitSurvivor(World& world, u32 tagger, u32 survivor) {
     const Tuning& t = world.tuning;
     const Health next = p.health == Health::Healthy ? Health::Vulnerable : Health::Downed;
     p.hitBoost.start(s.tick, t.knockHitTime.value + t.hitBoostTime.value); // the burst comes once they are back up
-    cancelAction(world, survivor); // a hit stops stirring, gathering and healing (progress kept)
+    cancelAction(world, survivor); // a hit stops stirring and gate opening (progress kept)
     ++s.hits;
     if (tagger < s.playerCount) {
         ++s.slots[tagger].hits;
