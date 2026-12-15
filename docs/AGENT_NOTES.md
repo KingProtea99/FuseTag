@@ -4,7 +4,7 @@ The detailed rules of this project, by topic. `CLAUDE.md` (and `AGENTS.md`) keep
 
 ## Code layout and engine parts
 
-- Engine code and the editor aren't in this folder. If the engine needs changes, change it in `/mnt/drive/02_Work/02_MealKit/01_MealKit-Engine/MealKit` (following its CLAUDE.md).
+- Engine code and the editor aren't in this folder. If the engine needs changes, change it in `/mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/MealKit` (following its CLAUDE.md).
 - Game code is in a namespace named after the project in lower case (`tools\rename_project.ps1` renames it with the project).
 - Game code folders: `source/sim/` (rules: one file per system; system functions take only `World&` and `World::step()` calls them in order),
   `source/view/` (camera, local input, drawing; only reads sim state), `source/app/` (`GameSession` = the `mealkit::game::GameInstance` implementation, `MEALKIT_GAME_MAIN` in `main.cpp` (shipping exe; main, window, and session are in the engine's `mealkit/game/GameMain.h`), `MEALKIT_GAME_MODULE` in `GameModule.cpp`).
@@ -15,12 +15,12 @@ The detailed rules of this project, by topic. `CLAUDE.md` (and `AGENTS.md`) keep
 - New object kinds to place in the editor are declared in `source/sim/Objects.h` as `MEALKIT_OBJECT(Name) { MEALKIT_FIELD(type, field, default, "Display name"); };`,
   and read in `World.cpp`'s `loadScene` with `scene::readObject<Name>(entity)`. Rebuilding game code makes them appear in the editor [Add] menu.
   Includes are written relative to `source/`, like `"sim/World.h"`. Adding files doesn't require editing `CMakeLists.txt`.
-- Engine modules (renderer, physics, networking, sound, UI ...) are folders in `modules/` like source modules (`module.txt` with `type engine`); only those are built into the game. `/mnt/drive/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\module.ps1 remove audio -Project .` leaves sound out (code using it stays inside `#if MEALKIT_HAS_AUDIO`), `add <name>[@version]`/`update <name>` bring one in or move it. Engine updates don't change them: `update` each.
-- After upgrading the engine, accept when the editor asks to "upgrade project" (or `/mnt/drive/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\upgrade_project.ps1 -Project .`).
+- Engine modules (renderer, physics, networking, sound, UI ...) are folders in `modules/` like source modules (`module.txt` with `type engine`); only those are built into the game. `/mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\module.ps1 remove audio -Project .` leaves sound out (code using it stays inside `#if MEALKIT_HAS_AUDIO`), `add <name>[@version]`/`update <name>` bring one in or move it. Engine updates don't change them: `update` each.
+- After upgrading the engine, accept when the editor asks to "upgrade project" (or `/mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\upgrade_project.ps1 -Project .`).
   It replaces only build files and leaves files you edited as `<file>.new`. Don't delete `.mealkit-template`.
 - The engine decides the folder layout: directly under `assets/` only kind folders (`scenes models textures sounds effects ui fonts tables strings lut`) and fixed files; external tool sources (`.blend`, `.psd`, Penpot) go in `art/`.
   External libraries get attached to the game exe/DLL when placed in `third_party/<lib>/` with the original `LICENSE` and a `mealkit.txt` (name, version, license, source, usedIn, and `cmakeTarget` if there's something to build) (SIM011 in `sim/`).
-  `/mnt/drive/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\check_layout.ps1 -Project .` checks it, and Export fails with the same check.
+  `/mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/MealKit\tools\check_layout.ps1 -Project .` checks it, and Export fails with the same check.
 
 ## Determinism and tests
 
