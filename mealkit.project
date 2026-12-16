@@ -2,7 +2,7 @@
 @format project 1
 name FuseTag
 engine ../../MealKit
-engineVersion 0.9.53
+engineVersion 0.9.54
 scene scenes/moonmire.scene
 templateName empty
 created 2026-11-03
