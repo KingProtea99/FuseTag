@@ -8,3 +8,4 @@ templateName empty
 created 2026-11-03
 lightingModel Toon
 packInclude models/characters/runner.glb
+shadowDistance 30
