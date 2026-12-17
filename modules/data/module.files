@@ -1,10 +1,15 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine data 0.1.14 v0.1.14 79b04fe42f798ea1aea7a225cb02d67732956a87 https://github.com/MealKit-Engine/module-data
-3b1e44fcac8f58d39dfffd73835a4f00a199a4a5929f671c6f77ca90d73a63e8  API.txt
+source engine data 0.1.20 v0.1.20 33cc943ac92e54f74cea16e099e64a5089e60774 https://github.com/MealKit-Engine/module-data
+7e0879e62a36ed060c4e159df96e728ed53f2744dd822a5e80271127470e1a25  API.txt
 06f98a7fda5e426de40257393da4db9ee51af3550f54a7ce14a26628c33d9a63  editor/mealkit/data/editor/Register.cpp
-f246b8198cb9ab214556358b4f1b6b54140f45f1059723370f414b278a3a27e9  editor/mealkit/data/editor/TablesPanel.cpp
-f18735364c47b527c61e0fb79201cc4c9b5c36e5f06ec1de5d958234645f9e8f  editor/mealkit/data/editor/TablesPanel.h
+109f954ad0bfd0e4c267dd88264cf447fb3194b7f14073f321667dc4de5c7ef9  editor/mealkit/data/editor/TablesPanel.cpp
+9a1df7e4b7618d8c871fcc4be9745e68ac3b28ab0bde67a9e9ed73e7b30aa82d  editor/mealkit/data/editor/TablesPanel.h
+2190e5009796b38145d846dacd6d221698c336b198ee7f3c20695222938d0abc  editor/mealkit/data/editor/TableUndo.h
+9fd09e3d979b4a42435c718c9c5dbb917edcffb5989c59cf4190dc37b27030a3  include/mealkit/data/SnapshotUndo.h
+9058d99352c29e45107b82044855f111573f51cca4bae2ba6f9d7d6af632f53a  include/mealkit/data/TableCoedit.h
+45235012a58a67a6eca82bae210ee1971e1e259dfea09812d3c5925d64b03faf  include/mealkit/data/TableCoeditPort.h
 fc1d81378a0d2007c71315c0eece409ca1d7e73077e9cc7b91b709597925d903  include/mealkit/data/Tables.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-86d0695020406f04795b8adf7cc2947be259975bb82897214e1cd3fd1784a510  module.txt
+fc928f2f8d7f1c4ab315cfb560b094390e4d4e58f6b14fe4a5ed1bd86ea35056  module.txt
 1f17008616d3849d6cf02d3b22726a92d9025c5577fbd927b6fd034feaea4429  src/mealkit/data/Tables.cpp
+5b43f3c32208846c0b34d54f67881136107e787d140935258c33d746a629663a  tests/DataTests.cpp

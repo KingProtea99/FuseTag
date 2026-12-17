@@ -57,6 +57,14 @@
                      "-Exe", "${workspaceFolder}\\build\\windows\\Release\\bin\\FuseTag.exe"],
             "dependsOn": "Build Release",
             "problemMatcher": []
+        },
+        {
+            "label": "Replay Golden Test",
+            "type": "shell",
+            "command": "pwsh",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tests/check_replays.ps1"],
+            "dependsOn": "Build Release",
+            "problemMatcher": []
         }
     ]
 }

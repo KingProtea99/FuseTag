@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Types.h"
@@ -68,6 +68,7 @@ struct WindowOptions {
     bool perfTitle = false;    // --perf-title: window title shows performance numbers in builds without the debug UI (QA, benchmarks)
     bool systemInfo = false;   // print only CPU/GPU info and finish
     bool noFocus = false;      // --no-focus: show the window without activating it and put it behind the others (captures, benchmarks run beside other work)
+    bool noMods = false;       // --no-mods: don't mount the packs in the user's mods folder
     bool hidden = false;       // --hidden: never show the window (it still renders and captures; for automated runs)
     bool mute = false;         // mute sound (when opening multiple windows in automated tests)
     bool debugUi = false;      // start with the debug UI (F1) on (dev builds)
@@ -79,7 +80,15 @@ struct WindowOptions {
     u32 crashAt = 0;           // --crash-at <frame>: crash on purpose on that frame (crash report tests, game/BugReport.h)
     u32 gpuCaptureAt = 0;      // --gpu-capture-at <frame>: capture that frame (automated tests, doesn't open the RenderDoc window)
     f64 benchmarkSeconds = 0.0; // --benchmark [seconds]: benchmark mode if not 0 (mealkit/game/Benchmark.h)
+    f64 benchmarkWarmup = 3.0;  // --benchmark-warmup <seconds>: time after match start that is not measured (0: measure from the start, for load hitches)
     std::string benchmarkPath = "benchmark.txt";
+    std::string makeModFolder; // --make-mod <folder>: pack a mod folder (game/ModPack.h) and exit
+    std::string makeModOut;    // --mod-out <file.pak>: where (default <id>.pak)
+    std::string newModName;    // --new-mod <name>: write a mod folder to start from (game/ModPack.h) and exit
+    bool listMods = false;     // --list-mods: what the user's mods folder holds and what became of each (game/ModPack.h), then exit
+    std::string extractAsset;  // --extract-asset <path|folder|all>: write the game's own files out of its pack (game/ModPack.h) and exit
+    std::string extractTo;     // --extract-to <folder>: where (default ./extracted)
+    bool listModdable = false; // --list-moddable: the game's files a mod can replace, then exit
     std::string cookPath; // --cook: write the shipping pack and exit (game/Cook.h)
     bool cookWeb = false; // --cook-web: cook for the browser (smaller audio and textures, game/Cook.h)
     std::string packPath; // --pack: mount this pack instead of the *.pak next to the exe (play the cooked game in a dev build)

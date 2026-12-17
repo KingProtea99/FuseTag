@@ -1,4 +1,4 @@
-// Vendored copy of module-sim 0.2.3; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-sim 0.3.0; change it in that repo (tools\module.ps1 update), not here.
 // Unit tests of the sim module, built into the engine's mealkit_tests (engine repo builds only; docs/ENGINE_MODULES.md "Tests").
 //   mealkit_tests --only sim
 #include <limits>

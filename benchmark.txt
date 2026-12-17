@@ -1,0 +1,25 @@
+MealKit benchmark (2026-12-17 05:12 UTC)
+
+game        FuseTag 0.1.0 (commit eab4edb+, simulation f704b59f53b6ae44, clang-x64)
+cpu         Intel(R) Core(TM) Ultra 5 125U
+gpu         Intel(R) Graphics (MTL) | driver Mesa 26.3.2-arch3.2 | Vulkan 1.4.363 | unified memory (UMA)
+screen      1280x720, vsync off
+run         scene scenes/moonmire.scene, seed 1, bot input, 12.0 s measured (1611 frames)
+
+frame       7.45 ms avg (134 fps) | 1% worst 9.03 ms | worst 53.40 ms
+simulation  0.369 ms/tick
+draws       340 draw calls, 219 instances (avg)
+lights      31 submitted, 31 used (per-object picks)
+memory      process 107 MB peak | gpu 107 MB peak of 9215 MB budget
+allocations 1232.61 per frame avg | 2323 max | 1611 of 1611 frames (render + UI, main thread)
+
+gpu time    7.42 ms frame (budget 8.50 ms)
+  pass             ms   budget
+  opaque         3.71     3.00  over target
+  shadow         3.04     1.50  over target
+  post           0.14     1.00
+  vfx            0.02     1.00
+  ui             0.00     0.50
+  lightcull      0.00     0.50
+  other          0.50     1.00
+  total          7.42     8.50

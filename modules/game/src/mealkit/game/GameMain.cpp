@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
 // main of the shipping exe (mealkit/game/GameMain.h). The game's app/main.cpp calls it via MEALKIT_GAME_MAIN.
 //
 //   <game>.exe                         games with menus start at the title (GameInstance::menus), otherwise solo play
@@ -30,6 +30,7 @@
 #include "mealkit/game/Benchmark.h"
 #include "mealkit/game/BugReport.h"
 #include "mealkit/game/Cook.h"
+#include "mealkit/game/ModPack.h"
 #include "mealkit/game/DevCommands.h"
 #include "mealkit/game/FrameStats.h"
 #include "mealkit/game/DesyncDump.h"
@@ -121,9 +122,13 @@ bool writeBenchmark(const Benchmark& bench, const ProjectSettings& project, cons
     info.height = renderer.height();
     info.vsync = renderer.vsync();
     info.seed = match.seed;
+    info.lightsSubmitted = renderer.lightStats().submitted;
+    info.lightsUsed = renderer.lightStats().used;
+    info.lightClusters = renderer.forwardPlusActive();
     info.scene = match.scenePath.empty() ? project.scene : match.scenePath;
-    const f32 budgets[] = {project.gpuBudgetOpaqueMs, project.gpuBudgetShadowMs, project.gpuBudgetPostMs,
-                           project.gpuBudgetVfxMs,    project.gpuBudgetUiMs,     project.gpuBudgetSpareMs};
+    // In render::GpuPass order, then the spare slot
+    const f32 budgets[] = {project.gpuBudgetOpaqueMs, project.gpuBudgetShadowMs,    project.gpuBudgetPostMs, project.gpuBudgetVfxMs,
+                           project.gpuBudgetUiMs,     project.gpuBudgetLightCullMs, project.gpuBudgetSpareMs};
     static_assert(std::size(budgets) == std::size(info.gpuBudgetMs), "one budget per GPU pass + spare");
     std::copy(std::begin(budgets), std::end(budgets), std::begin(info.gpuBudgetMs));
 
@@ -217,16 +222,104 @@ void printBuildStamp() {
     if (readTextFile(executableDirectory() + "/build.txt", stamp)) std::printf("\nThis build (build.txt):\n%s", stamp.c_str());
 }
 
-void mountGamePacks(const std::string& explicitPack) {
+// Mounts files sorted by manifest order then id. The game's own packs must work (fatal); a mod that doesn't (bad manifest, needs a newer engine,
+// an id already mounted, can't be read) is skipped with a warning
+void mountSortedPacks(const std::vector<std::string>& files, bool isMod, const std::vector<std::string>& disabled = {}) {
+    std::vector<std::pair<PackManifest, std::string>> sorted;
+    for (const std::string& f : files) {
+        PackManifest m;
+        std::string error;
+        if (readPackManifest(f, m, error)) sorted.emplace_back(std::move(m), f);
+        else if (isMod) {
+            MEALKIT_WARN("Mod skipped: %s", error.c_str());
+            ModStatus st;
+            st.file = f;
+            st.id = f.substr(f.find_last_of('/') + 1);
+            st.reason = error;
+            modStatuses().push_back(std::move(st));
+        } else MEALKIT_FATAL("Cannot read the game data: %s", error.c_str());
+    }
+    std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first.order != b.first.order ? a.first.order < b.first.order : a.first.id < b.first.id; });
+    if (isMod) { // switched-off mods drop out, then the dependencies (needs) decide what mounts and in what order
+        const auto skipListed = [&](const PackManifest& m, const std::string& file, bool off, const std::string& why) {
+            ModStatus st;
+            st.file = file;
+            st.id = m.id;
+            st.version = m.version;
+            st.title = m.title;
+            st.order = m.order;
+            st.disabled = off;
+            st.reason = why;
+            if (!off) MEALKIT_WARN("Mod skipped: %s: %s", m.id.c_str(), why.c_str());
+            modStatuses().push_back(std::move(st));
+        };
+        std::vector<ModCandidate> candidates;
+        for (auto& [m, file] : sorted) {
+            if (std::find(disabled.begin(), disabled.end(), m.id) != disabled.end()) {
+                MEALKIT_INFO("Mod disabled: %s (listed in mods/disabled.txt)", m.id.c_str());
+                skipListed(m, file, true, "listed in mods/disabled.txt");
+            } else candidates.push_back({m, file});
+        }
+        const ModPlan plan = planMods(candidates, mountedPackManifests(), disabled);
+        for (const ModRejected& r : plan.rejected) skipListed(r.mod.manifest, r.mod.file, false, r.reason);
+        sorted.clear();
+        for (const ModCandidate& c : plan.order) sorted.emplace_back(c.manifest, c.file);
+    }
+    for (const auto& [m, file] : sorted) {
+        ModStatus st;
+        if (isMod) {
+            st.file = file;
+            st.id = m.id;
+            st.version = m.version;
+            st.title = m.title;
+            st.order = m.order;
+        }
+        const auto skip = [&](const std::string& why) {
+            MEALKIT_WARN("Mod skipped: %s", why.c_str());
+            st.reason = why;
+            modStatuses().push_back(st);
+        };
+        bool duplicate = false;
+        for (const PackManifest& mounted : mountedPackManifests()) duplicate = duplicate || mounted.id == m.id;
+        if (duplicate && isMod) {
+            skip(file + " has the id " + m.id + " of a pack already mounted");
+            continue;
+        }
+        std::string error;
+        if (mountPack(file, error, isMod ? "assets/" : "")) {
+            MEALKIT_INFO("Pack: %s (id %s %s, order %d, content %016llx)", file.c_str(), m.id.c_str(), m.version.c_str(), m.order,
+                         static_cast<unsigned long long>(mountedPackHash()));
+            if (isMod) {
+                st.mounted = true;
+                modStatuses().push_back(st);
+            }
+        } else if (isMod) skip(error);
+        else MEALKIT_FATAL("Cannot read the game data: %s", error.c_str());
+    }
+}
+
+static std::string g_modsFolder; // the mods folder in use, empty when none is read
+
+void mountGamePacks(const std::string& explicitPack, bool mods) {
+    modStatuses().clear();
+    g_modsFolder.clear();
     std::vector<std::string> packs;
     if (!explicitPack.empty()) packs.push_back(explicitPack);
     else
         for (const std::string& f : listFiles(executableDirectory(), ".pak")) packs.push_back(executableDirectory() + "/" + f);
-    for (const std::string& p : packs) {
-        std::string error;
-        if (mountPack(p, error)) MEALKIT_INFO("Pack: %s (content %016llx)", p.c_str(), static_cast<unsigned long long>(mountedPackHash()));
-        else MEALKIT_FATAL("Cannot read the game data: %s", error.c_str());
-    }
+    mountSortedPacks(packs, false);
+    const size_t gamePacks = mountedPackManifests().size();
+    describeMods(gamePacks); // also tells --list-moddable which packs are the game's
+    if (!mods || !packsMounted()) return; // a dev folder has no pack: its assets come from the disk, and a mod pack would take over the root
+    ProjectFile project;
+    const std::string projectFile = findAsset(kProjectFileName);
+    if (projectFile.empty() || !loadProjectFile(projectFile, project) || !project.settings.modsFolder) return;
+    const std::string dir = userFolder(project.settings) + "/mods";
+    g_modsFolder = dir;
+    std::vector<std::string> files;
+    for (const std::string& f : listFiles(dir, ".pak")) files.push_back(dir + "/" + f);
+    if (!files.empty()) mountSortedPacks(files, true, readDisabledMods(dir));
+    describeMods(gamePacks);
 }
 
 int runGame(int argc, char** argv, const GameMainSpec& spec) {
@@ -238,10 +331,15 @@ int runGame(int argc, char** argv, const GameMainSpec& spec) {
         printBuildStamp();
         return 1;
     }
+    if (!win.makeModFolder.empty()) return runMakeMod(win.makeModFolder, win.makeModOut);
+    if (!win.newModName.empty()) return runNewMod(win.newModName);
     if (!win.cookPath.empty()) return cookGame(win.cookPath, win.cookWeb) ? 0 : 1;
     if (std::string error; win.packPath.empty() && !downloadGamePack(spec.module->name, error))
         MEALKIT_FATAL("Cannot download the game data: %s", error.c_str()); // browser only
-    mountGamePacks(win.packPath);
+    mountGamePacks(win.packPath, !win.noMods && win.extractAsset.empty()); // an extraction wants the game's own version of a file
+    if (!win.extractAsset.empty()) return runExtractAsset(win.extractAsset, win.extractTo);
+    if (win.listMods) return runListMods(g_modsFolder);
+    if (win.listModdable) return runListModdable();
     if (win.systemInfo) return printSystemInfo();
     if (win.benchmarkSeconds > 0.0) { // benchmark: the same match every time (fixed seed + bots), no display sync, no sound
         if (opt.mode != MatchOptions::Mode::Offline) {
@@ -289,6 +387,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
     if (!loadMatchData(gameTypes(module), dataOptions, models, data))
         MEALKIT_FATAL("Cannot load the match data (see log)");
     const ProjectFile& project = data.project;
+    models.setStreaming(project.settings.modelStreaming);
     RenderStyleState renderStyle;
     applyRenderStyle(project.settings, renderer, renderStyle); // lighting model/toon ramp (renderer.init already built the pipelines)
     if (spec.defaults && data.gameProject.data()) spec.defaults(opt, data.gameProject.data()); // same defaults as headless (port/player count)
@@ -344,6 +443,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
         c.relayUrl = relayAddress(opt, project.settings);
 #endif
         std::copy(std::begin(data.contentParts), std::end(data.contentParts), std::begin(c.contentParts));
+        for (const PackManifest& m : mountedPackManifests()) c.packs.push_back({m.id, m.version});
         c.autoDelay = autoDelayOf(project.settings, 1000.0f / static_cast<f32>(reflect::tickRate()));
         c.autoDelay.enabled = c.autoDelay.enabled && !opt.delayGiven; // --delay: fixed
 #if MEALKIT_HAS_NET
@@ -505,7 +605,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
     render::DrawList drawList;
     f64 lastTime = nowSeconds();
     FrameStats perf; // performance numbers (window title/F1/perf log, mealkit/game/FrameStats.h)
-    Benchmark bench({win.benchmarkSeconds}); // --benchmark (accumulates perf batches)
+    Benchmark bench({win.benchmarkSeconds, win.benchmarkWarmup}); // --benchmark (accumulates perf batches)
 
     // Dev commands (game/DevCommands.h): the dev console (F2, dev builds) and the live agent/ service run the same table
     DevCommandTable devCommands;
@@ -655,6 +755,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
         const f64 now = nowSeconds();
         const f64 dt = std::min(now - lastTime, 0.25);
         lastTime = now;
+        models.pump(project.settings.modelStreamBudgetMs); // streamed models finished on workers go to the GPU (no-op when streaming is off)
         Input& input = window.input();
         if (exitDeadline > 0.0 && now >= exitDeadline) break;
 

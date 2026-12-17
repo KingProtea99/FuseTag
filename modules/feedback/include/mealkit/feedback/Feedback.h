@@ -1,4 +1,4 @@
-// Vendored copy of module-feedback 0.2.2; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-feedback 0.3.1; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/render/Fwd.h"
@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace mealkit::audio {
@@ -76,6 +78,7 @@ MEALKIT_STRUCT(Effect) {
     MEALKIT_FIELD(Color, colorStart, (Color::rgb(255, 220, 140)), "Color at start");
     MEALKIT_FIELD(Color, colorEnd, (Color::rgb(255, 80, 20, 0)), "Color at end");
     MEALKIT_FIELD(f32, softness, 0.6f, "Edge softness (0 to 1)");
+    MEALKIT_FIELD(f32, softDepth, 0.0f, "Soft depth fade (m, 0 = hard where it meets a surface)");
     MEALKIT_FIELD(f32, spin, 0.0f, "Spin (turns per second, random sign)");
     MEALKIT_FIELD(bool, additive, true, "Additive (glow)");
 };
@@ -104,6 +107,10 @@ public:
     void trigger(const E& event, u8 localPlayer) {
         trigger({&reflect::typeOf<E>(), &event}, localPlayer);
     }
+    // Hears every tick event that reaches trigger, whether or not a row matches (view side: scripts, debug overlays). kind: the event's kind name,
+    // player: the event's "player" field, -1 if it has none. Called before the rows react; a listener may call play/playEffect, not trigger
+    using Listener = std::function<void(std::string_view kind, int player)>;
+    void setListener(Listener listener);
     // By row name (strength 1): animation events (asset::updateAnim) and the editor [Feedback] panel preview (position = camera focus)
     void play(const std::string& kind, Vec3 position);
     void preview(const std::string& kind, Vec3 position) { play(kind, position); }

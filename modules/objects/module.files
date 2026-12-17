@@ -1,7 +1,8 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source registry objects 0.2.0 cf586863b28f19c6991f71baaefd268059c9fc8a https://github.com/KingProtea99/module-objects v0.2.0
-eb2dbbed5b2efdebe29cd5b51f2fc7c2d107bbaebcde700fac29251af02648a5  docs/index.md
+source registry objects 0.4.0 59a321630edf2a8bc7a2e9eb938ea3d98a2dc4a1 https://github.com/KingProtea99/module-objects v0.4.0
+202e5f9a96499e747e2b802024a00cfb0babb1791b5a5f6482fc07d82ed4284d  docs/index.md
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-48ff83fdd35cf195cdb0a9b3452dac89945a94eed99e961c532d9ef189bfefb6  module.txt
+0cc282c5fde10a982e63e699f74b804eb7776fe517491eb51a021a2aa929c018  module.txt
 f37c771d9618c6f0688503e12a9da8cb55fbb945555d7eb90fd0b35d83a4f683  README.md
-e223dba75b0655bc4e722a039d3e2978fd8994f7b27b49b6764480610ac0761e  sim/Objects.h
+aafb4658008a23ec0bc92c3d73c16fb3778eed8905ed35f7feb33bd28f8f5e8c  sim/Objects.h
+f41e04393b74ee35e711ac4f2a1038845c1150e3280583dc616fe18610a046dd  sim/ObjectsSystem.cpp

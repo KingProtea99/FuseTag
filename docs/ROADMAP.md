@@ -88,7 +88,8 @@ Bots v2 done 2026-12-08; adapted to v3 2026-12-14 (`Bots.cpp` header lists every
 - [x] Statues block the nearest tagger (`botStatueRadius`, `botStatueAhead`); downed bots crawl away.
 - [x] Debug UI (F1) shows each bot seat's task, target, goal and path; `navDebug` draws the paths. `tests/regen/` rewrites the scenario values that move with the bots.
 - [x] `tests/balance/sweep.py`: headless matches over seeds and tuning values (never edits `game.tuning`).
-- [ ] Balance check with v3 bots on Moonmire. The only numbers on record (2026-12-10: academy, 20 seeds, median 3 escapes, first escape 116 s, 50 swaps) are v2 and say nothing about v3. Done as part of M11's balance pass (`sweep.py --seeds 24`).
+- [x] v3 baseline (2026-12-17, `sweep.py --seeds 24 --scene moonmire --seconds 700`, defaults): 100% of matches have an escape, mean **4.58 of 6 survivors escape**, all 5 cauldrons done every time, hits 34.9, swaps 15.6, length 416 s, 88% end on the timer. Bots favour survivors strongly (they never push and the taggers only chase what they see). The 2026-12-10 numbers (academy, v2) are obsolete.
+  Sensitivity (24 seeds each; mean escapes / any-escape%): `taggerCount` 2 → 4.58/100, 3 → 3.04/79, 4 → 0.71/25; `brewTime` 70 → 4.58, 100 → 4.38/96, 140 → 3.67/83; `cauldronsNeeded` 5 → 4.58, 6 → 3.46/75, 7 → 2.92/58; `collapseTime` 60/120/180 → 4.12/4.58/4.75 (length 363/416/468 s); `gateOpenTime` 15 → 25 barely moves escapes (4.54). No target escape rate is written down yet: pick one, then tune (`assets/game.tuning` is untouched).
 
 ---
 
@@ -173,7 +174,7 @@ Graybox art still; a muted video of a match reads clearly.
 ## M11. Ship
 
 - [ ] Balance pass with recorded bot matches (match length, state timers, cauldron count and time, perk values).
-- [ ] Network: 8 players in `mp_test` with lag/jitter/loss.
+- [x] Network (2026-12-17, Linux Release headless): 8 players PASS at 900 ticks clean, with `-Lag 80 -Jitter 20 -Loss 2` and with `-Lag 150 -Jitter 50 -Loss 5`; 8 players 3000 ticks with lag PASS; `-Clients 3 -LateJoin` 3000 ticks PASS (5 peers).
 - [ ] Performance: `--benchmark` on the map on this machine, trim particles/lights to budget.
 - [ ] `build.bat Export`, `check_layout.ps1`, run the exported build here.
 - [ ] Store/readme text, screenshots and a short gameplay clip captured from the game.

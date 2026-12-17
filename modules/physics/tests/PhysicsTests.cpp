@@ -1,4 +1,4 @@
-// Vendored copy of module-physics 0.1.5; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-physics 0.2.0; change it in that repo (tools\module.ps1 update), not here.
 // Unit tests of the physics module, built into the engine's mealkit_tests (engine repo builds only; docs/ENGINE_MODULES.md "Tests").
 //   mealkit_tests --only physics
 #include <limits>

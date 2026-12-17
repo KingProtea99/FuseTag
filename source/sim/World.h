@@ -90,6 +90,8 @@ MEALKIT_ENUM(Health, u8, Healthy, Vulnerable, Downed);
 // Gate opens an exit gate (sim/Exits.cpp)
 MEALKIT_ENUM(Action, u8, None, Grab, Stir, Kick, Vault, Gate, Raise, Pass, Break);
 MEALKIT_ENUM(BarrierState, u8, Down, Raised, Broken);
+// Why the round ended (WorldState::endReason): nobody left to escape or be caught, or matchEnd ran out. None while it is still going
+MEALKIT_ENUM(EndReason, u8, None, NoSurvivors, TimeUp);
 
 // A glowing footprint left by a running survivor (sim/Info.cpp). Taggers see it for `life` ticks (Hunter's Eye: longer)
 MEALKIT_STRUCT(Footprint) {
@@ -380,6 +382,8 @@ MEALKIT_STRUCT(WorldState) {
     MEALKIT_FIELD(u32, roundStart, 0, "판 시작 틱");
     MEALKIT_FIELD(u32, matchEnd, 0, "판이 끝나는 틱 (막판 단축으로 당겨짐)");
     MEALKIT_FIELD(bool, endgame, false, "막판 단축됨");
+    MEALKIT_FIELD(u32, endTick, 0, "판이 실제로 끝난 틱 (0이면 진행 중)");
+    MEALKIT_FIELD(EndReason, endReason, EndReason::None, "판이 끝난 이유");
     MEALKIT_FIELD(u32, escapedCount, 0, "탈출한 수");
     MEALKIT_FIELD(u32, hits, 0, "이번 매치 공격 적중 수");
     MEALKIT_FIELD(u32, downs, 0, "이번 매치 기절 수");

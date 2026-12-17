@@ -1,6 +1,7 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
 source folder /mnt/DRIVE/02_Work/02_MealKit/01_MealKit-Engine/modules/module-ui
-54428ca045894a89fd5fe01d2413afee3976c4b6b666da2a0157a1ae62e2d085  API.txt
+0dcf75ba93f320da5a5231b72adbe53b82209a4d8d460ec759097b9dd4c09998  .gitattributes
+b432c5efd6d14e0e6632ce2a40898e808411e90275a28b746e1130535332aac1  API.txt
 c782205ca3a3fa1fbec31f2b09f3536cfb3465f9c8d1d11d0bf9dc94ef206692  editor/mealkit/ui/editor/Register.cpp
 e5526eddaeb3e5f91f0cc72d2883c17713ee46dc2177adf485033f31fd464a19  editor/mealkit/ui/editor/UiCheck.cpp
 5ef492ea09dc7199b5745412703123f6c90719f71494e74ec1f4aba17cdb126d  editor/mealkit/ui/editor/UiCheck.h
@@ -9,6 +10,7 @@ be27071595848b5339e4bd2fcb05b4a93794c27c66e41941f38a4a43f4ee215e  editor/mealkit
 1f4484027f84fd481c7d8332925cef41013d579112d274a99321a944f38449cd  include/mealkit/ui/Document.h
 77145491b1dec3f8fef9333acfe2e35bb3ad94bf2d29a265ef359beed5742b5b  include/mealkit/ui/Ui.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-388d7313c75afbc6c09f5f34ac13ec1c0d6b8e8ffc7f909b3681532167368995  module.txt
+efdea543aebb546d835b450aedf2ec0fe83031426df703f10d1745c7216aa162  module.txt
 5353a3f2e594754c48c01bd5184c767cf6b69e96c4fb50277ef2980f642eb9cb  src/mealkit/ui/StbImpl.cpp
 ec42deff320db8ad9e6d19fe8ba5cf0fb0f9ae486df7934fbec73d02c552069f  src/mealkit/ui/Ui.cpp
+74602a4a35974d9d4ec15370319b10c38c7c08b400154458b0d4995c8927a95e  tests/UiTests.cpp

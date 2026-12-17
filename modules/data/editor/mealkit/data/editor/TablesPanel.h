@@ -1,10 +1,11 @@
-// Vendored copy of module-data 0.1.14; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-data 0.1.20; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/editor/Panel.h"
 #include "mealkit/core/Reflect.h"
 #include "mealkit/data/Tables.h"
-#include "mealkit/editor/UndoStack.h"
+#include "TableUndo.h"
+#include "mealkit/data/TableCoeditPort.h"
 
 #include <string>
 #include <utility>
@@ -27,6 +28,8 @@ public:
 
     // owner: window for file dialogs (Window::nativeHandle)
     void drawContent(int which, void* owner, bool editing) override;
+    bool drawSelectedRow(int which, bool editing) override;
+    void setRowPaneShown(bool shown) override { m_rowPane = shown; }
     int docCount() const override { return static_cast<int>(m_docs.size()); }
     std::string docName(int which) const override { return m_docs[static_cast<size_t>(which)].info.path; }
     bool docDirty(int which) const override { return m_docs[static_cast<size_t>(which)].dirty; }
@@ -49,6 +52,13 @@ public:
     // Missing row references inside the tables: document index and "<table> <row>: <path> -> <id> (table)" ([Problems] window)
     void collectProblems(std::vector<std::pair<int, std::string>>& out) override;
 
+    // Co-edit: the session (nullptr = none). Every table is opened in it once (the server's version, or mine if nobody has it), then each
+    // settled edit goes out as ops and the others' ops come in through coeditEvent
+    void setCoedit(data::TableCoeditPort* port) override;
+    void coeditUpdate() override;
+    void coeditBefore(const std::string& file) override;
+    void coeditEvent(const std::string& file, const mkcontract::coedit::Op* remote) override;
+
 private:
     struct Doc {
         reflect::TableInfo info{};
@@ -64,13 +74,19 @@ private:
         std::string csvPath;        // file whose import preview is open
         data::CsvPreview csv;
         bool csvOpen = false;       // open the preview window this frame
-        UndoStack<data::TableText> undo;
+        TableUndo undo;
+        bool sessionOpen = false; // the co-edit session knows this table
     };
 
     void syncDocs(const std::vector<reflect::TableInfo>& infos);
     void load(Doc& doc);
     bool save(Doc& doc);
     void rebuildIndex();
+    Doc* docOf(const std::string& file);
+    void coeditOpen(Doc& doc);
+    void coeditFlush(Doc& doc);
+    void coeditAdopt(Doc& doc, const std::string& text, const mkcontract::coedit::Op* remote);
+    data::TableCoeditPort* m_coedit = nullptr;
     void drawDoc(Doc& doc, void* owner, bool editing);
     void drawImportPreview(Doc& doc);
     // The CSV last imported or exported per table (<project>/build/editor/table_csv.txt, per user and out of git): inside the project as a relative path
@@ -92,6 +108,7 @@ private:
     f32 m_scalePercent = 10.0f;     // [Scale %]: change of the selected number cells in percent (+10 = 10% more, -20 = 20% less)
     bool m_scaleRequested = false;  // applied while drawing the cells, where the selected range is known
     bool m_sorted = false;
+    bool m_rowPane = true; // the chosen row's fields under the cells (off while the editor's inspector shows them)
 };
 
 } // namespace mealkit::editor

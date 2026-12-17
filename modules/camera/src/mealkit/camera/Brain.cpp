@@ -1,4 +1,4 @@
-// Vendored copy of module-camera 0.1.5; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-camera 0.1.7; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/camera/Brain.h"
 
 #include <algorithm>

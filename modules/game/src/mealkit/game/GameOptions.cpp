@@ -1,5 +1,7 @@
-// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/GameOptions.h"
+
+#include "mealkit/game/ProjectSettings.h"
 
 #include "mealkit/core/Modules.h"
 #include "mealkit/core/Version.h"
@@ -79,6 +81,7 @@ void printGameUsage(const char* name, bool headless) {
                 "  --ui-press <f:node,..> press the UI widget named node at frame f (screen flow tests)\n"
                 "  --system-info          print CPU/GPU capabilities and exit (exit code 2 if below minimum spec)\n"
                 "  --no-focus             show the window without taking focus, behind other windows (captures, benchmarks)\n"
+                "  --no-mods              don't load the packs in the user's mods folder\n"
                 "  --hidden               never show the window; it still renders (captures, benchmarks)\n"
                 "  --mute                 start with sound off (automated tests)\n"
                 "  --debug-ui             start with the debug UI shown (F1, development builds)\n"
@@ -86,7 +89,16 @@ void printGameUsage(const char* name, bool headless) {
                 "  --settings             start with the settings screen open\n"
                 "  --lang <code>          language of the game text (assets/strings/<code>.txt, default: language in mealkit.project)\n"
                 "  --benchmark [seconds]  fixed seed, bot input, vsync off: measure 30 s after a 3 s warm-up, write benchmark.txt, exit\n"
+                "  --benchmark-warmup <s> with --benchmark: seconds after match start left out of the measurement (default 3; 0 shows load hitches)\n"
                 "  --benchmark-out <txt>  benchmark report path (default benchmark.txt)\n"
+                "  --project-set <k> <v>  use this value for a mealkit.project key in this run only (repeatable; game items as game.<key>)\n"
+                "  --make-mod <folder>    pack a mod folder (assets/... and mod.info) into <id>.pak and exit; see docs/MODDING.md\n"
+                "  --mod-out <file.pak>   with --make-mod: where to write the mod pack\n"
+                "  --new-mod <name>       write <name>/mod.info and <name>/assets/ to start a mod from, and exit\n"
+                "  --list-mods            list the packs in the mods folder and what became of each (loaded, disabled, skipped), and exit\n"
+                "  --list-moddable        list the game's files a mod can replace (simulation files marked), and exit\n"
+                "  --extract-asset <path> write the game's own file, a folder of them or `all` out of its pack (to start a mod from), and exit\n"
+                "  --extract-to <folder>  with --extract-asset: where to write (default ./extracted)\n"
                 "  --cook <out.pak>       cook the assets the game reaches into a pack and exit (development builds; build.bat Export runs it)\n"
                 "  --cook-web             with --cook: cook for the browser (ADPCM audio, webHalfTextures at half size)\n"
                 "  --pack <file.pak>      play from this pack instead of the assets folder (default: the .pak next to the exe)\n"
@@ -193,10 +205,20 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--bug-report-at" && next(v)) w.bugReportAt = u32Of(v);
         else if (a == "--crash-at" && next(v)) w.crashAt = u32Of(v);
         else if (a == "--gpu-capture-at" && next(v)) w.gpuCapture = true, w.gpuCaptureAt = u32Of(v);
+        else if (a == "--no-mods") w.noMods = true;
         else if (a == "--benchmark") { // [seconds]
             w.benchmarkSeconds = 30.0;
             if (i + 1 < argc && argv[i + 1][0] != '-') w.benchmarkSeconds = std::max(1.0, std::atof(argv[++i]));
-        } else if (a == "--benchmark-out" && next(v)) w.benchmarkPath = v;
+        } else if (a == "--benchmark-warmup" && next(v)) w.benchmarkWarmup = std::max(0.0, std::atof(v));
+        else if (a == "--benchmark-out" && next(v)) w.benchmarkPath = v;
+        else if (a == "--project-set" && i + 2 < argc) addProjectOverride(argv[i + 1], argv[i + 2]), i += 2;
+        else if (a == "--make-mod" && next(v)) w.makeModFolder = v;
+        else if (a == "--mod-out" && next(v)) w.makeModOut = v;
+        else if (a == "--new-mod" && next(v)) w.newModName = v;
+        else if (a == "--list-mods") w.listMods = true;
+        else if (a == "--list-moddable") w.listModdable = true;
+        else if (a == "--extract-asset" && next(v)) w.extractAsset = v;
+        else if (a == "--extract-to" && next(v)) w.extractTo = v;
         else if (a == "--cook" && next(v)) w.cookPath = v;
         else if (a == "--cook-web") w.cookWeb = true;
         else if (a == "--pack" && next(v)) w.packPath = v;

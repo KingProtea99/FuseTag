@@ -1,8 +1,9 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine rhi 0.2.0 v0.2.0 90d67cf79329c2ebd79dbb685974ffe18edf13a2 https://github.com/MealKit-Engine/module-rhi
+source engine rhi 0.2.1 v0.2.1 e195914f59dee45562480b6c10bbe5c8586579c7 https://github.com/MealKit-Engine/module-rhi
+c693e1ce72411d4e919ec91c502cd6e040ddadebfab2553cc0963b806e3c62b5  API.txt
 80d819aaaf636bfe477fcf0d394d46c1033d545f695c73bb98a7381e3e44349a  include/mealkit/rhi/GpuCapture.h
 b77fad1883cd99d53e9581301167893a7b3de2e704e14bc9fb19d4211599afa8  include/mealkit/rhi/Rhi.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-26842b187f24b37d77fe10adb20c721a1c912a827df7fd6f61ee2076c33c8d7d  module.txt
+01f8f1bb425c8f3ad803440524aa85b13e8daf78858077cc4cbff33a5d52f0a2  module.txt
 a723d44ba5b1ac9435cc9fc3020d7ce8ca8e161b24fe91ef186b19016e1725d8  src/mealkit/rhi/GpuCapture.cpp
 0302ef30b1c27341cf393272aaf19f3113f342491d089c28ac12c54096072e0b  src/mealkit/rhi/RhiLog.cpp

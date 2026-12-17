@@ -58,6 +58,8 @@ void startRound(World& world) {
     s.roundStart = s.tick;
     s.matchEnd = s.tick + world.tuning.matchTime.value;
     s.endgame = false;
+    s.endTick = 0;
+    s.endReason = EndReason::None;
     pickTaggers(world);
 }
 
@@ -162,6 +164,8 @@ void checkMatchEnd(World& world) {
         world.events.push(makeEvent(EventKind::EndgameStart, kNoPlayer, {}, static_cast<f32>(left)));
     }
     if (left > 0 && s.tick + 1 < s.matchEnd) return;
+    s.endTick = s.tick;
+    s.endReason = left == 0 ? EndReason::NoSurvivors : EndReason::TimeUp;
     // Results: escaped players by escape order (first out scores highest), the rest 0
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];

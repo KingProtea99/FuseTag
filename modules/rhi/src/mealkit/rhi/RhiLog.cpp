@@ -1,3 +1,4 @@
+// Vendored copy of module-rhi 0.2.1; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/core/Log.h"
 #include "mealkit/rhi/Rhi.h"
 

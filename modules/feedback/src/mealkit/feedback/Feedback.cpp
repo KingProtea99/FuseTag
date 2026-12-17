@@ -1,4 +1,4 @@
-// Vendored copy of module-feedback 0.2.2; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-feedback 0.3.1; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/feedback/Feedback.h"
 
 #if MEALKIT_HAS_AUDIO
@@ -145,6 +145,7 @@ std::string kindName(reflect::View event) {
 } // namespace
 
 struct Player::Impl {
+    Listener listener;
     audio::Engine* audio = nullptr; // null: rows' sounds are skipped
     std::vector<std::string> ids; // reaction names (file order)
     std::vector<Reaction> table;
@@ -169,6 +170,7 @@ struct Player::Impl {
     u32 shakeCount = 0;
     std::vector<LoadedEffect> effects;
     std::vector<Spark> sparks;
+    std::vector<render::Particle> particleScratch; // addParticles: reused each frame instead of a new allocation
     Pcg32 rng{0x6d65616c6b6974ull}; // for feedback (not mixed with simulation random numbers)
     f64 effectCheck = 0.0;
 
@@ -327,6 +329,11 @@ void Player::trigger(reflect::View event, u8 localPlayer) {
     if (!event.type || !event.data) return;
     const std::string kind = kindName(event);
     if (kind.empty()) return;
+    if (m->listener) {
+        f32 who = -1.0f;
+        readFloat(event, "player", who);
+        m->listener(kind, static_cast<int>(who));
+    }
     for (u32 row = 0; row < m->table.size(); ++row) {
         const std::string& id = m->ids[row];
         if (id != kind && !(id.size() > kind.size() && id.compare(0, kind.size(), kind) == 0 && id[kind.size()] == '.'))
@@ -349,6 +356,8 @@ void Player::trigger(reflect::View event, u8 localPlayer) {
         m->fire(r, strength, positioned, position, raw, hasTarget ? &target : nullptr);
     }
 }
+
+void Player::setListener(Listener listener) { m->listener = std::move(listener); }
 
 void Player::play(const std::string& kind, Vec3 position) {
     const u32 row = m->find(kind);
@@ -376,8 +385,8 @@ void Player::playEffect(const std::string& name, Vec3 position, f32 strength) {
 
 void Player::addParticles(render::DrawList& out) const {
     if (m->sparks.empty()) return;
-    std::vector<render::Particle> particles;
-    particles.reserve(m->sparks.size());
+    std::vector<render::Particle>& particles = m->particleScratch; // Impl is behind a pointer, so writable from a const member
+    particles.clear();
     for (const Spark& s : m->sparks) {
         const Effect& fx = m->effects[s.effect].value;
         const f32 t = std::clamp(s.age / s.lifetime, 0.0f, 1.0f);
@@ -386,7 +395,7 @@ void Player::addParticles(render::DrawList& out) const {
         p.size = fx.sizeStart + (fx.sizeEnd - fx.sizeStart) * t;
         p.color = mixColor(fx.colorStart, fx.colorEnd, t);
         p.rotation = s.rotation;
-        p.flags = fx.additive ? render::kParticleAdditive : 0u;
+        p.flags = (fx.additive ? render::kParticleAdditive : 0u) | render::particleSoftFlags(fx.softDepth);
         p.softness = fx.softness;
         particles.push_back(p);
     }

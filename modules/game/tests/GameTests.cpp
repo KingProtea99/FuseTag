@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.25; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
 // Unit tests of the game module, built into the engine's mealkit_tests (engine repo builds only; docs/ENGINE_MODULES.md "Tests").
 //   mealkit_tests --only game
 #include <limits>
@@ -13,6 +13,8 @@
 #include "mealkit/core/Random.h"
 #include "mealkit/game/Gym.h"
 #include "mealkit/game/InputRecord.h"
+#include "mealkit/game/ModPack.h"
+#include "mealkit/platform/Pack.h"
 #include "mealkit/game/Scenario.h"
 #if MEALKIT_TEST_FRONT // front end (bug reports, audio): not in the Linux/macOS headless build
 #include "mealkit/game/BugReport.h"
@@ -107,6 +109,216 @@ TEST_CASE(game, scenario) {
     TEST_CHECK(game::loadScenario(path, sc, error) && sc.checks.size() == 2 && sc.checks[0].tick == 1 &&
                sc.checks[0].path == "phase" && sc.checks[0].expected == "Playing" && sc.checks[1].path == "height");
     removeFile(path);
+}
+
+// --make-mod: a folder of assets/... becomes a mod pack with its manifest; anything outside assets/ and models (which need the cook step) are
+// refused; the files the simulation reads are named
+TEST_CASE(game, make_mod) {
+    const std::string dir = executableDirectory() + "/test_make_mod";
+    const auto put = [&](const std::string& rel, const std::string& text) {
+        createDirectories(dir + "/" + rel.substr(0, rel.find_last_of('/')));
+        writeTextFile(dir + "/" + rel, text);
+    };
+    put("view/assets/strings/en.txt", "#name = English\n");
+    put("view/assets/sounds/boing.wav", "RIFF");
+    put("view/mod.info", "id = pirate\nversion = 0.3\ntitle = Pirate\norder = 7\n");
+    game::ModPackReport r;
+    std::string error;
+    TEST_CHECK(game::makeModPack(dir + "/view", dir + "/out/pirate.pak", r, error));
+    TEST_CHECK(r.files == 2 && r.id == "pirate" && r.version == "0.3" && r.simFiles.empty());
+    PackManifest m;
+    TEST_CHECK(readPackManifest(dir + "/out/pirate.pak", m, error) && m.id == "pirate" && m.version == "0.3" && m.title == "Pirate" && m.order == 7);
+    TEST_CHECK(mountPack(dir + "/out/pirate.pak", error, "assets/"));
+    std::string text;
+    TEST_CHECK(readTextFile(dir + "/out/assets/strings/en.txt", text) && text == "#name = English\n");
+    unmountPacks();
+
+    // No mod.info: the folder name is the id, and the default file name is <id>.pak in the current folder (given here)
+    put("tunes/assets/tuning/game.tuning", "speed 2\n");
+    put("tunes/assets/dialogue/npc.dialogue", "hi\n");
+    TEST_CHECK(game::makeModPack(dir + "/tunes/", dir + "/out/tunes.pak", r, error));
+    TEST_CHECK(r.id == "tunes" && r.simFiles.size() == 2);
+    TEST_CHECK(readPackManifest(dir + "/out/tunes.pak", m, error) && m.id == "tunes");
+
+    // View scripts: the .pak.info gets a "scripts" line for the Manager (the game's own manifest reader ignores it), the pack keeps the files
+    put("hud/assets/scripts/b.wasm", "\0asm");
+    put("hud/assets/scripts/a.wasm", "\0asm");
+    put("hud/assets/scripts/readme.txt", "x");
+    TEST_CHECK(game::makeModPack(dir + "/hud", dir + "/out/hud.pak", r, error) && r.scripts.size() == 2 && r.scripts[0] == "a.wasm" && r.simFiles.empty());
+    std::string infoText;
+    TEST_CHECK(readTextFile(dir + "/out/hud.pak.info", infoText) && infoText.find("scripts = a.wasm, b.wasm\n") != std::string::npos);
+    TEST_CHECK(readPackManifest(dir + "/out/hud.pak", m, error) && m.id == "hud");
+
+    // Refused: outside assets/, models, no assets/, an id that isn't one
+    put("bad1/assets/a.txt", "x");
+    put("bad1/mealkit.project", "relay evil\n");
+    TEST_CHECK(!game::makeModPack(dir + "/bad1", dir + "/out/bad1.pak", r, error) && error.find("mealkit.project") != std::string::npos);
+    put("bad2/assets/models/tree.glb", "glTF");
+    TEST_CHECK(!game::makeModPack(dir + "/bad2", dir + "/out/bad2.pak", r, error) && error.find("tree.glb") != std::string::npos);
+    createDirectories(dir + "/bad3");
+    TEST_CHECK(!game::makeModPack(dir + "/bad3", dir + "/out/bad3.pak", r, error) && error.find("assets/") != std::string::npos);
+    put("bad 4/assets/a.txt", "x");
+    TEST_CHECK(!game::makeModPack(dir + "/bad 4", dir + "/out/bad4.pak", r, error) && error.find("not valid") != std::string::npos);
+    TEST_CHECK(!fileExists(dir + "/out/bad1.pak") && !fileExists(dir + "/out/bad2.pak") && !fileExists(dir + "/out/bad4.pak"));
+}
+
+// --list-mods: disabled.txt, what a mod replaces of the game's files, a file two mods both have (the later wins), and the files the simulation reads
+TEST_CASE(game, mod_status) {
+    const std::string dir = executableDirectory() + "/test_mod_status";
+    createDirectories(dir + "/mods");
+    removeFile(dir + "/mods/disabled.txt"); // left by an earlier run
+    TEST_CHECK(game::readDisabledMods(dir + "/mods").empty());
+    writeTextFile(dir + "/mods/disabled.txt", "# off for now\n  pirate  # the joke one\r\n\nbig-ui\n");
+    const std::vector<std::string> off = game::readDisabledMods(dir + "/mods");
+    TEST_CHECK(off.size() == 2 && off[0] == "pirate" && off[1] == "big-ui");
+
+    std::string error;
+    const auto write = [&](const std::string& file, std::initializer_list<const char*> paths) {
+        PackWriter w;
+        for (const char* p : paths) w.add(p, "x");
+        TEST_CHECK(w.write(dir + "/" + file, error));
+    };
+    write("game.pak", {"assets/a.txt", "assets/b.txt", "assets/c.table"});
+    write("one.pak", {"assets/a.txt", "assets/new.txt", "assets/scripts/hud.wasm", "assets/scripts/notes.txt"});
+    write("two.pak", {"assets/a.txt", "assets/c.table"});
+    TEST_CHECK(mountPack(dir + "/game.pak", error));
+    TEST_CHECK(mountPack(dir + "/one.pak", error, "assets/") && mountPack(dir + "/two.pak", error, "assets/"));
+    game::modStatuses().clear();
+    for (const char* id : {"one", "off", "two"}) {
+        game::ModStatus st;
+        st.id = id;
+        st.mounted = std::string(id) != "off"; // a disabled or skipped mod has no mounted pack and keeps no numbers
+        game::modStatuses().push_back(st);
+    }
+    game::describeMods(1);
+    const auto& list = game::modStatuses();
+    TEST_CHECK(list[0].files == 4 && list[0].scripts.size() == 1 && list[0].scripts[0] == "assets/scripts/hud.wasm" && list[0].replaces.size() == 1 && list[0].conflicts.empty() && list[0].simFiles.empty());
+    TEST_CHECK(list[1].files == 0);
+    TEST_CHECK(list[2].files == 2 && list[2].conflicts.size() == 1 && list[2].conflicts[0] == "assets/a.txt (one)" && list[2].replaces.size() == 1 &&
+               list[2].simFiles.size() == 1 && list[2].simFiles[0] == "assets/c.table");
+    unmountPacks();
+    game::modStatuses().clear();
+    TEST_CHECK(game::runNewMod("bad name") != 0); // not a valid id: nothing is written
+}
+
+// --extract-asset: the game's own files come out of its pack (a mod doesn't change them), under assets/..., and a file already there is kept
+TEST_CASE(game, extract_assets) {
+    const std::string dir = executableDirectory() + "/test_extract";
+    removeFile(dir + "/out/assets/a.txt");
+    removeFile(dir + "/out/assets/ui/hud.ui");
+    removeFile(dir + "/out/assets/ui/menu.ui");
+    removeFile(dir + "/out/assets/b.txt");
+    createDirectories(dir);
+    std::string error;
+    PackWriter g;
+    g.add("assets/a.txt", "game a");
+    g.add("assets/b.txt", "game b");
+    g.add("assets/ui/hud.ui", std::string("bin\0ary", 7));
+    g.add("assets/ui/menu.ui", "menu");
+    g.add("mealkit.project", "name x"); // not under assets/: never extracted
+    TEST_CHECK(g.write(dir + "/game.pak", error));
+    PackWriter m;
+    m.add("assets/a.txt", "MOD a");
+    TEST_CHECK(m.write(dir + "/mod.pak", error));
+    TEST_CHECK(mountPack(dir + "/game.pak", error) && mountPack(dir + "/mod.pak", error, "assets/"));
+    game::describeMods(1); // the first pack is the game's
+    game::ExtractReport r;
+    std::string text;
+    TEST_CHECK(game::extractAssets("ui", dir + "/out", r, error) && r.written == 2 && r.skipped == 0);
+    TEST_CHECK(readTextFile(dir + "/out/assets/ui/hud.ui", text) && text == std::string("bin\0ary", 7)); // bytes as they are
+    TEST_CHECK(game::extractAssets("assets/a.txt", dir + "/out", r, error) && r.written == 1);
+    TEST_CHECK(fileExists(dir + "/out/assets/a.txt")); // (the command itself mounts no mods, so it writes the game's own version)
+    writeTextFile(dir + "/out/assets/b.txt", "my edit");
+    TEST_CHECK(game::extractAssets("all", dir + "/out", r, error) && r.written == 0 && r.skipped == 4);
+    TEST_CHECK(readTextFile(dir + "/out/assets/b.txt", text) && text == "my edit"); // kept
+    TEST_CHECK(!fileExists(dir + "/out/mealkit.project"));
+    TEST_CHECK(!game::extractAssets("nothing", dir + "/out", r, error) && error.find("no file") != std::string::npos);
+    TEST_CHECK(!game::extractAssets("../x", dir + "/out", r, error) && !game::extractAssets("/etc", dir + "/out", r, error));
+    unmountPacks();
+    TEST_CHECK(!game::extractAssets("all", dir + "/out", r, error)); // no pack mounted
+}
+
+// needs: dependencies decide what mounts and in what order; a missing, too old, switched-off or skipped need rejects the mod, a circle rejects its members
+TEST_CASE(game, mod_needs) {
+    const auto mod = [](const char* id, const char* version, std::initializer_list<PackNeed> needs, int order = 0) {
+        game::ModCandidate c;
+        c.manifest.id = id;
+        c.manifest.version = version;
+        c.manifest.order = order;
+        c.manifest.needs = needs;
+        c.file = std::string(id) + ".pak";
+        return c;
+    };
+    PackManifest base;
+    base.id = "coop";
+    base.version = "1.0";
+    // Load order a, b, c (by order, then id): a needs c and b needs a, so the mounting order is c, a, b
+    game::ModPlan plan = game::planMods({mod("a", "1", {{"c", ""}}), mod("b", "1", {{"a", "1.0"}}), mod("c", "2.1", {})}, {base}, {});
+    TEST_CHECK(plan.rejected.empty() && plan.order.size() == 3);
+    TEST_CHECK(plan.order[0].manifest.id == "c" && plan.order[1].manifest.id == "a" && plan.order[2].manifest.id == "b");
+    // Without needs the given order stays; a need on a game pack (DLC) is met by the mounted one
+    plan = game::planMods({mod("x", "", {}), mod("y", "", {{"coop", "0.9"}})}, {base}, {});
+    TEST_CHECK(plan.order.size() == 2 && plan.order[0].manifest.id == "x");
+    // Missing, too old, switched off; and a mod that needs a rejected one is rejected with that reason
+    plan = game::planMods({mod("m1", "", {{"nope", ""}}), mod("m2", "", {{"c", "3"}}), mod("m3", "", {{"off", ""}}), mod("m4", "", {{"m1", ""}}), mod("c", "2.1", {})}, {base}, {"off"});
+    TEST_CHECK(plan.order.size() == 1 && plan.order[0].manifest.id == "c" && plan.rejected.size() == 4);
+    const auto reasonOf = [&](const char* id) {
+        for (const auto& r : plan.rejected)
+            if (r.mod.manifest.id == id) return r.reason;
+        return std::string();
+    };
+    TEST_CHECK(reasonOf("m1").find("isn't installed") != std::string::npos);
+    TEST_CHECK(reasonOf("m2").find("3 or newer") != std::string::npos && reasonOf("m2").find("2.1") != std::string::npos);
+    TEST_CHECK(reasonOf("m3").find("switched off") != std::string::npos);
+    TEST_CHECK(reasonOf("m4").find("which was skipped") != std::string::npos);
+    // A circle, with one mod outside it that still mounts
+    plan = game::planMods({mod("p", "", {{"q", ""}}), mod("q", "", {{"p", ""}}), mod("r", "", {})}, {base}, {});
+    TEST_CHECK(plan.order.size() == 1 && plan.order[0].manifest.id == "r" && plan.rejected.size() == 2 && plan.rejected[0].reason.find("circle") != std::string::npos);
+
+    // The manifest: the needs key, kept by --make-mod
+    const std::string dir = executableDirectory() + "/test_mod_needs";
+    createDirectories(dir + "/m/assets");
+    writeTextFile(dir + "/m/assets/a.txt", "x");
+    writeTextFile(dir + "/m/mod.info", "id = ui-pack\nneeds = base-mod, theme >= 1.2\n");
+    game::ModPackReport r;
+    std::string error;
+    TEST_CHECK(game::makeModPack(dir + "/m", dir + "/ui-pack.pak", r, error));
+    PackManifest m;
+    TEST_CHECK(readPackManifest(dir + "/ui-pack.pak", m, error) && m.needs.size() == 2 && m.needs[0].id == "base-mod" && m.needs[0].minVersion.empty() &&
+               m.needs[1].id == "theme" && m.needs[1].minVersion == "1.2");
+    for (const char* bad : {"needs = bad id", "needs = a >= x", "needs = ui-pack"}) {
+        writeTextFile(dir + "/m/mod.info", std::string("id = ui-pack\n") + bad + "\n");
+        TEST_CHECK(!game::makeModPack(dir + "/m", dir + "/ui-pack2.pak", r, error) && error.find("needs") != std::string::npos);
+    }
+}
+
+// --make-mod with cooked models (mealkit_modcook writes the siblings): the siblings go into the pack, the glTF/HDR sources stay out, a missing or stale
+// sibling is refused with the tool's name, and a model counts as read by the simulation (its collision is in the content hash)
+TEST_CASE(game, make_mod_cooked_models) {
+    const std::string dir = executableDirectory() + "/test_make_mod_cooked";
+    const auto put = [&](const std::string& rel, const std::string& text) {
+        createDirectories(dir + "/" + rel.substr(0, rel.find_last_of('/')));
+        writeTextFile(dir + "/" + rel, text);
+    };
+    put("m/assets/models/tree.glb", "glTF");
+    put("m/assets/models/tree.glb.mkmodel", "cooked");
+    put("m/assets/models/cam.glb", "glTF");
+    put("m/assets/models/cam.glb.mkcam", "cooked");
+    put("m/assets/env/sky.hdr", "#?RADIANCE");
+    put("m/assets/env/sky.hdr.mkenv", "cooked");
+    put("m/assets/strings/en.txt", "x");
+    game::ModPackReport r;
+    std::string error;
+    TEST_CHECK(game::makeModPack(dir + "/m", dir + "/out/m.pak", r, error));
+    TEST_CHECK(r.files == 4); // en.txt, tree.glb.mkmodel, cam.glb.mkcam, sky.hdr.mkenv: no source
+    TEST_CHECK(r.simFiles.size() == 1 && r.simFiles[0] == "assets/models/tree.glb.mkmodel");
+    TEST_CHECK(mountPack(dir + "/out/m.pak", error, "assets/"));
+    TEST_CHECK(fileExists(dir + "/out/assets/models/tree.glb.mkmodel") && !fileExists(dir + "/out/assets/models/tree.glb") && !fileExists(dir + "/out/assets/env/sky.hdr"));
+    unmountPacks();
+    put("n/assets/models/rock.glb", "glTF");
+    TEST_CHECK(!game::makeModPack(dir + "/n", dir + "/out/n.pak", r, error) && error.find("rock.glb") != std::string::npos && error.find("mealkit_modcook") != std::string::npos);
+    put("n/assets/models/rock.glb.mkmodel", "cooked");
+    TEST_CHECK(game::makeModPack(dir + "/n", dir + "/out/n.pak", r, error));
 }
 
 TEST_CASE(game, gym_protocol) {
@@ -330,6 +542,23 @@ TEST_CASE(game, project_file) {
     TEST_CHECK(q.settings.name == "Old" && q.settings.engine == p.settings.engine && q.gameFields == p.gameFields &&
                q.unknownFields == p.unknownFields && q.header == p.header);
     removeFile(path);
+
+    // Render defaults (docs/DECISIONS.md 2026-12-17): no automatic resolution drop, Forward+ switches on by itself above 64 lights
+    {
+        const game::ProjectSettings defaults;
+        TEST_CHECK(!defaults.dynamicResolution && defaults.forwardPlus == game::ForwardPlusSetting::Auto);
+        TEST_CHECK(defaults.forwardPlusAutoLights == 64 && defaults.forwardPlusMaxLights == 4096);
+        // On is read by name, and survives a save; the old `forwardPlus true` is not a name, so the item keeps its default
+        TEST_CHECK(writeTextFile(path, "name T\nforwardPlus On\nforwardPlusMaxLights 9000\n"));
+        game::ProjectFile on;
+        TEST_CHECK(game::loadProjectFile(path, on));
+        TEST_CHECK(on.settings.forwardPlus == game::ForwardPlusSetting::On && on.settings.forwardPlusMaxLights == 9000);
+        TEST_CHECK(writeTextFile(path, "name T\nforwardPlus true\n"));
+        game::ProjectFile old;
+        TEST_CHECK(game::loadProjectFile(path, old));
+        TEST_CHECK(old.settings.forwardPlus == game::ForwardPlusSetting::Auto);
+        removeFile(path);
+    }
 
     // All engine items are hash-excluded: only hash targets go into the content hash
     game::ProjectSettings other = q.settings;
