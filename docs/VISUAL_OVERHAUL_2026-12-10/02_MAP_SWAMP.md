@@ -1,5 +1,7 @@
 # 02. 새 맵 "달그늘 늪 (Moonmire)" 구조
 
+> **상태 (2026-12-19):** 부분 구현. 이 계획의 맵은 Moonmire로 만들어져 시작 씬이 됐고(`art/maps/make_moonmire.py`, `assets/scenes/moonmire.scene`), 구조는 그 뒤 `08_MAP_REDESIGN.md` 1~4단계로 재설계됐다. 이 문서의 수치(크기, 구역, 랜드마크 배치)는 계획 당시 값이고 지금 맵과 다를 수 있다(맵 반폭 `MAP_X, MAP_Z = 59.0, 47.0`). 가마솥 개수 등 규칙은 규칙 v3 기준이다.
+
 도면: `art/maps/moonmire_draft.html`. 생성 스크립트는 `art/maps/make_moonmire_scene.py`(새로, `make_academy_scene.py`의 출력 형식·검사 재사용).
 
 ## 1. 설정 (세계관 연결)

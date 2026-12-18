@@ -1,5 +1,7 @@
 # 04. 에셋 팩 "Moonmire Pack"
 
+> **상태 (2026-12-19):** 부분 구현. 약 150종 계획 중 1차 25종이 만들어졌다(`art/swamp/make_swamp_pack.py`, `assets/models/environment/swamp/`; `docs/START_HERE.md` 순서 7). 나머지는 안 만들었다.
+
 에셋 스토어에 올릴 팩을 만든다는 기준: **일관된 스타일, 이름 규칙, 변형, LOD, 충돌 프록시, 미리보기 시트**까지 갖춘 묶음. 약 150종(변형 포함 약 330개 메시).
 
 ## 1. 공통 규칙

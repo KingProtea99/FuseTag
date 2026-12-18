@@ -6,6 +6,8 @@ Genre references: asymmetric chase-and-survive games (Dead by Daylight and simil
 
 Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same content: `docs/RULES_V2.md`). **Rules v3 (2026-12-14, `docs/RULES_V3.md`) override this document** where they differ: herbs, herb missions, healing others and cabinets are gone; shared cauldron progress, exit gates, the collapse, the hatch and crows are new. The sections below still describe v2 for the parts v3 keeps.
 
+> **Checked against the code (2026-12-19):** parts marked **(v2, not in the game)** below are rules `source/sim/` no longer has. `Tuning.h` has no `healRange`, `healMultiplier`, `gatherTime`, `sourceStock`, `stockRespawn`, `droppedHerbLife`, `cabinetEnter` or `cabinetOpen`, and `assets/tables/` has no herb table. v3 values live in `Tuning.h` (`cauldronsNeeded`, `brewTime`, `collapseTime`, `gateOpenTime`, `kickTime`, `kickPenalty`, `hatchSurvivors`).
+
 ## Setup
 
 | Item | Value |
@@ -28,11 +30,11 @@ Each player picks (sent as a loadout, `source/sim/Loadout.h`):
 3. **One mobility perk**: active only while a survivor.
 4. **One wildcard perk**: active only while a survivor.
 
-Tagger form: basic attack (left click) + one fixed cooldown ability per set. Survivor form: three fixed herbs needed to escape.
+Tagger form: basic attack (left click) + one fixed cooldown ability per set. Survivor form: brews the shared cauldrons and walks out through an exit gate or the hatch (v2: three fixed herbs needed to escape; not in the game).
 
 ## Winning and match end
 
-- **Free for all.** Escaping through a cauldron is a confirmed win for that player.
+- **Free for all.** Escaping is a confirmed win for that player: through an open exit gate or the hatch since v3 (v2: by stirring a cauldron alone).
 - The match ends when no survivors are left (all escaped, or only the 2 taggers remain), or when the 10 minutes run out.
 - Everyone who hasn't escaped at the end (the 2 taggers and any survivors left) **loses**.
 - **Endgame shortening**: the moment 2 or fewer survivors are left, remaining time is cut to 3 minutes if it is longer.
@@ -52,22 +54,22 @@ Healthy ──hit──▶ Vulnerable ──hit──▶ Downed ──tagger hol
 | Vulnerable | One more hit downs you. After 40 s back to Healthy (a hit restarts the timer) |
 | Downed | Crawls very slowly, no interactions, blocks no one. After 20 s stands up as Vulnerable |
 
-- **Healing**: another survivor holding E next to you makes your recovery timer run 3× faster (downed ≈ 7 s, vulnerable ≈ 13 s). More helpers don't stack past 3×.
+- **Healing (v2, not in the game; v3: a survivor recovers by time only, Second Wind speeds it up)**: another survivor holding E next to you makes your recovery timer run 3× faster (downed ≈ 7 s, vulnerable ≈ 13 s). More helpers don't stack past 3×.
 - A hit survivor gets 1.5× speed for 2 s.
-- The healer stands still while holding E (within `healRange`, 1.5 m). Injured survivors may heal each other.
+- (v2, not in the game) The healer stands still while holding E (within `healRange`, 1.5 m). Injured survivors may heal each other.
 
 ## Role swap
 
 A swap happens in two ways:
 
 - **Grabbing a downed survivor**: the tagger holds E for 1 s within 1.5 m of a downed survivor. It cancels if the tagger leaves the range, is stunned by a magic barrier, or is pushed away by another survivor's body (or the downed survivor crawls out of range). The tagger can keep moving while holding E, so following a crawler keeps the grab going.
-- **Cabinet catch**: a tagger opens a cabinet with a survivor inside → instant swap, whatever the survivor's state.
+- **Cabinet catch (v2, not in the game: v3 removed cabinets)**: a tagger opens a cabinet with a survivor inside → instant swap, whatever the survivor's state.
 
 On the swap tick:
 
 - **Caught survivor → tagger**: turns into their set's tagger form, held in place for `tagHold` (3 s). The ability cooldown is **reset** every time (usable as soon as `tagHold` ends).
 - **Tagger → survivor**: their set's survivor form, **Healthy**, `escapeBoost` (3 s at 1.5× speed), and `tagBackImmunity` (10 s) against the new tagger.
-- The caught survivor's herbs **drop on the spot**; their cauldron progress resets to 0. The new survivor starts with no herbs and 0 progress.
+- (v3) Cauldron progress belongs to the cauldron, so a swap leaves it as it is. (v2, not in the game: the caught survivor's herbs dropped on the spot and their personal progress reset to 0.)
 - Everyone gets a swap notice (banner + top portraits).
 
 ## Tagger basic attack (left click)
@@ -94,7 +96,9 @@ On the swap tick:
 
 ## Herbs and cauldrons (escape)
 
-### Herbs
+> **v3 (checked 2026-12-19):** herbs, sources and dropped herbs do not exist any more. Cauldron progress is shared and stays on the cauldron; the goal is `cauldronsNeeded` finished cauldrons, then power to the exits (`docs/RULES_V3.md` 3 and 4). The "Herbs" subsection and the herb bullets of "Cauldrons" below are v2.
+
+### Herbs (v2, not in the game)
 
 - 6 herbs; each survivor form needs a fixed 3. Each herb has a **fixed source** on the map.
 - **Gathering**: hold E at a source for 4 s to get one. Stopping keeps that source's gather progress.
@@ -106,12 +110,12 @@ On the swap tick:
 ### Cauldrons
 
 - 2–3 per map. **One user at a time**.
-- Only a survivor holding all three herbs can stir. Stirring **alone for 14 s** escapes.
-- **Progress is personal**: it stays when you let go and carries over to any cauldron (reset only by a role swap).
+- (v2, not in the game) Only a survivor holding all three herbs can stir. Stirring **alone for 14 s** escapes. v3: anyone can stir, `brewTime` (70 s alone) fills the cauldron, and escaping is through an exit gate.
+- (v2; v3: progress is on the cauldron and any survivor continues it) **Progress is personal**: it stays when you let go and carries over to any cauldron (reset only by a role swap).
 - While stirring, the cauldron shows a light pillar and bubbling sound: the position is given away.
 - **Timing check**: every 5–9 s the check is announced (ring and a chime), `skillWarn` (0.6 s) later a needle sweeps (`skillNeedle`, 1.6 s); press Space in the success zone (`skillZone`, 0.26 s, starting 40–85% into the sweep). Presses during the warning are ignored. The first 0.06 s of the zone (`skillGreat`) is a great: +2% progress and a different sound. Pressing early or not at all fails.
   - Fail: explosion sound heard map-wide + progress paused for 3 s.
-- **Interference**: another survivor or a tagger can body-push the stirrer away, or **kick** the cauldron (hold E 1 s) → forced stop + the stirrer loses 15% progress. A kicked cauldron can't be used for 5 s.
+- **Interference**: another survivor or a tagger can body-push the stirrer away, or (v3: taggers only) **kick** the cauldron (hold E 1 s) → forced stop + the stirrer loses 15% progress. A kicked cauldron can't be used for 5 s.
 - A tagger hitting the stirrer stops them (progress kept). The stirrer stands still while holding E (`cauldronRange`, 1.8 m); a kicker may move.
 
 ### Statues (after escaping)
@@ -127,14 +131,14 @@ On the swap tick:
 | Object | Survivor | Tagger |
 |---|---|---|
 | **Window** | Vault: 0.9 s while running (loud), 1.6 s walking | 1.7 s |
-| **Cabinet** | Enter 1 s → hidden. Exit 1 s | Open 2 s. A survivor inside → **instant role swap** (any state). Hiding is a big gamble |
+| **Cabinet** (v2, removed in v3) | Enter 1 s → hidden. Exit 1 s | Open 2 s. A survivor inside → **instant role swap** (any state). Hiding is a big gamble |
 | **Magic barrier** | Raise in 0.3 s → translucent wall across the passage; a tagger standing there is stunned 2 s. Survivors then pass through in 1.2 s | Can't pass. Breaks it in 2.5 s; a broken barrier is gone (single use) |
 
 - Window: hold E within `vaultReach` of either face to vault; once started it finishes on its own. One user per window; the body leaves physics during the vault, so it can't be pushed off it (a hit or a down lands it at once). A running survivor's vault is loud (`Vault` event value 1).
-- Cabinet: the door side is a field of the object; hold E in front of the door. Entering, leaving and opening each take the cabinet for that time (one user). A hidden survivor can't be seen, hit, healed or grabbed.
+- (v2, removed in v3) Cabinet: the door side is a field of the object; hold E in front of the door. Entering, leaving and opening each take the cabinet for that time (one user). A hidden survivor can't be seen, hit, healed or grabbed.
 - Barrier: raising it pushes anyone standing in it out to their side; taggers there are stunned (no moving, attacking or interacting). Several survivors may pass at once.
 
-**Known limit**: lockstep gives every peer the full state, so being hidden in a cabinet is only a rendering rule. A modified client could see who is inside, and with instant swaps that matters more than before. Accepted; noted in `docs/ENGINE_NOTES.md`.
+(v2 context; cabinets are gone, but the same holds for footprints shown only to taggers.) **Known limit**: lockstep gives every peer the full state, so being hidden in a cabinet is only a rendering rule. A modified client could see who is inside, and with instant swaps that matters more than before. Accepted; noted in `docs/ENGINE_NOTES.md`.
 
 ## Perks
 
@@ -146,7 +150,7 @@ Tagger perks belong to the player and work whenever they are a tagger. Boil Over
 
 | Perk | Effect |
 |---|---|
-| Quick Hands | Opening cabinets 50% faster (strong with instant cabinet swaps: tune in playtests) |
+| Quick Hands | v3: shortens the tagger's cauldron kick time (v2: opening cabinets 50% faster) |
 | Sealing Sill | After the tagger who has it vaults a window, that window is sealed for survivors for 15 s (taggers still cross it). 60 s cooldown per window |
 | Boil Over | A failed cauldron timing check shows that cauldron to taggers for 5 s, and the pause becomes 6 s instead of 3 s |
 | Hunter's Eye | Footprints last 50% longer |
@@ -166,12 +170,14 @@ Tagger perks belong to the player and work whenever they are a tagger. Boil Over
 |---|---|
 | Lightweight | Footprints fade 50% faster |
 | Dead Hard | While Vulnerable and running, press Space → withstand attacks for 0.5 s (a hit doesn't change your state) → exhausted |
-| Herb Sense | See your herbs' sources and their stock through walls |
+| Herb Sense | v2 name. v3 `Brew Sense`: see the progress of every cauldron through walls (`assets/tables/perks.table`) |
 | Steady Hands | Cauldron timing success zone 50% wider; fail pause halved |
 
-## Character sets (first version: 4)
+## Character sets (first version: 4; `assets/tables/sets.table` now has 8)
 
-### Herbs and sources (map: Magic Academy at Night)
+> **Checked 2026-12-19:** `sets.table` also has `wind` (Gust, 22 s), `mirror` (Decoy, 30 s), `bell` (Toll, 28 s) and `book` (Seal Note, 25 s). Survivor forms need no herbs in v3.
+
+### Herbs and sources (v2, not in the game; map: Magic Academy at Night)
 
 | Herb | Source |
 |---|---|
@@ -184,7 +190,7 @@ Tagger perks belong to the player and work whenever they are a tagger. Boil Over
 
 Each herb is needed by exactly two sets.
 
-| Set | Tagger form / ability (cooldown) | Survivor form / herbs |
+| Set | Tagger form / ability (cooldown) | Survivor form / herbs (v2) |
 |---|---|---|
 | Flame | Fire Witch / **Firewall**: a wall of fire ahead that blocks for 5 s (30 s) | Apprentice Alchemist / Embermoss, Moonpetal, Mandrake |
 | Frost | Ice Knight / **Frost Field**: 4 m area slows survivors 30% for 8 s (25 s) | Apprentice Knight / Frostroot, Moonpetal, Wispbloom |
@@ -200,9 +206,9 @@ Ability key: right click.
 | `move` / `look` | WASD / mouse |
 | `run` (hold) / `runToggle` | Shift / unbound. Survivors walk (quiet, no footprints) unless running; taggers always move at their own speed |
 | `crouch` | Ctrl |
-| `primary` | Left click. Survivor: hold to gather, stir, heal, kick a cauldron. Tagger: attack (hold = lunge) |
+| `primary` | Left click. Survivor: hold to stir a cauldron or open a powered exit gate (v2 also: gather, heal). Tagger: attack (hold = lunge) |
 | `secondary` | Right click. Tagger: set ability |
-| `fast` | Space. Survivor: window, cabinet, barrier, timing check. Tagger: window, cabinet, barrier break; hold for grab and cauldron kick |
+| `fast` | Space. Survivor: window, barrier, timing check, the hatch. Tagger: window, barrier break; hold for grab and cauldron kick (v2 also: cabinet) |
 | `activePerk` | E. Activated perks (Dead Hard) |
 | `ping` | Middle click |
 
@@ -212,13 +218,13 @@ The input carries these buttons as they are (`GameInput.buttons`, `sim/World.h`)
 
 HUD today: top left the goal, remaining survivors, my herbs and cauldron progress; top right the time; bottom left everyone's state; bottom right my three perks (gray while they don't work in my role) and the tagger's ability or my exhaustion; right middle the event feed; bottom center the interaction prompts (key + action, from `sim/Interact.h`) and hold progress; center the timing check and a crosshair dot; the role banner shows in the top third for 2.5 s at match start and after a swap.
 
-Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: `docs/ART_DIRECTION.md` (night-ink base, square thin-glass panels, saturation only for meaning: tagger = crimson, survivor = teal, escaped = gold; colors only as `$tokens` from `assets/ui/theme.ui`).
+Shared engine flow (title → menu → lobby → loading → match → results → lobby). Style: `docs/ART_DIRECTION.md` (night-ink base, square thin-glass panels, saturation only for meaning: tagger = purple (`tagger` #8A4DE0 in `assets/ui/theme.ui`; first drafted as crimson), survivor = teal, escaped = gold; colors only as `$tokens` from `assets/ui/theme.ui`).
 
-- **Lobby / loadout**: player color, 4 set cards + 3 perk slots. The last choice is the default.
+- **Lobby / loadout**: 8 set cards + 3 perk slots (no player colors).  The last choice is the default.
 - **Top portrait bar**: 8 portraits, the 2 taggers left and survivors right, with state icons (healthy / vulnerable / downed / escaped = statue icon with gold frame). Time left in the middle.
 - **Bottom center ability bar**:
   - Tagger: basic attack, ability (radial cooldown + key), tagger perk icon.
-  - Survivor: 3 herb slots (empty/filled), mobility perk (exhaustion gauge), wildcard perk, personal cauldron progress.
+  - Survivor: (v2: 3 herb slots,) mobility perk (exhaustion gauge), wildcard perk, personal cauldron progress.
 - **Crosshair ring**: progress of gathering, stirring, healing, swapping, breaking barriers. The cauldron timing check also runs on this ring (needle + success zone).
 - **World markers**: sources of my herbs (stock count), cauldrons (in use / kicked), dropped herbs (only for those who need them), pings.
 - **Statue choice**: on escape, 3 statue cards + 5 s timer in the middle of the screen.
@@ -232,14 +238,16 @@ Shared engine flow (title → menu → lobby → loading → match → results �
 | Matches / escapes | Matches played, matches escaped (won) |
 | Fastest escape | Overall best + best per set |
 | Tagger stats | Total hits, downs, swaps (grabs + cabinet catches) |
+
+> **Checked 2026-12-19:** `source/app/SaveData.h` only saves `matchesStarted`, `lobbyChoice`, `perkTagger`, `perkMobility`, `perkWildcard` and `playerName`. The escape counts, fastest escape and tagger stats above are not implemented (ROADMAP M6).
 | Last loadout | Set and 3 perks; the default on the next loadout screen |
 
 ## Bots
 
 Built on the nav grid like the coop sample's chasers:
 
-- Tagger: chase the nearest visible survivor, follow footprints, grab the downed, check cabinets it passes, head for cauldrons being stirred.
-- Survivor: go to the needed herb sources → a cauldron, flee when inside a terror radius, use windows and barriers, heal downed survivors nearby.
+- Tagger: chase the nearest visible survivor, follow footprints, grab the downed, head for cauldrons being stirred (v2 also: check cabinets).
+- Survivor: go to a free cauldron (v2: via the needed herb sources) or an open exit gate, flee when inside a terror radius, use windows and barriers. v3 bots do not heal.
 - Statue: move in front of nearby taggers to block them.
 
 ## Tuning keys (draft)
@@ -251,29 +259,31 @@ Built on the nav grid like the coop sample's chasers:
 | `taggerCount` | 2 | Taggers |
 | `vulnerableToHealthy` | 40 | Vulnerable → Healthy (s) |
 | `downedToVulnerable` | 20 | Downed → Vulnerable (s) |
-| `healMultiplier` | 3 | Recovery rate while healed |
+| `healMultiplier` | 3 | (v2, not in `Tuning.h`) Recovery rate while healed |
 | `swapHoldTime` / `swapRange` | 1.0 / 1.5 | Swap hold time, distance |
 | `tagHold` / `escapeBoost` / `tagBackImmunity` | 3 / 3 / 10 | Protection right after a swap |
 | `attackRange` / `lungeTime` | 2.5 / 0.6 | Basic attack |
 | `attackArc` / `attackHeight` / `lungeSpeed` / `cooldownSpeed` | 0.5 / 1.5 / 1.5 / 0.4 | Attack cone (cos), height reach (m), lunge speed ×, speed × during recovery |
-| `healRange` / `startHold` | 1.5 / 3 | Healing distance (m), starting taggers held (s) |
+| `healRange` / `startHold` | 1.5 / 3 | `healRange` is v2 and gone; `startHold`: starting taggers held (s) |
 | `hitCooldown` / `missCooldown` | 2.5 / 1.5 | Attack recovery |
 | `hitBoostMul` / `hitBoostTime` | 1.5 / 2 | Speed boost for a hit survivor |
 | `survivorRun` / `walk` / `crouch` / `crawl` | 4.0 / 2.26 / 1.13 / 0.7 | Movement speeds |
 | `taggerSpeed` / `statueSpeed` | 4.6 / 3.0 | Movement speeds |
 | `terrorRadius` / `footprintLife` | 24 / 7 | Information |
-| `gatherTime` / `sourceStock` / `stockRespawn` | 4 / 3 / 45 | Herb gathering |
-| `droppedHerbLife` | 60 | Dropped herb returns to its source |
+| `gatherTime` / `sourceStock` / `stockRespawn` | 4 / 3 / 45 | (v2, not in `Tuning.h`) Herb gathering |
+| `droppedHerbLife` | 60 | (v2, not in `Tuning.h`) Dropped herb returns to its source |
 | `stirTime` / `skillCheckEvery` / `skillFailPause` | 14 / 5–9 / 3 | Cauldron |
 | `kickPenalty` / `kickLockout` | 0.15 / 5 | Kicking |
 | `gatherRange` / `pickupRange` / `cauldronRange` | 1.6 / 1.0 / 1.8 | Reach (m) |
 | `skillWarn` / `skillNeedle` / `skillZone` / `skillGreat` | 0.6 / 1.6 / 0.26 / 0.06 | Timing check warning, needle sweep, success zone and great part (s); `skillZoneFrom`/`To` 40/85 (%), `skillGreatBonus` 2 (% of stirTime) |
 | `statueMass` | 30 | Statue weight (kg; characters are 80) |
 | `statueChoiceTime` | 5 | Statue look choice |
-| `cabinetEnter` / `cabinetOpen` | 1 / 2 | Cabinet |
+| `cabinetEnter` / `cabinetOpen` | 1 / 2 | (v2, not in `Tuning.h`) Cabinet |
 | `exhaustTime` | 40 | Exhaustion |
 
 ## Code changes from the fuse version
+
+> **Checked 2026-12-19:** this table is the 2026-12-07 migration. `source/sim/` has no `Fuse.cpp`, `Hide.cpp`, `Items.cpp` or `Props.cpp`; v3 added `Cauldrons.cpp`, `Exits.cpp`, `Crows.cpp`, and removed cabinet and herb code.
 
 | Now | v2 |
 |---|---|

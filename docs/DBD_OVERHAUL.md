@@ -5,6 +5,8 @@
 > 장르 참고는 Dead by Daylight(이하 DbD)의 **조작 관례와 화면 배치**까지. 이름·아이콘·아트·문구는 가져오지 않는다 (기존 원칙 유지).
 > 기존 DESIGN.md의 "UI = Deadlock 배치"는 이 문서의 7장으로 대체한다.
 
+> **정정 (2026-12-19):** 맨 위 "8번·9번·10번은 남음"은 일부 낡았다. `docs/ROADMAP.md` "DbD overhaul"에서 8번(`art/blender/import_pack.py`)과 9번(어깨 너머 카메라, KayKit 8세트 폼)은 [x]이고, 10번의 로비 3D 무대(`scenes/lobby.scene`)와 결과 화면은 아직 없다(`assets/scenes/`에 `lobby.scene` 없음). 1·7장의 색·스타일은 `docs/ART_DIRECTION.md`가 대체한다는 점은 그대로다.
+
 ## 0. 요약
 
 | # | 문제 | 원인 (코드 확인) | 해결 방향 | 장 |

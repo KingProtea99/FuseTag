@@ -6,16 +6,16 @@ The fuse version (rewritten 2026-12-07) is in git history up to `efaccfe`. Its f
 
 ## How to work
 
-- **Done means**: `build.bat` OK, `mp_test.ps1 -Clients 3 -Ticks 900` PASS (and `-Headless -Clients 3 -Ticks 3000` for rule changes), scenario tests in `tests/` pass, and a screen capture checked by eye. A milestone is done when all its items are and a short play session with bots feels right.
+- **Done means**: `build.bat` OK, `mp_test.ps1 -Clients 3 -Ticks 900` PASS (and `-Headless -Clients 3 -Ticks 3000` for rule changes), scenario tests in `tests/` pass, `tests/check_replays.ps1` says `REPLAY ok` for every `replays/*.rec` (re-record on purpose changes), and a screen capture checked by eye. A milestone is done when all its items are and a short play session with bots feels right.
 - **Commits**: one local commit per item. Changing `sim/`, tuning, scenes or tables changes replays and scenarios: re-record and update them in the same commit.
 - **Where things go** (engine `docs/CODING_MODEL.md` "Where to put numbers"):
   - Rules and anything that decides who wins → `sim/` + `Tuning` (`assets/game.tuning`). Deterministic, in the content hash.
   - Rows of the same shape (character sets, perks, statue looks) → tables in `source/sim/Tables.h` + `assets/tables/`.
   - Per-map values (cauldrons, exits, hatches, windows, barriers) → scene objects (`sim/Objects.h`).
-  - **All game feel and visuals** → `view/` + `ViewTuning` (`assets/view.tuning`) or `assets/feedback.table`. The simulation only reports *what happened* through `world.events`; it never waits on an animation.
+  - **All game feel and visuals** → `view/` + `ViewTuning` (`assets/view.tuning`) or `assets/game.feedback`. The simulation only reports *what happened* through `world.events`; it never waits on an animation.
   - Anything bots or perks read (footprints, cauldron noise, terror radius checks, crows) lives in `sim/`, even if only one role sees it on screen.
 - **Hidden information** is a rendering rule only (lockstep shares all state): footprints shown only to taggers, Brew Sense, statue disguise. Accepted; noted in `ENGINE_NOTES.md`.
-- **Engine is frozen for v1.0** (fix-only since v0.9). Game feel is built in `view/` with what the renderer already exposes (feedback table, `render::instanceFlash`, view-side `PointLight`s, instance transforms, material rim/emissive/dissolve, Toon + outline, post, camera fov). Generally useful finds go in `ENGINE_NOTES.md` as v1.x candidates.
+- **The engine is treated as frozen for this game** (fix-only since v0.9; the engine itself stays a 0.x beta with no planned 1.0, engine `docs/DECISIONS.md` 2026-11-23). Game feel is built in `view/` with what the renderer already exposes (feedback table, `render::instanceFlash`, view-side `PointLight`s, instance transforms, material rim/emissive/dissolve, Toon + outline, post, camera fov). Generally useful finds go in `ENGINE_NOTES.md` as v1.x candidates.
 - **Budget**: minimum spec is Intel 11th-gen Xe at 1280×720. Every visual milestone ends with `FuseTag.exe --benchmark 30` on the busiest scene: ≥ 60 fps, GPU within the project budget, ≤ 4 point lights per object.
 - **Accessibility**: every shake, flash, hit stop and strobe goes through the feedback table or reads the player settings (`gameplay.shakeScale`, `flashScale`, `hitStop`). Heartbeat and cauldron light pulses stay under 3 big brightness changes per second.
 
@@ -153,7 +153,7 @@ Graybox art still; a muted video of a match reads clearly.
 
 - Decided 2026-12-10: the swamp map replaces the academy as map 1 (`docs/VISUAL_OVERHAUL_2026-12-10/`, plan `art/maps/moonmire_draft.html`).
 - [x] 2026-12-14 built (`docs/VISUAL_OVERHAUL_2026-12-10/07_EXECUTION_2026-12-14.md`): one heightmap terrain with the layered terrain material and height fog (MkRender), the asset pack batch 1 (25 models, `art/swamp/`), `art/maps/make_moonmire.py` writes the scene, terrain, splat and scatter; it is the start scene.
-- [ ] Left (07 §6.3): commit the engine side (MkRender, modules), shadow cost (done 2026-12-17: `shadowDistance 30` in `mealkit.project`, 7.4 → 6.8 ms avg, shadow pass 3.05 → 2.6 ms on Intel MTL/Linux; map size and cascades cost more quality than they save; instance no-shadow flag would need an engine change), swamp window/barrier looks, camera in tight spaces, a human playtest. The academy items below are kept for a later map 2 rebuilt with the swamp kit.
+- [ ] Left (07 §6.3): commit the engine side (MkRender, modules), shadow cost (done 2026-12-17: `shadowDistance 30` in `mealkit.project`, 7.4 → 6.8 ms avg, shadow pass 3.05 → 2.6 ms on Intel MTL/Linux; map size and cascades cost more quality than they save; instance no-shadow flag would need an engine change), (swamp window and barrier looks are done: `assets/models/environment/swamp/swamp_window.glb` and `swamp_barrier.glb`, placed by `art/maps/make_moonmire.py`), camera in tight spaces, a human playtest. The academy items below are kept for a later map 2 rebuilt with the swamp kit.
 
 ### Former map 1: Magic Academy at Night (now map 2 candidate)
 

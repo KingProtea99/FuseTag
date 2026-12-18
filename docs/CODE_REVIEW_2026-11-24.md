@@ -2,6 +2,8 @@
 
 Static scan of `source/` against the engine's `docs/CODING_MODEL.md`. Done with `grep` only: no build, no `check.ps1`, no SimCheck run. No rule violations were found; the items below are things to look at.
 
+> **Correction (2026-12-19):** Re-checked against the current `source/`. Item 1 (`thread_local` buffers in `view/Draw.cpp`): none left. Item 2: `sim/Props.cpp` no longer exists (removed with the fuse items); `sim/Bots.cpp` remains. Item 4: the `kObjectLabel` strings in `sim/Objects.h` are English now ("Match area", "Cauldron", "Window", ...). Under "Structure": `app/Flow.cpp` is 459 lines and `view/Juice.cpp` 242. Item 3 was not rechecked.
+
 ## Result
 
 - No `new`/`delete`/smart pointers. `sim/` pointers are short-lived `const Pawn*` lookups from `Pool` (`playerPawn(s, slot)`); nothing stores an object pointer.

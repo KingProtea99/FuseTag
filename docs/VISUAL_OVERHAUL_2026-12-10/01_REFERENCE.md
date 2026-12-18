@@ -1,5 +1,7 @@
 # 01. 레퍼런스: DbD Backwater Swamp 조사 + 자료집
 
+> **상태 (2026-12-19):** 조사·자료집 계획 문서로 끝남(기록). 구현 상태는 `README.md`와 `07_EXECUTION_2026-12-14.md`.
+
 ## 1. 조사 결과 (2026-12-10, 출처 표기)
 
 Backwater Swamp는 DbD의 렐름(맵 묶음)으로 맵 2개(The Pale Rose, Grim Pantry)로 되어 있다. 2016-12 "Of Flesh and Mud" 챕터로 나왔고 색은 "진흙 갈색 + 바랜 회색", 배경은 바이유(미국 남부 늪)로 추정된다. [BS]

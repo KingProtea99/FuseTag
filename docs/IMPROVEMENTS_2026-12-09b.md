@@ -5,6 +5,8 @@
 > 맵 도면: [`art/maps/academy_v2_draft.html`](../art/maps/academy_v2_draft.html) (평면도, 단면도, 구역표).
 > 용어: **기절 = Downed**, **취약 = Vulnerable(부상)**, **스턴 = 결계에 막힌 술래의 경직**.
 
+> **정정 (2026-12-19):** "초안, 검토 대기"와 "1차 … 미커밋"은 낡았다. 1차와 2차 모두 구현·커밋 끝(`3ee6e31`, 2026-12-10). 이 문서의 약초·캐비닛 관련 항목은 규칙 v3에서 없어졌다(`docs/RULES_V3.md` 2절). 학원 맵 도면 `art/maps/academy_v2_draft.html`은 있으나 시작 씬은 이제 `scenes/moonmire.scene`이다.
+
 ## 0. 요약
 
 | # | 요청 | 지금 코드 | 해결 방향 | 장 |

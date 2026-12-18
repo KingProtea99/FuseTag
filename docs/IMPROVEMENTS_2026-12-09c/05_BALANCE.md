@@ -1,5 +1,7 @@
 # 05. 게임 플레이와 밸런스 (요청 3-1, 3-2)
 
+> **상태 (2026-12-19):** 구현·커밋됨(`docs/START_HERE.md` 1절 표, 커밋 `3ee6e31`·`9a2c0c0`; 항목별 대조는 안 함). 밸런스 항목 중 약초·개인 진행·캐비닛에 관한 서술은 규칙 v3(`docs/RULES_V3.md`)로 바뀌었다.
+
 값은 `assets/game.tuning`(필드 선언 `source/sim/Tuning.h`), 퍽은 `assets/tables/perks.table`. 바꾸면 콘텐츠 해시가 바뀐다.
 
 ## 1. 이동 속도 (+1.1%, 결정 1)

@@ -1,5 +1,7 @@
 # 06. 도구·워크플로우·엔진 선행 작업
 
+> **상태 (2026-12-19):** 부분 구현. 엔진 선행 작업 표(E1~E6) 중 E1 메시 충돌(엔진 P6, 엔진 `docs/CHANGELOG.md` "Model mesh collision (2026-12-14)")과 E3 높이 안개(엔진 P7, `render/ModelDraw.h` `heightFog`)는 엔진에 들어갔다. E2·E4·E5·E6은 확인하지 못했다. 에디터 MCP 연결은 `tools/MealKit-MCP`로 있다.
+
 ## 1. 지금 파이프라인 (확인한 것)
 
 - 맵: `make_academy_scene.py`가 충돌 박스 + `academy_visual.json` → `make_map_meshes.py`(Blender)가 월드 UV 메시. **박스에서 출발**하는 구조라 결과도 박스.

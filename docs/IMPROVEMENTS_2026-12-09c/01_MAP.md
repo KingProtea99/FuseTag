@@ -1,5 +1,7 @@
 # 01. 맵 구조와 추격 동선 (요청 1-1, 1-2, 1-4)
 
+> **상태 (2026-12-19):** 늪 개편안(`../VISUAL_OVERHAUL_2026-12-10/02_MAP_SWAMP.md`)이 대신했다. 이 문서의 학원 맵(`scenes/academy.scene`)은 남아 있지만 시작 씬은 `scenes/moonmire.scene`이다. 끼임·틈·막다른 길 검사 아이디어(3절)만 늪 맵 생성기에서 재사용한다.
+
 대상: `assets/scenes/academy.scene`(생성 스크립트 `art/maps/make_academy_scene.py`, 검사 `art/maps/check_academy_nav.py`, 도면 `art/maps/academy_v2_draft.html`).
 결과물: `art/maps/academy_v3_draft.html`(평면도·단면도·층 연결표) → 스크립트 수정 → 씬 재생성.
 
