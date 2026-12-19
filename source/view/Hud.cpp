@@ -270,7 +270,7 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
         const Pawn* other = slot < state.playerCount && slot != local && p.connected && p.role != Role::Escaped ? playerPawn(state, slot) : nullptr;
         bool visible = other && seenOnMap(world, *mine, me, *other, look);
         // Crows at the last stage give an idle survivor away to taggers (rules v3)
-        if (other && me.role == Role::Tagger && p.role == Role::Survivor && p.crows >= 3) visible = true; // const-ok: the last stage
+        if (other && me.role == Role::Tagger && p.role == Role::Survivor && crowStage(state, slot) >= 3) visible = true; // const-ok: the last stage
         // Ominous Aura (a tagger's perk): survivors stirring a cauldron past `amount` of brewTime flash on the map for a moment every `time`
         if (const PerkKind* aura = me.role == Role::Tagger ? perkOf(world, local, PerkEffect::OminousAura) : nullptr; aura && other && p.role == Role::Survivor &&
             p.action == Action::Stir && p.actionTarget < state.cauldronCount &&
@@ -439,9 +439,10 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const loc::S
     else
         vm.objective = strings.format("hud.objective.brew", {{"done", std::to_string(vm.brewedCount)}, {"need", std::to_string(vm.brewNeeded)}});
     if (me->role == Role::Survivor) {
-        vm.crows = me->crows;
-        vm.crowWarn = me->crows > 0;
-        vm.crowIcon = "ui/icons/crow_" + std::to_string(std::clamp(me->crows, 1u, 3u)) + ".png"; // const-ok: three stages
+        const u32 crows = crowStage(state, local);
+        vm.crows = crows;
+        vm.crowWarn = crows > 0;
+        vm.crowIcon = "ui/icons/crow_" + std::to_string(std::clamp(crows, 1u, 3u)) + ".png"; // const-ok: three stages
     }
     const u32 statueRows = world.tables.statues.size();
     if (vm.choosingStatue) {

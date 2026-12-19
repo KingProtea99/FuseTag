@@ -99,6 +99,7 @@ void resetRound(World& world) {
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
         mealkit::reflect::resetRoundFields(p); // the MEALKIT_ROUND_FIELDs of PlayerSlot: healthy survivors, no timers
+        resetCrows(s, slot);                   // and the crows component
         Pawn* pawn = s.pawns.get(p.pawn);
         if (pawn && pawn->ghost) setGhost(world, slot, false);
         refreshBody(world, slot); // knocked or downed last round: back on its feet

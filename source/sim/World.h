@@ -255,10 +255,7 @@ MEALKIT_STRUCT(PlayerSlot) {
     MEALKIT_ROUND_FIELD(f32, perkBoostMul, 1.0f, "퍽 가속 배율");
     MEALKIT_ROUND_FIELD(bool, leapPending, false, "도약: 착지하면 가속");
     MEALKIT_ROUND_FIELD(bool, quickLatch, false, "스페이스를 뗄 때까지 새 동작을 시작하지 않음 (탭 한 번에 한 동작)");
-    // Crows (sim/Crows.cpp): idle survivors draw crows; the last stage shows them to taggers
-    MEALKIT_ROUND_FIELD(u32, idleTicks, 0, "까마귀: 의미 있는 행동 없이 지난 틱");
-    MEALKIT_ROUND_FIELD(u32, crows, 0, "까마귀 단계 (0 = 없음, 3 = 술래에게 보임)");
-    MEALKIT_ROUND_FIELD(Vec3, crowAnchor, {}, "까마귀: 이동 거리를 재는 기준 지점");
+    // Crows (sim/Crows.cpp): a game.crows component of each Player in state.parts, read with crowStage
     MEALKIT_ROUND_FIELD(u32, crouchTicks, 0, "그림자 걸음: 앉아 있은 틱");
     MEALKIT_ROUND_FIELD(TickTimer, shadow, {}, "그림자 걸음: 앉아서 달리는 동안");
     MEALKIT_ROUND_FIELD(TickTimer, deadHard, {}, "데드하드: 공격을 버티는 동안");
@@ -485,6 +482,7 @@ struct World {
 const Pawn* playerPawn(const WorldState& state, u32 slot); // nullptr while waiting to respawn
 bool aliveInRound(const PlayerSlot& slot);                 // connected and not escaped
 bool isTagger(const PlayerSlot& slot);
+u32 crowStage(const WorldState& state, u32 slot);               // crows around a player: 0 = none, 3 = visible to taggers (sim/Crows.cpp)
 bool isSurvivor(const PlayerSlot& slot);                   // connected survivor (any health)
 bool botDriven(const World& world, u32 slot);              // a bot seat, or a player whose input asks for the bot AI
 void warnUnreachable(World& world);                        // map check after the nav bake: logs places bots can't reach

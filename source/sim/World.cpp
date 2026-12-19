@@ -202,6 +202,7 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
 
     // Module composition and flow rows (before loadScene, which fills the zone and timer components)
     std::vector<std::string> errors;
+    systems.stepByGame({"game.crows"}); // updateCrows steps it where the crow rule sits among the others
     if (systems.setup(composition, {"Player", "RuleZone", "RuleTimer"}, state.parts, errors)) systems.setFlow(tables.flow, errors);
     for (const std::string& error : errors) MEALKIT_ERROR("%s", error.c_str());
 

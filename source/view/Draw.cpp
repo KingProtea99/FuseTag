@@ -230,15 +230,16 @@ void drawEffects(const World& world, const WorldState& current, u32 local, const
     for (u32 slot = 0; slot < current.playerCount; ++slot) {
         const PlayerSlot& p = current.slots[slot];
         const Pawn* pawn = playerPawn(current, slot);
-        if (p.crows == 0 || !pawn || p.role != Role::Survivor) continue;
-        const u32 birds = p.crows * 2u; // const-ok: two birds a stage
+        const u32 stage = crowStage(current, slot);
+        if (stage == 0 || !pawn || p.role != Role::Survivor) continue;
+        const u32 birds = stage * 2u; // const-ok: two birds a stage
         for (u32 k = 0; k < birds; ++k) {
             const f32 a = time * (1.2f + 0.15f * static_cast<f32>(k)) + static_cast<f32>(k) * 2.4f; // const-ok: wing speeds, spread
             const f32 r = 0.9f + 0.25f * static_cast<f32>(k % 3u);                                  // const-ok: circle radii
             const Vec3 at = pawn->position + Vec3{std::sin(a) * r, 1.7f + 0.2f * std::sin(a * 2.0f), std::cos(a) * r}; // const-ok: above the head
             out.add(box, {at, j.crowColor.value, quatFromAxisAngle({0, 1, 0}, a), Vec3{0.32f, 0.05f, 0.12f}, 0}); // const-ok: a bird's wings
         }
-        if (tagger && p.crows >= 3) // const-ok: the last stage
+        if (tagger && stage >= 3) // const-ok: the last stage
             out.add(box, {pawn->position + Vec3{0.0f, 4.0f, 0.0f}, j.revealColor.value, Quat{}, Vec3{0.3f, 8.0f, 0.3f}, render::instanceFlash(0, 0.4f + 0.4f * pulse)}); // const-ok: a tall marker
     }
 }

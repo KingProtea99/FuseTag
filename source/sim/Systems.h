@@ -45,7 +45,9 @@ void updateExits(World& world);             // gate opening, escapes through ope
 void stopOpening(World& world, u32 slot);   // the gate is free again (called by cancelAction)
 
 // Crows.cpp
-void updateCrows(World& world);             // idle survivors draw crows; stage 3 shows them to taggers
+void updateCrows(World& world);             // idle survivors draw crows; stage 3 shows them to taggers (the game.crows system)
+void clearCrows(WorldState& state, u32 slot);     // idle time and stage to 0 (roles swapped)
+void resetCrows(WorldState& state, u32 slot);     // everything back to the defaults (a new round)
 
 // Escape.cpp
 void escape(World& world, u32 slot);        // out through a gate or the hatch: role escaped, statue look choice starts

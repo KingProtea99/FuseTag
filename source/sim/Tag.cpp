@@ -48,10 +48,10 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
     cancelAction(world, survivor);
     const Vec3 at = (pawnAt(s, tagger) + pawnAt(s, survivor)) * 0.5f;
     // Both start fresh (the cauldrons keep their progress: it is shared)
+    clearCrows(s, tagger);
+    clearCrows(s, survivor);
     for (PlayerSlot* p : {&from, &to}) {
         p->stirPause = {};
-        p->idleTicks = 0;
-        p->crows = 0;
         p->skillStart = 0;
         p->perkBoost = {};
         p->shadow = {};

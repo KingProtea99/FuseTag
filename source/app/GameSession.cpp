@@ -463,7 +463,7 @@ void GameSession::debugUi(game::GameContext& ctx) {
                 ImGui::TableNextColumn();
                 ImGui::Text("%u", p.setId);
                 ImGui::TableNextColumn();
-                ImGui::Text("%u", p.crows);
+                ImGui::Text("%u", crowStage(s, i));
                 ImGui::TableNextColumn();
                 ImGui::Text("%.1fs", static_cast<f32>(p.brewed) / static_cast<f32>(world.tickRate));
                 ImGui::TableNextColumn();

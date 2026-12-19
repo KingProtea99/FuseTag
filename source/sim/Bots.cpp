@@ -251,7 +251,7 @@ void think(World& world, u32 self, const Pawn& pawn) {
         const u32 standing = nearest(world, self, pawn, upD2, [&](const PlayerSlot& o, u32 slot) {
             if (!isSurvivor(o) || o.health == Health::Downed || (o.immuneFrom == self && !o.immune.ready(s.tick))) return false;
             const Pawn* op = playerPawn(s, slot);
-            return op && (o.crows >= 3 || canSee(world, pawn, *op)); // const-ok: the crows' last stage gives them away
+            return op && (crowStage(s, slot) >= 3 || canSee(world, pawn, *op)); // const-ok: the crows' last stage gives them away
         });
         // Grab the downed when it's at least as close as anyone standing (or nobody is)
         const bool grab = downed != kNoSlot && (standing == kNoSlot || downD2 <= upD2);

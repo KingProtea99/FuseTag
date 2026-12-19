@@ -109,11 +109,7 @@ MEALKIT_STRUCT(Tuning) {
     MEALKIT_FIELD(mealkit::Ticks, collapseTime, mealkit::Ticks::seconds(120.0f), "붕괴: 출구가 처음 열리면 남은 시간을 이만큼으로 (초)");
     MEALKIT_FIELD(mealkit::u32, hatchSurvivors, 1, "비상 출구: 남은 생존자가 이 이하면 열림 (0이면 끔)");
     MEALKIT_FIELD(mealkit::f32, hatchRange, 1.5f, "비상 출구로 뛰어드는 거리 (m)");
-    // Crows (sim/Crows.cpp): idle survivors draw crows; at the last stage taggers see them
-    MEALKIT_FIELD(mealkit::Ticks, crowStage1, mealkit::Ticks::seconds(30.0f), "까마귀 1단계: 의미 있는 행동 없이 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, crowStage2, mealkit::Ticks::seconds(45.0f), "까마귀 2단계 (초)");
-    MEALKIT_FIELD(mealkit::Ticks, crowStage3, mealkit::Ticks::seconds(60.0f), "까마귀 3단계: 술래에게 위치가 보임 (초)");
-    MEALKIT_FIELD(mealkit::f32, crowMoveDistance, 10.0f, "까마귀: 기준 지점에서 이만큼 움직이면 의미 있는 행동 (m)");
+    // Crows: settings of the game.crows system in assets/game.compose (sim/Crows.cpp)
     // Escape and statues
     MEALKIT_FIELD(mealkit::Ticks, statueChoiceTime, mealkit::Ticks::seconds(5.0f), "조형물 고르는 시간 (초, 지나면 첫 번째)");
     MEALKIT_FIELD(mealkit::f32, statueMass, 30.0f, "조형물 질량 (kg, 가벼워서 밀린다)");

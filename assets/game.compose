@@ -4,6 +4,12 @@
 kind Player
   # speed effects that rules put on a player
   use game.speed
+  # idle survivors draw crows (stepped by sim/Crows.cpp where the crow rule sits among the others)
+  use game.crows
+    stage1 30
+    stage2 45
+    stage3 60
+    moveDistance 10
 
 kind RuleZone
   use objects.trigger
@@ -16,3 +22,4 @@ order
   objects.trigger
   objects.timer
   flow
+  game.crows
