@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.59; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/asset/ModelCache.h"
@@ -61,7 +61,8 @@ using HeadlessSession = session::LocalSession;
 bool startHeadlessSession(HeadlessSession& session, const MatchOptions& options, u64 seed);
 void printFinal(u32 tick, u64 hash, bool desynced);
 void printFinalState(const reflect::TypeInfo& type, const void* state); // --final-state
-// --state-trace: "T <tick>" then one "path value" line per field (bool, int, uint, float, enum by number); same path names whatever the layout
+// --state-trace: "T <tick>" then one "path value" line per field (bool, int, uint, float, enum by number; containers by slot or
+// label: pools, component stores); same path names whatever the layout
 std::FILE* openStateTrace(const std::string& path);
 void writeStateTrace(std::FILE* file, u32 tick, const reflect::TypeInfo& type, const void* state);
 // --query: one "QUERY {json}" line with the state and tuning fields (all, or only the paths/subtrees in paths)

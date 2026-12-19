@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.59; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/Reflect.h"
