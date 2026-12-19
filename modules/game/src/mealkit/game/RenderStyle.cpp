@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/RenderStyle.h"
 
 #include "mealkit/core/Log.h"
@@ -12,9 +12,23 @@ constexpr u32 kMaxRampWidth = 1024; // only the first row of the ramp is used. L
 } // namespace
 
 bool applyRenderStyle(const ProjectSettings& settings, render::Renderer& renderer, RenderStyleState& state) {
+    renderer.setTaa(settings.taa, settings.taaFeedback);
+    renderer.setProbeGi(settings.probeGi, {settings.probeGiCenterX, settings.probeGiCenterY, settings.probeGiCenterZ}, {settings.probeGiHalfX, settings.probeGiHalfY, settings.probeGiHalfZ},
+                        settings.probeGiPerFrame, settings.probeGiIntensity);
+    renderer.setVolumetricFog(settings.volumetricFog, settings.volumetricFogDensity, 0.5f, settings.volumetricFogDistance, settings.volumetricFogHeightFalloff);
+    renderer.setShadowCache(settings.shadowCache);
+    renderer.setScreenSpaceReflections(settings.screenSpaceReflections, settings.screenSpaceReflectionsIntensity, settings.screenSpaceReflectionsDistance);
+    renderer.setMotionBlur(settings.motionBlur, settings.motionBlurShutter);
+    renderer.setDepthOfField(settings.depthOfField, settings.depthOfFieldFocus, settings.depthOfFieldBlur);
     renderer.setLightsPerObject(settings.pointLightsPerObject); // just a few values, so passed every time
-    renderer.setShadows({settings.shadows, settings.shadowCascades, settings.shadowMapSize, settings.shadowDistance});
+    renderer.setShadows({settings.shadows, settings.shadowCascades, settings.shadowMapSize, settings.shadowDistance, settings.shadowLocalSlots, settings.shadowLocalSize, settings.shadowSunSoftness});
     renderer.setSoftParticles(settings.softParticles && renderer.softParticlesSupported());
+    renderer.setDecals(settings.decals); // no supported() test: drawDecals does nothing without the scene depth (WebGPU), and the scene may not exist yet here
+    renderer.setAmbientOcclusion(settings.ambientOcclusion, settings.ambientOcclusionRadius, settings.ambientOcclusionStrength, settings.ambientOcclusionSamples, settings.ambientOcclusionGtao); // like decals: no supported() test
+    renderer.setLightShafts(settings.lightShafts, settings.lightShaftsIntensity, settings.lightShaftsLength);
+    renderer.setContactShadows(settings.contactShadows, settings.contactShadowsLength, settings.contactShadowsStrength, settings.contactShadowsSteps);
+    renderer.setHatching(settings.hatching, settings.hatchingSpacing, settings.hatchingStrength, settings.hatchingThreshold);
+    renderer.setEdgeOutline(settings.edgeOutline, settings.edgeOutlineWidth, settings.edgeOutlineThreshold, {0.02f, 0.02f, 0.03f}, settings.edgeOutlineOpacity);
     render::ForwardPlusSettings forwardPlus;
     const bool supported = renderer.forwardPlusSupported();
     forwardPlus.enabled = supported && settings.forwardPlus == ForwardPlusSetting::On;

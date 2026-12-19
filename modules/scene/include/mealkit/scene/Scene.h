@@ -1,4 +1,4 @@
-// Vendored copy of module-scene 0.3.16; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-scene 0.3.19; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/core/SystemRegistry.h"
@@ -39,6 +39,10 @@ MEALKIT_STRUCT(PointLightFields) {
     MEALKIT_FIELD(Color, color, (Color::rgb(255, 214, 160)), "Light color");
     MEALKIT_FIELD(f32, intensity, 3.0f, "Intensity");
     MEALKIT_FIELD(f32, range, 6.0f, "Range (m)|gizmo=radius");
+    MEALKIT_FIELD(f32, spotAngle, 0.0f, "Spot cone half angle (degrees, 0 = point light; points along the object's +z)");
+    MEALKIT_FIELD(f32, spotSoftness, 0.3f, "Spot edge softness (0..1 of the angle)");
+    MEALKIT_FIELD(f32, lightSize, 0.0f, "Light radius for soft shadow edges (m, 0 = fixed filter; costs more per lit pixel)");
+    MEALKIT_FIELD(bool, castShadow, false, "Casts shadows (needs shadowLocalSlots > 0 in the project settings; a spot takes 1 shadow tile, a point light 6)");
 };
 
 // Fields of reverb zones: while the listener is inside the box (the smallest one if several), buses with reverb use these values

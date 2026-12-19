@@ -1,5 +1,5 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine online-eos 0.2.0 v0.2.2 9664ecde33db1f847f0d9a45e53aaf7c18791f23 https://github.com/MealKit-Engine/module-online
+source engine online-eos 0.2.0 v0.3.0 273244494d3ee6f866b091f00035e5ec4b5753e2 https://github.com/MealKit-Engine/module-online
 02d5ba0b49d08274c856656df0623e60ffd50b74be3ecc02d18e318ed6535846  module.txt
 ac7bfa1acf312b3fb31fee3afc17ada2572c2a0a1c1f01dd1c261d1659eee399  src/mealkit/online/EosCredentials.h.in
 2a0f495e294933ecf1573ae0ffc70a5c3cc556adfa5c670f66d1c1fbb9fb3249  src/mealkit/online/OnlineEOS.cpp

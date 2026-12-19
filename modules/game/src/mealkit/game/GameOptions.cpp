@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/GameOptions.h"
 
 #include "mealkit/game/ProjectSettings.h"
@@ -54,6 +54,8 @@ void printGameUsage(const char* name, bool headless) {
                     "  --test <file>          run a scenario test (tests/*.scenario) and check state values\n"
                     "  --update-expected      with --test: rewrite the == values in the file with the current results\n"
                     "  --write-kinds          write build/editor/kinds.txt and systems.txt (for MkRender) and exit\n"
+                    "  --state-trace <file>   with --replay-inputs: write every state value (\"path value\", enums too) every N ticks, to compare a refactor by field name\n"
+                    "  --state-trace-every <n> tick interval of --state-trace (default 30; the last tick is always written)\n"
                     "  --final-state          print the state numbers at the last tick (STATE path value)\n"
                     "  --query                print one JSON line at the last tick: QUERY {\"tick\",\"hash\",\"state\":{path:text},\"tuning\":{...}} (needs --exit-tick)\n"
                     "  --query-path <path>    with --query: only this field or subtree (repeatable)\n"
@@ -70,6 +72,7 @@ void printGameUsage(const char* name, bool headless) {
                 "  --vsync <0|1>          vertical sync (default 1)\n"
                 "  --fps <n>              frame cap when vsync is off\n"
                 "  --render-scale <s>     fixed 3D resolution scale 0.25-1 (dynamic resolution off)\n"
+                "  --quality <0-2>        graphics preset: 0 Low, 1 Medium, 2 High (over the player setting)\n"
                 "  --size <w> <h>         window size\n"
                 "  --debug                enable the D3D12 debug layer\n"
                 "  --gpu-capture          load RenderDoc or PIX if installed; F11 captures the next frame (development builds)\n"
@@ -95,6 +98,11 @@ void printGameUsage(const char* name, bool headless) {
                 "  --make-mod <folder>    pack a mod folder (assets/... and mod.info) into <id>.pak and exit; see docs/MODDING.md\n"
                 "  --mod-out <file.pak>   with --make-mod: where to write the mod pack\n"
                 "  --new-mod <name>       write <name>/mod.info and <name>/assets/ to start a mod from, and exit\n"
+                "  --publish-mod <pack>   upload a mod pack (from --make-mod) to the Steam Workshop and exit; needs Steam running (docs/MODDING.md)\n"
+                "  --workshop-id <n>      with --publish-mod: update this Workshop item (default: make a new, private one and print its id)\n"
+                "  --workshop-preview <f> with --publish-mod: the item's image (PNG/JPG)\n"
+                "  --workshop-note <text> with --publish-mod: the change note\n"
+                "  --workshop-public      with --publish-mod: visible to everyone, not only the author\n"
                 "  --list-mods            list the packs in the mods folder and what became of each (loaded, disabled, skipped), and exit\n"
                 "  --list-moddable        list the game's files a mod can replace (simulation files marked), and exit\n"
                 "  --extract-asset <path> write the game's own file, a folder of them or `all` out of its pack (to start a mod from), and exit\n"
@@ -155,6 +163,8 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--test" && headless && next(v)) o.testPath = v;
         else if (a == "--update-expected" && headless) o.updateExpected = true;
         else if (a == "--write-kinds" && headless) o.writeKinds = true;
+        else if (a == "--state-trace" && headless && next(v)) o.stateTracePath = v;
+        else if (a == "--state-trace-every" && headless && next(v)) o.stateTraceEvery = u32Of(v) ? u32Of(v) : 1u;
         else if (a == "--final-state" && headless) o.finalState = true;
         else if (a == "--query" && headless) o.query = true;
         else if (a == "--query-path" && headless && next(v)) o.queryPaths.push_back(v);
@@ -167,6 +177,7 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--headless") continue; // the shipping exe's main already split it off
         else if (a == "--vsync" && next(v)) w.vsync = std::atoi(v) != 0, w.windowGiven = true;
         else if (a == "--render-scale" && next(v)) w.renderScale = static_cast<f32>(std::atof(v));
+        else if (a == "--quality" && next(v)) w.quality = std::clamp(std::atoi(v), 0, 2);
         else if (a == "--fps" && next(v)) w.fpsCap = std::atof(v), w.windowGiven = true;
         else if (a == "--size" && i + 2 < argc) {
             w.windowGiven = true;
@@ -214,6 +225,11 @@ bool parseGameArgs(int argc, char** argv, MatchOptions& o, WindowOptions* window
         else if (a == "--project-set" && i + 2 < argc) addProjectOverride(argv[i + 1], argv[i + 2]), i += 2;
         else if (a == "--make-mod" && next(v)) w.makeModFolder = v;
         else if (a == "--mod-out" && next(v)) w.makeModOut = v;
+        else if (a == "--publish-mod" && next(v)) w.publishMod = v;
+        else if (a == "--workshop-id" && next(v)) w.workshopId = std::strtoull(v, nullptr, 10);
+        else if (a == "--workshop-preview" && next(v)) w.workshopPreview = v;
+        else if (a == "--workshop-note" && next(v)) w.workshopNote = v;
+        else if (a == "--workshop-public") w.workshopPublic = true;
         else if (a == "--new-mod" && next(v)) w.newModName = v;
         else if (a == "--list-mods") w.listMods = true;
         else if (a == "--list-moddable") w.listModdable = true;

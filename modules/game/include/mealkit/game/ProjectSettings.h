@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/asset/Budget.h"
@@ -116,6 +116,7 @@ MEALKIT_STRUCT(ProjectSettings) {
     // Mods (docs/DECISIONS.md 2026-12-16): mount the *.pak files in <user folder>/mods after the game's own packs. They change what the simulation
     // reads only if both sides have them (the content hash decides); skins and sounds need no match
     MEALKIT_VIEW_FIELD(bool, modsFolder, true, "Load packs from the mods folder");
+    MEALKIT_VIEW_FIELD(bool, workshopMods, true, "Load the Steam Workshop mods the player subscribed to (needs modsFolder and the Steam backend)");
     MEALKIT_VIEW_FIELD(bool, modelStreaming, true, "Load models in the background (a box shows until ready)");
     MEALKIT_VIEW_FIELD(f32, modelStreamBudgetMs, 2.0f, "Model streaming: GPU upload time per frame (ms)");
     // Point lights (docs/ROADMAP.md stage 2): lights used per object (1..8). More makes the pixel shader heavier
@@ -125,6 +126,10 @@ MEALKIT_STRUCT(ProjectSettings) {
     MEALKIT_VIEW_FIELD(u32, shadowCascades, 2, "Shadow cascades (1-2)");
     MEALKIT_VIEW_FIELD(u32, shadowMapSize, 1024, "Shadow map size (px)");
     MEALKIT_VIEW_FIELD(f32, shadowDistance, 40.0f, "Shadow distance (m)");
+    // Spot and point light shadows (render::ShadowSettings::localSlots/localSize): tiles of the local shadow atlas (0 = none, no cost), a spot light with castShadow takes 1, a point light 6
+    MEALKIT_VIEW_FIELD(u32, shadowLocalSlots, 0, "Local light shadow tiles (0-24; spot 1, point 6)");
+    MEALKIT_VIEW_FIELD(u32, shadowLocalSize, 512, "Local light shadow tile size (px)");
+    MEALKIT_VIEW_FIELD(f32, shadowSunSoftness, 0.0f, "Soft sun shadow edges: sun angular radius (degrees, 0 = off, about 1.5 looks soft)");
     // Forward+ (docs/DECISIONS.md 2026-12-17, render::ForwardPlusSettings): a compute pass lists the point lights of each cluster of the view, so a
     // scene can have thousands of lights instead of the nearest few per object (without it: 255 per frame, forwardPlusMaxLights with it). Off = never,
     // On = always, Auto (default) = only in frames with more than forwardPlusAutoLights lights (it leaves below 90% of that), so a scene with few
@@ -137,6 +142,75 @@ MEALKIT_STRUCT(ProjectSettings) {
     // Soft particles (docs/ROADMAP.md visual feedback C): particles whose .fx has softDepth fade out where they meet a surface. Needs the scene depth
     // to be read, so it is off by default; ignored where Renderer::softParticlesSupported() is false
     MEALKIT_VIEW_FIELD(bool, softParticles, false, "Soft particles (fade where particles meet surfaces)");
+    // Decals (docs/ROADMAP.md visual feedback A): game.feedback rows with a `decal` image leave pictures projected onto the surfaces at the event
+    // position. Costs one draw call and one box per decal, and keeps the scene depth like soft particles do, so it is off by default; ignored where
+    // Renderer::decalsSupported() is false
+    MEALKIT_VIEW_FIELD(bool, decals, false, "Decals (feedback pictures projected on surfaces)");
+    // Ambient occlusion (docs/ROADMAP.md visual feedback B): darkens creases and contact points in the main view (half resolution, four fullscreen draws,
+    // about 0.7 ms at 720p on integrated graphics with the default 8 samples). Keeps the scene depth like decals do, so it is off by default; ignored where
+    // Renderer::ambientOcclusionSupported() is false. The radius is in world units
+    MEALKIT_VIEW_FIELD(bool, ambientOcclusion, false, "Ambient occlusion (darker creases and contact points)");
+    MEALKIT_VIEW_FIELD(f32, ambientOcclusionRadius, 0.6f, "Ambient occlusion: radius (world units)");
+    MEALKIT_VIEW_FIELD(f32, ambientOcclusionStrength, 1.0f, "Ambient occlusion: strength (0-4)");
+    MEALKIT_VIEW_FIELD(u32, ambientOcclusionSamples, 8, "Ambient occlusion: samples per pixel (4-16; about 0.06 ms each at 720p)");
+    // Probe volume global illumination (prototype, render::Renderer::setProbeGi): off by default; a fixed 8 x 4 x 8 grid of ambient cubes over the box around the center
+    // (half sizes below, in meters), refreshed a few probes per frame from small scene renders. Surfaces inside the box take their ambient light from it. Needs compute
+    MEALKIT_VIEW_FIELD(bool, probeGi, false, "Probe volume GI (colored bounce light and darker covered corners in a box around the center; about +0.9 ms at 2 probes per frame, +0.25 ms for each more; nothing while the scene stands still)");
+    MEALKIT_VIEW_FIELD(f32, probeGiCenterX, 0.0f, "Probe GI: box center x (m)");
+    MEALKIT_VIEW_FIELD(f32, probeGiCenterY, 2.0f, "Probe GI: box center y (m)");
+    MEALKIT_VIEW_FIELD(f32, probeGiCenterZ, 0.0f, "Probe GI: box center z (m)");
+    MEALKIT_VIEW_FIELD(f32, probeGiHalfX, 12.0f, "Probe GI: box half size x (m)");
+    MEALKIT_VIEW_FIELD(f32, probeGiHalfY, 3.0f, "Probe GI: box half size y (m)");
+    MEALKIT_VIEW_FIELD(f32, probeGiHalfZ, 12.0f, "Probe GI: box half size z (m)");
+    MEALKIT_VIEW_FIELD(u32, probeGiPerFrame, 2, "Probe GI: probes refreshed per frame (1-16; each is six small scene draws)");
+    MEALKIT_VIEW_FIELD(f32, probeGiIntensity, 1.0f, "Probe GI: strength of the bounce light (0-4)");
+    // The player's graphics preset (settings screen: Low, Medium, High) cuts the opt-in features below down per frame (render::Renderer::setQualityLevel); High is every
+    // feature as set here. A game where shadows or fog decide what a player sees locks the preset so every peer sees the same
+    MEALKIT_VIEW_FIELD(bool, qualityLock, false, "Lock the graphics preset at High (the player's Low and Medium choices are ignored)");
+    // Volumetric fog (render::Renderer::setVolumetricFog): off by default. Needs compute; adds to the classic fog, so keep that thin
+    MEALKIT_VIEW_FIELD(bool, volumetricFog, false, "Volumetric fog (light scattering through haze: sun shafts, glowing lights; about +0.4 ms)");
+    MEALKIT_VIEW_FIELD(f32, volumetricFogDensity, 0.02f, "Volumetric fog: density (1/m, 0.01-0.05 is light haze)");
+    MEALKIT_VIEW_FIELD(f32, volumetricFogDistance, 60.0f, "Volumetric fog: distance covered (m)");
+    MEALKIT_VIEW_FIELD(f32, volumetricFogHeightFalloff, 0.0f, "Volumetric fog: thinning with height (1/m, 0 = uniform)");
+    // Shadow cache (render::Renderer::setShadowCache): off by default. Skips a shadow atlas whose casters, lights and camera did not change
+    MEALKIT_VIEW_FIELD(bool, shadowCache, false, "Shadow cache (reuses the shadow maps of a still scene, local light shadows while the camera moves; costs about 0.1 ms per 10000 instances)");
+    // Screen space reflections (render::Renderer::setScreenSpaceReflections): off by default. Skinned and translucent meshes do not reflect, quality Medium and Low switch it off
+    MEALKIT_VIEW_FIELD(bool, screenSpaceReflections, false, "Screen space reflections (shiny surfaces mirror what is on screen; about +1 ms)");
+    MEALKIT_VIEW_FIELD(f32, screenSpaceReflectionsIntensity, 1.0f, "Screen space reflections: strength (0-2)");
+    MEALKIT_VIEW_FIELD(f32, screenSpaceReflectionsDistance, 20.0f, "Screen space reflections: how far a reflection reaches (m)");
+    // Camera motion blur (render::Renderer::setMotionBlur): off by default. Moving objects blur too when the view code sets their previous transform (render::setPreviousTransform)
+    MEALKIT_VIEW_FIELD(bool, motionBlur, false, "Camera motion blur (smears the picture along camera movement; about +0.3 ms)");
+    MEALKIT_VIEW_FIELD(f32, motionBlurShutter, 0.5f, "Motion blur: fraction of the motion blurred (0-2)");
+    // Depth of field (render::Renderer::setDepthOfField): off by default. The focus distance is a fixed value here; a game that follows its player calls setDepthOfField itself
+    MEALKIT_VIEW_FIELD(bool, depthOfField, false, "Depth of field (blur in front of and behind the focus distance; about +0.5 ms)");
+    MEALKIT_VIEW_FIELD(f32, depthOfFieldFocus, 8.0f, "Depth of field: focus distance (m)");
+    MEALKIT_VIEW_FIELD(f32, depthOfFieldBlur, 6.0f, "Depth of field: largest blur radius (px, 1-24)");
+    // Temporal anti-aliasing (render::Renderer::setTaa): off by default. Camera motion only (objects moving on their own trail slightly); skipped under dynamic resolution
+    MEALKIT_VIEW_FIELD(bool, taa, false, "Temporal anti-aliasing (steadier edges and thin lines; about +0.3 ms)");
+    MEALKIT_VIEW_FIELD(f32, taaFeedback, 0.9f, "TAA history weight (0-0.98: higher is smoother and ghosts more)");
+    MEALKIT_VIEW_FIELD(bool, ambientOcclusionGtao, false, "Ambient occlusion: ground truth AO (horizon based, cleaner than the default estimator)");
+    // Sun light shafts (docs/ROADMAP.md visual feedback E): glow around objects in front of the sun, in the main view, only while the sun is on screen
+    // or just off it. Two fullscreen draws; keeps the scene depth like decals do, so it is off by default; ignored where Renderer::lightShaftsSupported() is false
+    MEALKIT_VIEW_FIELD(bool, lightShafts, false, "Light shafts (glow around objects in front of the sun)");
+    MEALKIT_VIEW_FIELD(f32, lightShaftsIntensity, 0.5f, "Light shafts: intensity (0-4)");
+    MEALKIT_VIEW_FIELD(f32, lightShaftsLength, 0.8f, "Light shafts: how far toward the sun each ray reaches (0.1-1)");
+    // Edge outline (Renderer::setEdgeOutline, shaders/Outline.hlsl): ink on silhouettes and convex creases found in the scene depth, one fullscreen draw. Keeps the scene depth
+    // like decals do, so it is off by default; ignored where Renderer::edgeOutlineSupported() is false. Particles, sprites and decals are not outlined
+    MEALKIT_VIEW_FIELD(bool, edgeOutline, false, "Edge outline (ink lines on silhouettes and creases)");
+    MEALKIT_VIEW_FIELD(f32, edgeOutlineWidth, 1.0f, "Edge outline: width in pixels (1-4)");
+    MEALKIT_VIEW_FIELD(f32, edgeOutlineThreshold, 0.5f, "Edge outline: how sharp a crease must be (0.05-4, higher = fewer inner lines)");
+    MEALKIT_VIEW_FIELD(f32, edgeOutlineOpacity, 1.0f, "Edge outline: opacity (0-1)");
+    // Contact shadows (Renderer::setContactShadows, shaders/ContactShadows.hlsl): a short screen space ray toward the sun from every sun facing pixel, for small sharp shadows the
+    // cascaded shadow maps are too coarse for. One fullscreen draw; keeps the scene depth like decals do, so it is off by default; ignored where Renderer::contactShadowsSupported() is false
+    MEALKIT_VIEW_FIELD(bool, contactShadows, false, "Contact shadows (small sharp shadows near objects)");
+    MEALKIT_VIEW_FIELD(f32, contactShadowsLength, 0.6f, "Contact shadows: ray length in meters (0.05-4)");
+    MEALKIT_VIEW_FIELD(f32, contactShadowsStrength, 0.7f, "Contact shadows: darkness (0-1)");
+    MEALKIT_VIEW_FIELD(u32, contactShadowsSteps, 12u, "Contact shadows: samples per ray (2-32)");
+    // Hatching (Renderer::setHatching): screen space diagonal lines over the dark steps of the toon ramp, so Toon shadows look drawn. Toon lighting only; no extra pass
+    MEALKIT_VIEW_FIELD(bool, hatching, false, "Hatching (drawn lines in Toon shadows)");
+    MEALKIT_VIEW_FIELD(f32, hatchingSpacing, 4.0f, "Hatching: distance between lines in pixels (2-32)");
+    MEALKIT_VIEW_FIELD(f32, hatchingStrength, 0.7f, "Hatching: how dark the lines are (0-1)");
+    MEALKIT_VIEW_FIELD(f32, hatchingThreshold, 0.6f, "Hatching: toon ramp value under which lines appear (0-1; half of it adds a second direction)");
     // Small-object distance cull (asset::ModelKindSettings::cullSize; kind = folder under assets/models/): screen size below which instances aren't drawn, 0 = off
     MEALKIT_VIEW_FIELD(f32, cullCharactersSize, asset::kDefaultKindSettings[0].cullSize, "Cull below screen size: characters");
     MEALKIT_VIEW_FIELD(f32, cullPropsSize, asset::kDefaultKindSettings[1].cullSize, "Cull below screen size: props");

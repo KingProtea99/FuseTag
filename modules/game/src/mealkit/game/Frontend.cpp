@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.21; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/game/Frontend.h"
 
 #if MEALKIT_HAS_AUDIO
@@ -27,6 +27,7 @@ void Frontend::init(const FrontendConfig& config) {
     t.ui = &m_ui;
     t.actions = &m_actions;
     t.projectLanguage = config.language.empty() ? config.projectLanguage : config.language;
+    t.lockQuality = config.lockQuality;
     m_settings.init(t, config.settingsFile);
 
     if (config.viewTuningType) m_viewTuning.open(*config.viewTuningType, config.viewTuningPath);
@@ -65,7 +66,7 @@ void Frontend::update(f64 now, f64 dt, const Input& input, bool padAllowed, Game
     } else if (!m_ui.wantsKeyboard() && ctx.window.textInputActive()) {
         ctx.window.setTextInput(false, {}, 0);
     }
-    m_settings.update(&input, dt); // settings screen actions (before game update)
+    m_settings.update(&input, dt, &m_pads.first()); // settings screen actions (before game update)
     // Subtitles (accessibility): the standard subtitle screen while a sound with subtitles is playing
 #if MEALKIT_HAS_AUDIO
     const std::vector<audio::Subtitle>& subtitles = m_config.audio->subtitles();

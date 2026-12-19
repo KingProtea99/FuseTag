@@ -1,10 +1,12 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine online 0.2.2 v0.2.2 9664ecde33db1f847f0d9a45e53aaf7c18791f23 https://github.com/MealKit-Engine/module-online
+source engine online 0.3.0 v0.3.0 273244494d3ee6f866b091f00035e5ec4b5753e2 https://github.com/MealKit-Engine/module-online
 0dcf75ba93f320da5a5231b72adbe53b82209a4d8d460ec759097b9dd4c09998  .gitattributes
-ec2a3ada0f655dd4b4a47fe4e9883eaa6612fcc8a327d1cb88327626f9ae6c79  API.txt
+33a8e0a2a0471352cf3a296851975532e8d8b6392a93b961c82b76d53bda80f3  API.txt
 642f24c95015cae78c7961aed7b3483d800443f6217af376b887c33dc5a73f9b  include/mealkit/online/Online.h
+6258f7f76f775fca7653b4e1ee8785a4bffbfdff51dd486f396769d19a55e61a  include/mealkit/online/Workshop.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-a13d00c81583e013a567955e72bba7ac77a26bcef672fafc7c2fc855721348c3  module.txt
+4ebc92d3c19feb551bc2263d90d5663529a00cb203a91a8e79b3fed4c4b35144  module.txt
 37ccdf5e9bfa44a1f1957ad8f14f453ffcf380ae8efe64545068cff4854ee0e8  src/mealkit/online/OnlineNone.cpp
 d6dd8c6d9c41c86a57b76e1424e841dfa77d79218e9f113fa4af09fd87d19cfa  src/mealkit/online/OnlineProgress.cpp
-4c0825d5085e0126a76378cd74af68a27f2bf3cd55b29f655a883242231b802d  tests/OnlineTests.cpp
+9299c979122bf7e496822f5e7e7101b96e9fd71259e09afc57472fc49234e7bf  src/mealkit/online/OnlineWorkshopNone.cpp
+e870a7be66a0f994865264b0184ca7af0d05bd5986e4a3ee1e5130fac663fe70  tests/OnlineTests.cpp

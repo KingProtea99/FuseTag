@@ -1,4 +1,4 @@
-// Vendored copy of module-asset 0.10.0; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-asset 0.12.0; change it in that repo (tools\module.ps1 update), not here.
 // Unit tests of the asset module, built into the engine's mealkit_tests (engine repo builds only; docs/ENGINE_MODULES.md "Tests").
 //   mealkit_tests --only asset
 #include <limits>
@@ -14,9 +14,9 @@
 #include "mealkit/asset/Animation.h"
 #if MEALKIT_TEST_FRONT // front end (bug reports, audio): not in the Linux/macOS headless build
 #include "mealkit/platform/ProcessPool.h"
+#endif
 #include <chrono>
 #include <thread>
-#endif
 #include "mealkit/core/Zip.h"
 #include "mealkit/jobs/Jobs.h"
 #include "mealkit/core/Clock.h"
@@ -167,9 +167,21 @@ TEST_CASE(asset, material_extras) {
     TEST_CHECK(m.outlineWidth == 0.05f && m.outlineColor[2] == 0.3f && m.rimColor[1] == 0.0f && m.windStrength == 0.1f);
 
     render::MaterialData d;
-    asset::applyMaterialExtras(R"({"mealkit_dissolve": [1, 2], "mealkit_rim": "big", "mealkit_glow": 1, "mealkit_rimColor": 2})", d,
+    asset::applyMaterialExtras(R"({"mealkit_dissolve": [1, 2], "mealkit_rim": "big", "mealkit_sparkle": 1, "mealkit_rimColor": 2})", d,
                                problems);
     TEST_CHECK(problems.size() == 4 && d.features == 0);
+    render::MaterialData g; // animated emissive: speed and flicker alone leave it off, the main key turns it on
+    std::vector<std::string> glowProblems;
+    asset::applyMaterialExtras(R"({"mealkit_glowSpeed": 2, "mealkit_glowFlicker": 0.5})", g, glowProblems);
+    TEST_CHECK(glowProblems.empty() && g.features == 0 && g.glowSpeed == 2.0f && g.glowFlicker == 0.5f);
+    asset::applyMaterialExtras(R"({"mealkit_glow": 0.8})", g, glowProblems);
+    TEST_CHECK(glowProblems.empty() && g.features == render::kMaterialGlow && g.glowDepth == 0.8f);
+    render::MaterialData s;
+    std::vector<std::string> sssProblems;
+    asset::applyMaterialExtras(R"({"mealkit_subsurfaceTint": [1, 0.2, 0.1]})", s, sssProblems);
+    TEST_CHECK(sssProblems.empty() && s.features == 0 && s.subsurfaceTint[1] == 0.2f); // color alone leaves it off
+    asset::applyMaterialExtras(R"({"mealkit_subsurface": 0.7})", s, sssProblems);
+    TEST_CHECK(sssProblems.empty() && s.features == render::kMaterialSubsurface && s.subsurfaceWrap == 0.7f);
     asset::applyMaterialExtras(nullptr, d, problems); // no extras
     asset::applyMaterialExtras("not json", d, problems);
     TEST_CHECK(problems.size() == 4 && d.features == 0);

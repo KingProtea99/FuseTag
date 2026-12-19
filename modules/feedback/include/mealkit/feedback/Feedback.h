@@ -1,4 +1,4 @@
-// Vendored copy of module-feedback 0.3.1; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-feedback 0.5.0; change it in that repo (tools\module.ps1 update), not here.
 #pragma once
 
 #include "mealkit/render/Fwd.h"
@@ -58,6 +58,17 @@ MEALKIT_STRUCT(Reaction) {
     MEALKIT_FIELD(f32, squash, 0.0f, "Object squash kick at full strength (negative squashes, positive stretches)");
     MEALKIT_FIELD(f32, squashFrequency, 5.0f, "Squash spring frequency (Hz)|showIf=squash");
     MEALKIT_FIELD(f32, squashDamping, 0.3f, "Squash spring damping (1 is no wobble)|showIf=squash");
+    MEALKIT_FIELD(std::string, decal, {}, "Decal image (PNG relative to assets, premultiplied alpha) projected on the surfaces at the event position|group=Decals");
+    MEALKIT_FIELD(f32, decalSize, 1.0f, "Decal size at full strength (m)|showIf=decal");
+    MEALKIT_FIELD(f32, decalReach, 1.5f, "Decal reach up and down through surfaces (m)|showIf=decal");
+    MEALKIT_FIELD(f32, decalSeconds, 10.0f, "Decal stays (s)|showIf=decal");
+    MEALKIT_FIELD(f32, decalFadeSeconds, 2.0f, "Decal fades out over the last (s)|showIf=decal");
+    MEALKIT_FIELD(Color, decalColor, (Color::rgb(255, 255, 255)), "Decal tint (alpha is opacity)|showIf=decal");
+    MEALKIT_FIELD(bool, decalTurn, true, "Decal turned a random amount around the vertical|showIf=decal");
+    MEALKIT_FIELD(f32, shockwave, 0.0f, "Shockwave: how far the ring bends the picture at full strength (fraction of the screen height, 0.03 is clear)|group=Distortion");
+    MEALKIT_FIELD(f32, shockwaveRadius, 6.0f, "Shockwave: radius the ring grows to (m)|showIf=shockwave>0");
+    MEALKIT_FIELD(f32, shockwaveSeconds, 0.6f, "Shockwave: time to grow and fade (s)|showIf=shockwave>0");
+    MEALKIT_FIELD(f32, shockwaveWidth, 0.35f, "Shockwave: ring width (fraction of its radius)|showIf=shockwave>0");
 };
 
 // One particle effect = assets/effects/<name>.fx (docs/DECISIONS.md 2026-10-27 "Particles use our own runtime"). A burst of particles emitted at once:
@@ -118,6 +129,18 @@ public:
     void playEffect(const std::string& name, Vec3 position, f32 strength = 1.0f);
     // Puts live particles into the draw list (the engine calls this after buildFrame, before submit)
     void addParticles(render::DrawList& out) const;
+    // Decals left by rows with a decal image (docs/ROADMAP.md visual feedback A), added to the draw list like particles. Drawn only while the project
+    // setting decals is on (Renderer::setDecals); the newest kMaxDecals stay. resolveTexture maps an image path to a bindless sprite texture index
+    // (the engine passes render::SpriteTextures::get); without one, decals are not added
+    using TextureResolver = std::function<u32(const std::string&)>;
+    void setDecalTextures(TextureResolver resolve);
+    void addDecals(render::DrawList& out) const;
+    // Shockwaves from rows with a shockwave strength (docs/ROADMAP.md visual feedback D and "Shockwave distortion"): a ring that grows from the event position and
+    // bends the picture outward (render::Distortion), fading as it grows. Scaled by the shake accessibility setting (setAccessibility), like camera shake.
+    // Needs no project setting: a frame without a live shockwave costs nothing. Main view only (MkRender)
+    void addDistortions(render::DrawList& out) const;
+    u32 shockwaveCount() const;
+    u32 decalCount() const;
     u32 particleCount() const;
 
     // Every frame (called by the engine): time, reload the table (if the file changed)

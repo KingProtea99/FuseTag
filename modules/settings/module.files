@@ -1,8 +1,8 @@
 # MealKit module files (sha256  path). tools\module.ps1 update replaces a file only while its hash matches.
-source engine settings 0.1.11 v0.1.11 bf2ec7a908fb2e3ccc26e855dd68d88c1b9ee6e9 https://github.com/MealKit-Engine/module-settings
-54ce3d0f8e8ed08f6c9d6d4e0327206761bb4a9f29040e388e0fdb3263fc8479  API.txt
-fb973d8296efcf8f3d1d86157c0a8476ff3252c62cd8b9e7374ce6244b1cd714  include/mealkit/settings/Settings.h
+source engine settings 0.2.1 v0.2.1 a8bc070d7041401040968cf57c92680d324ae1e3 https://github.com/MealKit-Engine/module-settings
+e4150776501874b635fef89a23b89263339904510b8b130c0df67fe921eb9b4a  API.txt
+04ba94cedce4ce4e10b677e94bc4f620ed95804c0dbe2de639820ca642d91f9a  include/mealkit/settings/Settings.h
 f6f4c6eac2951520252a60a045ac4a2b0f6b6c65b345021dd2870212027187eb  LICENSE
-633432b94a45a608e61923559c414b4114165c7a74254ce3e8a7a01e0ea13391  module.txt
-aebdab5239e0f19355829f08f4ad992e5fe4ad99a0408eb28649648c68d88a00  src/mealkit/settings/Settings.cpp
-aae66280e9140af8f57d5c6e2c777f567713ac07d379939a93eb29976c31ab44  tests/SettingsTests.cpp
+8d1acc49b19710bd4f278d75d711a4d3770d7a5a17f8ba9ee36f563070548cea  module.txt
+24c4e19449395468b456b246744492fabd8aae4ada63ae0c769a8ca0e9c9c327  src/mealkit/settings/Settings.cpp
+b2103dac42717c599c7dcce0fd41140dbd6c18603d9a1a689a89b8c41a429e5e  tests/SettingsTests.cpp

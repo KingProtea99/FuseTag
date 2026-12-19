@@ -1,4 +1,4 @@
-// Vendored copy of module-scene 0.3.16; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-scene 0.3.19; change it in that repo (tools\module.ps1 update), not here.
 #include "mealkit/scene/Scene.h"
 
 #include "mealkit/core/Hash.h"

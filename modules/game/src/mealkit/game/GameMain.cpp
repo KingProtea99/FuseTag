@@ -1,4 +1,4 @@
-// Vendored copy of module-game 0.2.36; change it in that repo (tools\module.ps1 update), not here.
+// Vendored copy of module-game 0.2.58; change it in that repo (tools\module.ps1 update), not here.
 // main of the shipping exe (mealkit/game/GameMain.h). The game's app/main.cpp calls it via MEALKIT_GAME_MAIN.
 //
 //   <game>.exe                         games with menus start at the title (GameInstance::menus), otherwise solo play
@@ -46,6 +46,7 @@
 #include "mealkit/platform/Socket.h"
 #if MEALKIT_HAS_NET
 #include "mealkit/online/Online.h"
+#include "mealkit/online/Workshop.h"
 #include "mealkit/platform/WebSocket.h"
 #endif
 #include "mealkit/platform/Paths.h"
@@ -55,6 +56,7 @@
 #include "mealkit/render/DrawList.h"
 #include "mealkit/rhi/GpuCapture.h"
 #include "mealkit/render/Renderer.h"
+#include "mealkit/render/Sprites.h"
 #include "mealkit/scene/Scene.h"
 
 #if MEALKIT_DEBUG_UI
@@ -300,7 +302,7 @@ void mountSortedPacks(const std::vector<std::string>& files, bool isMod, const s
 
 static std::string g_modsFolder; // the mods folder in use, empty when none is read
 
-void mountGamePacks(const std::string& explicitPack, bool mods) {
+void mountGamePacks(const std::string& explicitPack, bool mods, bool workshop) {
     modStatuses().clear();
     g_modsFolder.clear();
     std::vector<std::string> packs;
@@ -318,7 +320,43 @@ void mountGamePacks(const std::string& explicitPack, bool mods) {
     g_modsFolder = dir;
     std::vector<std::string> files;
     for (const std::string& f : listFiles(dir, ".pak")) files.push_back(dir + "/" + f);
+    std::map<std::string, u64> workshopFiles; // pack file -> Workshop item
+    std::vector<ModStatus> notReady;          // subscribed items that haven't arrived
+#if MEALKIT_HAS_NET
+    if (workshop && project.settings.workshopMods) {
+        for (const online::WorkshopItem& item : online::workshopSubscribed()) {
+            const std::string name = item.title.empty() ? "item " + std::to_string(item.id) : item.title;
+            if (item.state != online::WorkshopState::Installed) {
+                MEALKIT_INFO("Workshop: %s is %s; it mounts on the next start", name.c_str(),
+                             item.state == online::WorkshopState::Downloading ? "still downloading" : "waiting for its update");
+                ModStatus st;
+                st.id = "workshop-" + std::to_string(item.id);
+                st.title = item.title;
+                st.source = "workshop";
+                st.workshopId = item.id;
+                st.reason = item.state == online::WorkshopState::Downloading ? "Workshop item is still downloading (it mounts on the next start)"
+                                                                              : "Workshop item is waiting for its update (it mounts on the next start)";
+                notReady.push_back(std::move(st));
+                continue;
+            }
+            const std::vector<std::string> packs = listFiles(item.folder, ".pak");
+            if (packs.empty()) MEALKIT_WARN("Workshop: %s has no .pak in %s (a mod is uploaded with --publish-mod)", name.c_str(), item.folder.c_str());
+            for (const std::string& f : packs) {
+                files.push_back(item.folder + "/" + f);
+                workshopFiles[item.folder + "/" + f] = item.id;
+            }
+        }
+    }
+#else
+    (void)workshop;
+#endif
     if (!files.empty()) mountSortedPacks(files, true, readDisabledMods(dir));
+    for (ModStatus& st : modStatuses())
+        if (const auto it = workshopFiles.find(st.file); it != workshopFiles.end()) {
+            st.source = "workshop";
+            st.workshopId = it->second;
+        }
+    for (ModStatus& st : notReady) modStatuses().push_back(std::move(st));
     describeMods(gamePacks);
 }
 
@@ -333,10 +371,13 @@ int runGame(int argc, char** argv, const GameMainSpec& spec) {
     }
     if (!win.makeModFolder.empty()) return runMakeMod(win.makeModFolder, win.makeModOut);
     if (!win.newModName.empty()) return runNewMod(win.newModName);
+    if (!win.publishMod.empty()) return runPublishMod({win.publishMod, win.workshopId, win.workshopPreview, win.workshopNote, win.workshopPublic});
     if (!win.cookPath.empty()) return cookGame(win.cookPath, win.cookWeb) ? 0 : 1;
     if (std::string error; win.packPath.empty() && !downloadGamePack(spec.module->name, error))
         MEALKIT_FATAL("Cannot download the game data: %s", error.c_str()); // browser only
-    mountGamePacks(win.packPath, !win.noMods && win.extractAsset.empty()); // an extraction wants the game's own version of a file
+    // An extraction wants the game's own version of a file. Automated runs (tests, captures, benchmarks) don't log into Steam for the Workshop
+    const bool automatedRun = opt.exitTick > 0 || win.frames > 0 || win.benchmarkSeconds > 0.0;
+    mountGamePacks(win.packPath, !win.noMods && win.extractAsset.empty(), !automatedRun || win.listMods);
     if (!win.extractAsset.empty()) return runExtractAsset(win.extractAsset, win.extractTo);
     if (win.listMods) return runListMods(g_modsFolder);
     if (win.listModdable) return runListModdable();
@@ -554,6 +595,8 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
     feedback::Player feedback; // built without the audio module: no sound
     const audio::Engine* audioStats = nullptr;
 #endif
+    render::SpriteTextures decalTextures(renderer); // feedback decal images (premultiplied alpha PNGs, same loader as sprites)
+    feedback.setDecalTextures([&decalTextures](const std::string& image) { return decalTextures.get(image).index; });
 
     // View-side services: input actions (assets/input.bindings + keys rebound by the player), string tables, game UI, player settings, view tuning.
     // Automated runs (--exit-tick) use default settings and don't save (so this PC's settings don't change test results; window size from the command line)
@@ -573,6 +616,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
         c.limiter = &limiter;
         c.language = win.language;
         c.projectLanguage = project.settings.language;
+        c.lockQuality = project.settings.qualityLock;
         c.bindingsUserFile = run.playerFiles ? userFolder(project.settings) + "/" + input::kBindingsFile : std::string();
         c.settingsFile = playerFiles ? userFolderPath + "/" + settings::kSettingsFile : std::string();
         c.viewTuningType = module.viewTuningType ? module.viewTuningType() : nullptr; // reread when the file changes
@@ -580,6 +624,7 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
         front.init(c);
         if (win.openSettings) front.settings().open();
     }
+    if (win.quality >= 0) renderer.setQualityLevel(static_cast<u32>(win.quality)); // after the settings were applied (the benchmarks compare the levels)
     // Dynamic resolution: off for automated runs (tests/benchmarks) so images don't vary with GPU speed. --render-scale fixes the scale
     if (automated || win.renderScale > 0.0f) {
         const render::ResolutionSettings& r = renderer.resolution();
@@ -917,6 +962,8 @@ int runGame(MatchOptions opt, const WindowOptions& win, const GameMainSpec& spec
             drawList.clear();
             game->buildFrame(ctx, now, frame, drawList);
             feedback.addParticles(drawList); // effects from the feedback table (drawn after opaque 3D)
+            feedback.addDistortions(drawList); // rings from `shockwave` rows: only while one is alive
+            if (project.settings.decals) feedback.addDecals(drawList); // pictures left by `decal` rows (needs Renderer::setDecals, applyRenderStyle)
             front.afterBuildFrame(frame);
             frame.time = static_cast<f32>(std::fmod(now, 4096.0)); // wind sway (wraps within f32 precision)
 #if MEALKIT_DEBUG_UI
