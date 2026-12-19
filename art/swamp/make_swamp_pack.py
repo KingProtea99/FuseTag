@@ -503,21 +503,29 @@ def prop_anchor():
 def nat_pool():
     """The swamp water sheet: a disc, glossy (reflects the sky) and translucent (the bed shows through, the deep darker)."""
     import bmesh
+    # A dense grid clipped to the unit disc (the map scales it to the pond area, ~1.6 m cells at 128 m): the engine's water material moves the vertices with waves, so it needs vertices
+    # about every 1.5 m (the shortest wave is 3 m). The rim is snapped onto the circle
+    n = 80
     me = bpy.data.meshes.new("pool")
     bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, radius=1.0, segments=48)
+    bmesh.ops.create_grid(bm, x_segments=n, y_segments=n, size=1.0)
+    ext = max(max(abs(v.co.x), abs(v.co.y)) for v in bm.verts)
+    for v in bm.verts:
+        v.co.x /= ext
+        v.co.y /= ext
+    drop = [f for f in bm.faces if any(v.co.length > 1.05 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    for v in bm.verts:
+        if v.co.length > 1.0:
+            v.co *= 1.0 / v.co.length
+        v.co.z = 0.02
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.to_mesh(me)
     bm.free()
     o = K.new_object("pool", me)
     K.set_material(o, "water")
-    K.subsurf(o, 2)
     o = K.apply_all(o)
-    for v in o.data.vertices:
-        r = v.co.length
-        wob = 1 + noise.noise(Vector((v.co.x * 2, v.co.y * 2, 0.5))) * 0.22
-        v.co.x *= wob
-        v.co.y *= wob
-        v.co.z = 0.02
     K.paint(o, ground=-1)
     return [o]
 

@@ -91,7 +91,10 @@ PALETTE = {
     "brass": ((0.520, 0.360, 0.120), 0.35, 1.0, {}),
     "glass": ((0.080, 0.170, 0.160), 0.06, 0.0, {}),
     # the swamp water: translucent (glTF alphaMode BLEND, engine kMaterialBlend), so the bed shows and the deep reads darker than the bank
-    "water": ((0.060, 0.150, 0.150), 0.08, 0.0, {"alpha": 0.62}),
+    # kMaterialWater (engine: waves, Fresnel sky/probe reflection, sun glint, depth color, shoreline foam): base color + alpha = the shallow water, the deep color is the black-green of the pond
+    "water": ((0.090, 0.220, 0.210), 0.08, 0.0, {"alpha": 0.46, "mealkit_water": 0.07, "mealkit_waterWaveLength": 13.0, "mealkit_waterWaveSpeed": 0.6,
+                                                 "mealkit_waterDeepColor": (0.020, 0.075, 0.085), "mealkit_waterDepth": 1.4, "mealkit_waterFoamWidth": 0.5,
+                                                 "mealkit_waterFoam": 0.55, "mealkit_waterNormalTiling": 5.0, "mealkit_waterFlow": 0.012, "mealkit_waterReflection": 0.9}),
     "thatch": ((0.200, 0.160, 0.075), 0.95, 0.0, {"mealkit_wind": 0.03}),
     "cloth": ((0.300, 0.230, 0.150), 0.9, 0.0, {"mealkit_wind": 0.08}),
     "cloth_dye": ((0.170, 0.090, 0.200), 0.9, 0.0, {"mealkit_wind": 0.08}),
