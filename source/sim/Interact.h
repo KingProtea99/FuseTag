@@ -3,7 +3,7 @@
 #include "sim/World.h"
 
 // What the interaction buttons would start for a player right now (docs/DBD_OVERHAUL.md 5). One query for the prompts ("[LMB] Stir",
-// "[Space] Vault"): each result comes from the same selection function the system itself uses when the button is held (sim/Systems.h
+// "[Space] Vault"): each result comes from the same selection function the system itself uses when the button is held (sim/systems/*.h
 // "Interaction queries"), in the order World::step() starts them, so a prompt is never shown for something that wouldn't happen.
 // Read-only: the view calls it every frame, and nothing in the simulation depends on it.
 namespace fusetag {

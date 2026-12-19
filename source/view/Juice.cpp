@@ -1,4 +1,6 @@
 #include "view/Juice.h"
+#include "sim/Queries.h"
+#include "sim/tuning/SpeedTuning.h"
 
 #include <algorithm>
 
@@ -165,7 +167,7 @@ void Juice::update(const World& world, const std::array<Vec3, session::kMaxPlaye
     m_speedK = 0.0f;
     if (m_local < session::kMaxPlayers && has[m_local] && m_local < world.state.playerCount) {
         const PlayerSlot& me = world.state.slots[m_local];
-        const f32 base = (me.role == Role::Tagger ? world.tuning.taggerSpeed : world.tuning.survivorRun) * world.tuning.speedScale;
+        const f32 base = (me.role == Role::Tagger ? tuningOf<SpeedTuning>(world).taggerSpeed : tuningOf<SpeedTuning>(world).survivorRun) * tuningOf<SpeedTuning>(world).speedScale;
         const f32 from = base * t.speedEffectStart, to = base * std::max(t.speedEffectFull, t.speedEffectStart + 0.01f); // const-ok: no empty range
         m_speedK = std::clamp((mySpeed - from) / (to - from), 0.0f, 1.0f);
     }
@@ -174,8 +176,8 @@ void Juice::update(const World& world, const std::array<Vec3, session::kMaxPlaye
     if (m_local < session::kMaxPlayers && has[m_local] && m_local < world.state.playerCount) {
         const PlayerSlot& me = world.state.slots[m_local];
         const bool tagger = me.role == Role::Tagger;
-        const f32 run = (tagger ? world.tuning.taggerSpeed : world.tuning.survivorRun) * world.tuning.speedScale;
-        const f32 walk = tagger ? run * 0.5f : world.tuning.walk * world.tuning.speedScale; // const-ok: taggers have no walk
+        const f32 run = (tagger ? tuningOf<SpeedTuning>(world).taggerSpeed : tuningOf<SpeedTuning>(world).survivorRun) * tuningOf<SpeedTuning>(world).speedScale;
+        const f32 walk = tagger ? run * 0.5f : tuningOf<SpeedTuning>(world).walk * tuningOf<SpeedTuning>(world).speedScale; // const-ok: taggers have no walk
         runK = std::clamp((mySpeed - walk) / std::max(run - walk, 0.1f), 0.0f, 1.0f); // const-ok: no divide by zero
     }
     m_fov.update(t.fovRun * runK + (t.fovSpeed - t.fovRun) * m_speedK, t.fovFrequency, t.fovDamping, dt);

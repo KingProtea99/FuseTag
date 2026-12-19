@@ -4,7 +4,16 @@
 // gate to open starts the collapse: more than collapseTime left is cut to collapseTime.
 // The hatch: one EscapeHatch spot is picked at the start of a round (Pcg32); when hatchSurvivors or fewer survivors are left it opens,
 // and a standing survivor within hatchRange pressing Space escapes at once.
-#include "sim/Systems.h"
+#include "sim/systems/Escape.h"
+#include "sim/Queries.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/WorldBuild.h"
+#include "sim/tuning/ExitTuning.h"
+#include "sim/tuning/PawnTuning.h"
 
 #include <algorithm>
 
@@ -21,7 +30,7 @@ f32 gateDistance2(const GateSpot& g, const Vec3& p) {
 }
 
 bool inGateReach(const World& world, const Pawn& pawn, const GateSpot& g) {
-    const f32 r = world.tuning.gateReach + world.tuning.pawnRadius;
+    const f32 r = tuningOf<ExitTuning>(world).gateReach + tuningOf<PawnTuning>(world).pawnRadius;
     return gateDistance2(g, pawn.position) <= r * r && sameFloor(world, pawn, gateFloor(g));
 }
 
@@ -34,13 +43,13 @@ void openGate(World& world, u32 gate) {
     WorldState& s = world.state;
     GateSpot& g = s.gates[gate];
     g.open = true;
-    g.progress = world.tuning.gateOpenTime.value;
+    g.progress = tuningOf<ExitTuning>(world).gateOpenTime.value;
     if (g.body != mealkit::physics::kInvalidBody) world.physics.destroy(g.body);
     g.body = mealkit::physics::kInvalidBody;
     world.events.push(makeEvent(EventKind::GateOpened, kNoPlayer, g.center, static_cast<f32>(gate)));
     if (s.collapse) return;
     s.collapse = true;
-    const u32 cut = s.tick + world.tuning.collapseTime.value;
+    const u32 cut = s.tick + tuningOf<ExitTuning>(world).collapseTime.value;
     if (s.matchEnd > cut) s.matchEnd = cut;
     world.events.push(makeEvent(EventKind::CollapseStart, kNoPlayer, g.center,
                                 static_cast<f32>((s.matchEnd - s.tick) / std::max(world.tickRate, 1u))));
@@ -74,10 +83,10 @@ void placeGates(World& world) {
 
 void updateExits(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const ExitTuning& tExit = tuningOf<ExitTuning>(world);
     if (!matchPlaying(world)) return;
     // The hatch opens for the last survivors
-    if (!s.hatchOpen && s.hatch != kNoSlot && t.hatchSurvivors > 0 && survivorsLeft(s) <= t.hatchSurvivors) {
+    if (!s.hatchOpen && s.hatch != kNoSlot && tExit.hatchSurvivors > 0 && survivorsLeft(s) <= tExit.hatchSurvivors) {
         s.hatchOpen = true;
         world.events.push(makeEvent(EventKind::HatchOpened, kNoPlayer, s.hatchSpots[s.hatch], 0.0f));
     }
@@ -93,7 +102,7 @@ void updateExits(World& world) {
         }
         if (!out && s.hatchOpen && p.health != Health::Downed && (heldButtons(world, slot) & kButtonFast) != 0) {
             const Vec3& h = s.hatchSpots[s.hatch];
-            out = flatDistance2(pawn->position, h) <= t.hatchRange * t.hatchRange && sameFloor(world, *pawn, h.y);
+            out = flatDistance2(pawn->position, h) <= tExit.hatchRange * tExit.hatchRange && sameFloor(world, *pawn, h.y);
         }
         if (out) {
             escape(world, slot);
@@ -109,7 +118,7 @@ void updateExits(World& world) {
             }
             ++p.actionTicks;
             g.progress += hasteTick(world, slot) ? 2u : 1u;
-            if (g.progress >= t.gateOpenTime.value) {
+            if (g.progress >= tExit.gateOpenTime.value) {
                 const u32 gate = p.actionTarget;
                 g.user = kNoSlot;
                 p.action = Action::None;
@@ -156,7 +165,7 @@ bool hatchQuery(const World& world, u32 slot) {
     if (!s.hatchOpen || !canOpen(world, slot)) return false;
     const Pawn* pawn = playerPawn(s, slot);
     const Vec3& h = s.hatchSpots[s.hatch];
-    return flatDistance2(pawn->position, h) <= world.tuning.hatchRange * world.tuning.hatchRange && sameFloor(world, *pawn, h.y);
+    return flatDistance2(pawn->position, h) <= tuningOf<ExitTuning>(world).hatchRange * tuningOf<ExitTuning>(world).hatchRange && sameFloor(world, *pawn, h.y);
 }
 
 } // namespace fusetag

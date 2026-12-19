@@ -2,13 +2,18 @@
 // for the results). They turn into a statue: three random looks from tables/statues.table are offered and they pick one within
 // statueChoiceTime (a confirmed command, StatueChoice), the first one on timeout; meanwhile they stay where they got out. A statue can't be attacked or interact, moves at
 // statueSpeed and is light (statueMass), so it can block others but gets pushed. It stays until the match ends.
-#include "sim/Systems.h"
+#include "sim/systems/Escape.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Players.h"
+#include "sim/tuning/EscapeTuning.h"
 
 namespace fusetag {
 
 void escape(World& world, u32 slot) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const EscapeTuning& tEscape = tuningOf<EscapeTuning>(world);
     PlayerSlot& p = s.slots[slot];
     cancelAction(world, slot); // frees what they were using
     p.role = Role::Escaped;
@@ -30,8 +35,8 @@ void escape(World& world, u32 slot) {
     }
     for (u32 k = 0; k < kStatueChoices; ++k) p.statueChoices[k] = k < offered ? pool[k] : kNoSlot;
     p.statueLook = kNoSlot;
-    p.statueDeadline.start(s.tick, t.statueChoiceTime);
-    p.hold.start(s.tick, t.statueChoiceTime); // stays there while choosing
+    p.statueDeadline.start(s.tick, tEscape.statueChoiceTime);
+    p.hold.start(s.tick, tEscape.statueChoiceTime); // stays there while choosing
     setStatueBody(world, slot);
     world.events.push(makeEvent(EventKind::Escaped, static_cast<u8>(slot), pawnAt(s, slot), static_cast<f32>(p.escapeOrder)));
 }

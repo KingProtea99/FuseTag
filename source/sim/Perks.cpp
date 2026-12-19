@@ -8,9 +8,17 @@
 // Second round (docs/IMPROVEMENTS_2026-12-09b.md 5.2): Premonition and Pursuer here; Hush, Dark Affinity (Info.cpp), Second Wind, Unbreakable
 // (Health.cpp), Quiet Brew (Cauldrons.cpp), Trickster (Barriers.cpp), Last Breath (hasteTick: Health.cpp, Cauldrons.cpp, Exits.cpp), Soft Step
 // (World.cpp terrorFraction); Predator's Ear and Ominous Aura are view only.
-#include "sim/Systems.h"
+#include "sim/systems/Health.h"
+#include "sim/Queries.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
 
 #include "mealkit/core/DetMath.h"
+#include "sim/tuning/BloodlustTuning.h"
+#include "sim/tuning/PawnTuning.h"
+#include "sim/tuning/PerkTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,21 +52,22 @@ void startedRunning(World& world, u32 slot) {
 
 void landed(World& world, u32 slot, f32 fallSpeed) {
     PlayerSlot& p = world.state.slots[slot];
-    const Tuning& t = world.tuning;
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    const PerkTuning& tPerk = tuningOf<PerkTuning>(world);
     // Fall height from the landing speed: v² = 2 g h
-    const f32 g = t.gravity.y < 0.0f ? -t.gravity.y : t.gravity.y;
+    const f32 g = tPawn.gravity.y < 0.0f ? -tPawn.gravity.y : tPawn.gravity.y;
     const f32 height = g > 0.0f ? fallSpeed * fallSpeed / (2.0f * g) : 0.0f; // const-ok: v² = 2 g h
     const PerkKind* fall = perkOf(world, slot, PerkEffect::Breakfall);
     const bool breakfall = fall && ready(world, slot);
     // Landing from a height stiffens for a moment, growing with the height (the downed and statues aren't); Breakfall cuts it,
     // taggers get fallStunTaggerMul of it
-    if ((isSurvivor(p) || isTagger(p)) && p.health != Health::Downed && height >= t.fallStunHeight) {
-        const f32 span = t.fallStunHeightLong - t.fallStunHeight;
-        const f32 k = span > 0.0f ? std::min((height - t.fallStunHeight) / span, 1.0f) : 1.0f;
-        const f32 shortest = static_cast<f32>(t.fallStunTime.value);
-        f32 ticks = shortest + (static_cast<f32>(t.fallStunTimeLong.value) - shortest) * k;
-        if (isTagger(p)) ticks *= t.fallStunTaggerMul;
-        if (breakfall && isSurvivor(p)) ticks *= 1.0f - t.breakfallStunCut;
+    if ((isSurvivor(p) || isTagger(p)) && p.health != Health::Downed && height >= tPerk.fallStunHeight) {
+        const f32 span = tPerk.fallStunHeightLong - tPerk.fallStunHeight;
+        const f32 k = span > 0.0f ? std::min((height - tPerk.fallStunHeight) / span, 1.0f) : 1.0f;
+        const f32 shortest = static_cast<f32>(tPerk.fallStunTime.value);
+        f32 ticks = shortest + (static_cast<f32>(tPerk.fallStunTimeLong.value) - shortest) * k;
+        if (isTagger(p)) ticks *= tPerk.fallStunTaggerMul;
+        if (breakfall && isSurvivor(p)) ticks *= 1.0f - tPerk.breakfallStunCut;
         const u32 stun = static_cast<u32>(ticks);
         if (stun > 0) {
             cancelAction(world, slot);
@@ -106,11 +115,12 @@ bool hasteTick(const World& world, u32 slot) {
 // and then every bloodlustInterval adds a tier (bloodlustTiers at most), each bloodlustStep faster; losing the chase or a hit ends it
 static void updateChase(World& world, u32 slot) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const BloodlustTuning& tBloodlust = tuningOf<BloodlustTuning>(world);
+    const PerkTuning& tPerk = tuningOf<PerkTuning>(world);
     PlayerSlot& p = s.slots[slot];
     const Pawn* me = playerPawn(s, slot);
     u32 seen = kNoSlot;
-    f32 seenD2 = t.chaseRange * t.chaseRange;
+    f32 seenD2 = tPerk.chaseRange * tPerk.chaseRange;
     if (me && !frozen(s, slot))
         for (u32 other = 0; other < s.playerCount; ++other) {
             const PlayerSlot& o = s.slots[other];
@@ -128,8 +138,8 @@ static void updateChase(World& world, u32 slot) {
         perkUsed(world, slot, PerkEffect::Pursuer);
     p.bloodlustTicks = seen != kNoSlot ? p.bloodlustTicks + 1 : 0;
     u32 tier = 0;
-    if (t.bloodlustTiers > 0 && p.bloodlustTicks >= t.bloodlustDelay.value)
-        tier = std::min(1u + (p.bloodlustTicks - t.bloodlustDelay.value) / std::max(t.bloodlustInterval.value, 1u), t.bloodlustTiers);
+    if (tBloodlust.bloodlustTiers > 0 && p.bloodlustTicks >= tBloodlust.bloodlustDelay.value)
+        tier = std::min(1u + (p.bloodlustTicks - tBloodlust.bloodlustDelay.value) / std::max(tBloodlust.bloodlustInterval.value, 1u), tBloodlust.bloodlustTiers);
     if (tier != p.bloodlust) {
         p.bloodlust = tier;
         world.events.push(makeEvent(EventKind::Bloodlust, static_cast<u8>(slot), me ? me->position : Vec3{}, static_cast<f32>(tier)));

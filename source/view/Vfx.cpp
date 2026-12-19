@@ -1,7 +1,12 @@
 #include "view/Vfx.h"
+#include "sim/Queries.h"
 
 #include "sim/Interact.h"
-#include "sim/Systems.h"
+#include "sim/systems/Match.h"
+#include "view/ViewTuning.h"
+#include "sim/tuning/HealthTuning.h"
+#include "sim/tuning/InfoTuning.h"
+#include "sim/tuning/SwapTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -152,7 +157,7 @@ void drawVfx(const World& world, const WorldState& current, const std::array<Vec
         if (p.role == Role::Tagger) {
             f32 pulse = 1.0f, bright = 1.0f;
             if (!p.hold.ready(tick)) { // a new tagger, held in place: the aura swells and shrinks again (replaces the marker box)
-                const f32 total = static_cast<f32>(std::max(world.tuning.tagHold.value, 1u));
+                const f32 total = static_cast<f32>(std::max(tuningOf<SwapTuning>(world).tagHold.value, 1u));
                 const f32 progress = 1.0f - static_cast<f32>(p.hold.remaining(tick)) / total;
                 pulse += j.auraPulseScale * std::sin(progress * kPi);
                 bright = 1.4f; // const-ok: brighter while held
@@ -222,7 +227,7 @@ void drawVfx(const World& world, const WorldState& current, const std::array<Vec
         if (downed || stunned) {
             u32 count = 3; // const-ok: three stars
             if (downed && !stunned) {
-                const f32 total = static_cast<f32>(std::max(world.tuning.downedToVulnerable.value, 1u));
+                const f32 total = static_cast<f32>(std::max(tuningOf<HealthTuning>(world).downedToVulnerable.value, 1u));
                 count = std::clamp(static_cast<u32>(std::ceil(3.0f * static_cast<f32>(p.recover) / total)), 1u, 3u); // const-ok: never fewer than one while down
             }
             const f32 height = look.juice.starHeight * (downed ? j.downedHeight : 1.0f);
@@ -276,7 +281,7 @@ void drawVfx(const World& world, const WorldState& current, const std::array<Vec
             const f32 life = std::max(1.0f, static_cast<f32>(f.life) * (eyePerk ? eyePerk->amount : 1.0f));
             const f32 age = static_cast<f32>(tick - f.born) / life;
             const f32 fade = age <= j.footprintFadeFrom ? 1.0f : 1.0f - (age - j.footprintFadeFrom) / std::max(1.0f - j.footprintFadeFrom, 0.01f); // const-ok: no empty range
-            const bool left = ((f.born / std::max(world.tuning.footprintEvery.value, 1u)) & 1u) == 0u;
+            const bool left = ((f.born / std::max(tuningOf<InfoTuning>(world).footprintEvery.value, 1u)) & 1u) == 0u;
             const Vec3 side{-f.heading.z, 0.0f, f.heading.x};
             // Laid on the surface actually under the foot (a view-only ray), not at the capsule's bottom: on crates, ramps and steps the capsule
             // sits a little into or above the top, and a decal at a fixed height fought with the surface (docs/IMPROVEMENTS_2026-12-09b.md 1.1)

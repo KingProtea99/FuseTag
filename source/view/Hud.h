@@ -1,7 +1,6 @@
 #pragma once
 
 #include "sim/World.h"
-#include "view/ViewTuning.h"
 
 #include "mealkit/core/Reflect.h"
 #include "mealkit/input/Actions.h"
@@ -12,6 +11,9 @@
 
 // View models for game screen UI (mealkit/ui/Ui.h). The view side fills state → view model every frame, and assets/ui/*.ui binds by field name.
 namespace fusetag {
+
+struct ViewTuning;
+
 
 MEALKIT_STRUCT(ChatLineVm) {
     MEALKIT_FIELD(std::string, name, {}, "보낸 사람");

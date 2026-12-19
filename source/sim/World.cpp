@@ -1,11 +1,38 @@
 #include "sim/World.h"
+#include "sim/Tuning.h"
+#include "sim/Queries.h"
 
-#include "sim/Systems.h"
+#include "sim/systems/Abilities.h"
+#include "sim/systems/ApplyCommands.h"
+#include "sim/systems/Attack.h"
+#include "sim/systems/Barriers.h"
+#include "sim/systems/Cauldrons.h"
+#include "sim/systems/Crows.h"
+#include "sim/systems/Escape.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Push.h"
+#include "sim/systems/Rules.h"
+#include "sim/systems/Tag.h"
+#include "sim/systems/Windows.h"
+#include "sim/systems/WorldBuild.h"
 
 #include "mealkit/core/Hash.h"
 #include "mealkit/core/Log.h"
 #include "mealkit/core/Profile.h"
 #include "mealkit/scene/SceneParts.h"
+#include "sim/tuning/BarrierTuning.h"
+#include "sim/tuning/BotTuning.h"
+#include "sim/tuning/CauldronTuning.h"
+#include "sim/tuning/ExitTuning.h"
+#include "sim/tuning/HealthTuning.h"
+#include "sim/tuning/InfoTuning.h"
+#include "sim/tuning/SceneTuning.h"
+#include "sim/tuning/SwapTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +52,7 @@ mealkit::physics::BodyId staticBox(World& world, const Vec3& center, const Vec3&
     BodyDesc d;
     d.motion = Motion::Static;
     d.position = center;
-    d.friction = world.tuning.solidFriction;
+    d.friction = tuningOf<SceneTuning>(world).solidFriction;
     return world.physics.createBox(halfExtents, d);
 }
 
@@ -41,7 +68,7 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             d.motion = Motion::Static;
             d.position = e.position;
             d.rotation = e.rotation;
-            d.friction = world.tuning.solidFriction;
+            d.friction = tuningOf<SceneTuning>(world).solidFriction;
             const mealkit::asset::Model* model = e.model.empty() ? nullptr : models.get(e.model);
             // the model's own triangles, so collision matches what you see; small props take their convex hull instead (a barrel group or
             // an anchor has pockets a body could drop into and not climb out of)
@@ -54,7 +81,7 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
                 }
             }
             const f32 size = std::max({(hi.x - lo.x) * std::abs(e.scale.x), (hi.y - lo.y) * std::abs(e.scale.y), (hi.z - lo.z) * std::abs(e.scale.z)});
-            if (model && !model->collisionTriangles.empty() && size >= world.tuning.meshCollisionMinSize) {
+            if (model && !model->collisionTriangles.empty() && size >= tuningOf<BotTuning>(world).meshCollisionMinSize) {
                 std::vector<Vec3> tris;
                 tris.reserve(model->collisionTriangles.size());
                 for (const Vec3& p : model->collisionTriangles) tris.push_back({p.x * e.scale.x, p.y * e.scale.y, p.z * e.scale.z});
@@ -79,7 +106,7 @@ void loadScene(World& world, const scene::Scene& scene, mealkit::asset::ModelCac
             mealkit::asset::terrainHeights(map, e.scale.y, heights);
             BodyDesc d;
             d.position = e.position;
-            d.friction = world.tuning.solidFriction;
+            d.friction = tuningOf<SceneTuning>(world).solidFriction;
             const f32 cells = static_cast<f32>(map.size - 1);
             world.physics.createHeightField(heights.data(), map.size, e.scale * -0.5f, e.scale.x / cells, e.scale.z / cells, d);
         } else if (e.is(scene::kTypeSpawn)) {
@@ -188,11 +215,11 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     physics.init(4096, physicsThreads);
     tickRate = tickRateValue ? tickRateValue : 30u;
     tickDt = 1.0f / static_cast<f32>(tickRate);
-    tuning = tuningValue;
+    tuningRef() = tuningValue;
     tables = tableData;
-    rules = matchRules(tuning);
-    physics.setGravity(tuning.gravity);
-    physics.setContactEvents(tuning.impactSpeed, tuning.impactsPerTick);
+    rules = matchRules(tuningRef());
+    physics.setGravity(tuningRef().pawn.gravity);
+    physics.setContactEvents(tuningRef().pawn.impactSpeed, tuningRef().pawn.impactsPerTick);
     spawns.clear();
     testSeats.clear();
     waters.clear();
@@ -213,13 +240,13 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
     state.vines.init(mealkit::session::kMaxPlayers * 2); // const-ok: a couple in flight per player
     state.decoys.init(mealkit::session::kMaxPlayers);    // const-ok: one running per tagger is plenty
     loadScene(*this, scene, models);
-    mealkit::sim::NavBakeSettings navSettings = tuning.nav;
-    navSettings.maxSlope = tuning.move.maxSlope; // bots walk what players can walk
+    mealkit::sim::NavBakeSettings navSettings = tuningRef().nav;
+    navSettings.maxSlope = tuningRef().move.maxSlope; // bots walk what players can walk
     nav = mealkit::sim::bakeNavGrid(physics, arenaMin, arenaMax, navSettings); // only static scene bodies exist now
     warnUnreachable(*this);
     state.rng = mealkit::Pcg32(seed ^ 0x9E3779B97F4A7C15ull, 11); // const-ok: stream constants
     state.humanCount = std::min(humans, mealkit::session::kMaxPlayers);
-    state.playerCount = std::max(state.humanCount, std::min(tuning.botFill, mealkit::session::kMaxPlayers));
+    state.playerCount = std::max(state.humanCount, std::min(tuningRef().match.botFill, mealkit::session::kMaxPlayers));
     const u32 setCount = std::max(tables.sets.size(), 1u);
     for (u32 i = 0; i < state.playerCount; ++i) {
         PlayerSlot& p = state.slots[i];
@@ -267,9 +294,9 @@ void World::reset(u64 seed, u32 humans, const Tuning& tuningValue, const GameTab
 }
 
 void World::setTuning(const Tuning& value) {
-    tuning = value;
-    rules = matchRules(tuning);
-    physics.setGravity(tuning.gravity);
+    tuningRef() = value;
+    rules = matchRules(tuningRef());
+    physics.setGravity(tuningRef().pawn.gravity);
 }
 
 void World::step(const mealkit::session::TickInputs& tickInputs) {
@@ -334,8 +361,8 @@ u32 survivorsLeft(const WorldState& state) {
 
 f32 recoverFraction(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
-    const u32 total = p.health == Health::Downed       ? world.tuning.downedToVulnerable.value
-                      : p.health == Health::Vulnerable ? world.tuning.vulnerableToHealthy.value
+    const u32 total = p.health == Health::Downed       ? tuningOf<HealthTuning>(world).downedToVulnerable.value
+                      : p.health == Health::Vulnerable ? tuningOf<HealthTuning>(world).vulnerableToHealthy.value
                                                        : 0u;
     if (total == 0) return 0.0f;
     return 1.0f - static_cast<f32>(std::min(p.recover, total)) / static_cast<f32>(total);
@@ -345,29 +372,29 @@ f32 actionFraction(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
     switch (p.action) {
     case Action::Grab: {
-        const u32 total = world.tuning.swapHoldTime.value;
+        const u32 total = tuningOf<SwapTuning>(world).swapHoldTime.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::Stir: {
-        const u32 total = world.tuning.brewTime.value;
+        const u32 total = tuningOf<CauldronTuning>(world).brewTime.value;
         const u32 done = p.actionTarget < world.state.cauldronCount ? world.state.cauldrons[p.actionTarget].progress : 0u;
         return total ? std::min(1.0f, static_cast<f32>(done) / static_cast<f32>(total)) : 0.0f;
     }
     case Action::Gate: {
-        const u32 total = world.tuning.gateOpenTime.value;
+        const u32 total = tuningOf<ExitTuning>(world).gateOpenTime.value;
         const u32 done = p.actionTarget < world.state.gateCount ? world.state.gates[p.actionTarget].progress : 0u;
         return total ? std::min(1.0f, static_cast<f32>(done) / static_cast<f32>(total)) : 0.0f;
     }
     case Action::Kick: {
-        const u32 total = world.tuning.kickTime.value;
+        const u32 total = tuningOf<CauldronTuning>(world).kickTime.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::Vault:
     case Action::Pass: return std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
     case Action::Raise:
     case Action::Break: {
-        const Tuning& t = world.tuning;
-        const u32 total = p.action == Action::Raise ? t.barrierRaise.value : t.barrierBreak.value;
+        const BarrierTuning& tBarrier = tuningOf<BarrierTuning>(world);
+        const u32 total = p.action == Action::Raise ? tBarrier.barrierRaise.value : tBarrier.barrierBreak.value;
         return total ? std::min(1.0f, static_cast<f32>(p.actionTicks) / static_cast<f32>(total)) : 1.0f;
     }
     case Action::None: break;
@@ -422,9 +449,9 @@ f32 terrorFraction(const World& world, u32 slot) {
         const Pawn* t = playerPawn(state, other);
         if (!t) continue;
         const PerkKind* soft = perkOf(world, other, PerkEffect::SoftStep);
-        consider(t->position, world.tuning.terrorRadius - (soft ? soft->amount : 0.0f));
+        consider(t->position, tuningOf<InfoTuning>(world).terrorRadius - (soft ? soft->amount : 0.0f));
     }
-    for (auto [id, d] : state.decoys) consider(d.position, world.tuning.terrorRadius);
+    for (auto [id, d] : state.decoys) consider(d.position, tuningOf<InfoTuning>(world).terrorRadius);
     return best;
 }
 

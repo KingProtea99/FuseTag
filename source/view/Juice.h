@@ -1,7 +1,7 @@
 #pragma once
 
 #include "sim/World.h"
-#include "view/ViewTuning.h"
+#include "view/tuning/JuiceTuning.h"
 
 #include "mealkit/render/Renderer.h"
 

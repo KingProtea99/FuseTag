@@ -3,7 +3,14 @@
 //   the grabbed survivor → tagger (their set's tagger form), held for tagHold, ability cooldown reset to end with the hold;
 //   the tagger → a healthy survivor with an escape boost, immune to that new tagger for tagBackImmunity.
 // Cauldron progress belongs to the cauldrons (rules v3), so nothing is lost on a swap.
-#include "sim/Systems.h"
+#include "sim/systems/Crows.h"
+#include "sim/Queries.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Tag.h"
+#include "sim/tuning/SwapTuning.h"
 
 namespace fusetag {
 namespace {
@@ -14,7 +21,7 @@ bool inGrabRange(const World& world, u32 tagger, u32 target) {
     const PlayerSlot& p = s.slots[target];
     const Pawn* a = playerPawn(s, tagger);
     const Pawn* b = playerPawn(s, target);
-    const f32 r = world.tuning.swapRange;
+    const f32 r = tuningOf<SwapTuning>(world).swapRange;
     return isSurvivor(p) && p.health == Health::Downed && a && b && flatDistance2(a->position, b->position) <= r * r && sameFloor(world, *a, *b);
 }
 
@@ -24,7 +31,7 @@ u32 grabTarget(const World& world, u32 tagger) {
     const Pawn* me = playerPawn(s, tagger);
     if (!me) return kNoSlot;
     u32 best = kNoSlot;
-    f32 bestD2 = world.tuning.swapRange * world.tuning.swapRange;
+    f32 bestD2 = tuningOf<SwapTuning>(world).swapRange * tuningOf<SwapTuning>(world).swapRange;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         const PlayerSlot& p = s.slots[slot];
         if (!isSurvivor(p) || p.health != Health::Downed) continue;
@@ -41,7 +48,7 @@ u32 grabTarget(const World& world, u32 tagger) {
 
 void swapRoles(World& world, u32 tagger, u32 survivor) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const SwapTuning& tSwap = tuningOf<SwapTuning>(world);
     PlayerSlot& from = s.slots[tagger];
     PlayerSlot& to = s.slots[survivor];
     cancelAction(world, tagger);
@@ -66,8 +73,8 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
     to.recover = 0;
     to.knocked = {};
     refreshBody(world, survivor);
-    to.hold.start(s.tick, t.tagHold);
-    to.abilityReady.start(s.tick, t.tagHold);
+    to.hold.start(s.tick, tSwap.tagHold);
+    to.abilityReady.start(s.tick, tSwap.tagHold);
     to.attackCooldown = {};
     to.lunge = 0;
     to.immune = {};
@@ -81,8 +88,8 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
     from.lunge = 0;
     from.attackCooldown = {};
     from.hold = {};
-    from.boost.start(s.tick, t.escapeBoostTime);
-    from.immune.start(s.tick, t.tagBackImmunity);
+    from.boost.start(s.tick, tSwap.escapeBoostTime);
+    from.immune.start(s.tick, tSwap.tagBackImmunity);
     from.immuneFrom = survivor;
     ++from.swaps;
     ++s.swaps;
@@ -91,7 +98,7 @@ void swapRoles(World& world, u32 tagger, u32 survivor) {
 
 void updateGrabs(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const SwapTuning& tSwap = tuningOf<SwapTuning>(world);
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
@@ -102,7 +109,7 @@ void updateGrabs(World& world) {
                 cancelAction(world, slot);
                 continue;
             }
-            if (++p.actionTicks >= t.swapHoldTime.value) swapRoles(world, slot, p.actionTarget);
+            if (++p.actionTicks >= tSwap.swapHoldTime.value) swapRoles(world, slot, p.actionTarget);
             continue;
         }
         if (p.action != Action::None || !able || !held) continue;

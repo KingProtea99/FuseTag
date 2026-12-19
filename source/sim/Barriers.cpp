@@ -2,7 +2,16 @@
 // becomes a static wall; taggers standing in it are pushed out to their side and stunned for barrierStun (no moving, attacking or
 // interacting), survivors are only pushed out. Survivors cross a raised barrier by holding interact at it (a barrierPass scripted
 // move, like a vault). Taggers can't cross: holding interact for barrierBreak breaks it, and a broken barrier is gone for good.
-#include "sim/Systems.h"
+#include "sim/systems/Barriers.h"
+#include "sim/Queries.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/WorldBuild.h"
+#include "sim/tuning/BarrierTuning.h"
+#include "sim/tuning/PawnTuning.h"
 
 #include <cmath>
 
@@ -20,8 +29,8 @@ bool nearBarrier(const World& world, const BarrierSpot& b, const Vec3& at) {
     const f32 along = std::fabs(d.x * b.axis.x + d.z * b.axis.z) - halfAlong(b);
     const Vec3 perp = flatPerp(b.axis);
     const f32 side = std::fabs(d.x * perp.x + d.z * perp.z);
-    return along <= world.tuning.barrierReach + world.tuning.pawnRadius && side <= halfAcross(b) + world.tuning.pawnRadius &&
-           std::fabs(d.y) <= b.halfExtents.y + world.tuning.pawnHalfHeight;
+    return along <= tuningOf<BarrierTuning>(world).barrierReach + tuningOf<PawnTuning>(world).pawnRadius && side <= halfAcross(b) + tuningOf<PawnTuning>(world).pawnRadius &&
+           std::fabs(d.y) <= b.halfExtents.y + tuningOf<PawnTuning>(world).pawnHalfHeight;
 }
 
 u32 barrierTarget(const World& world, u32 slot, BarrierState state) {
@@ -42,7 +51,7 @@ Vec3 pastFace(const World& world, const BarrierSpot& b, const Vec3& from, f32 si
     const Vec3 d = from - b.center;
     const Vec3 perp = flatPerp(b.axis);
     const f32 lateral = std::clamp(d.x * perp.x + d.z * perp.z, -halfAcross(b), halfAcross(b));
-    Vec3 at = b.center + b.axis * (side * (halfAlong(b) + world.tuning.pawnRadius + world.tuning.barrierReach * 0.25f)) + perp * lateral; // const-ok: a little past the face
+    Vec3 at = b.center + b.axis * (side * (halfAlong(b) + tuningOf<PawnTuning>(world).pawnRadius + tuningOf<BarrierTuning>(world).barrierReach * 0.25f)) + perp * lateral; // const-ok: a little past the face
     at.y = from.y;
     return at;
 }
@@ -62,8 +71,8 @@ void raise(World& world, u32 index, u32 by) {
         const f32 along = std::fabs(d.x * b.axis.x + d.z * b.axis.z);
         const Vec3 perp = flatPerp(b.axis);
         const f32 side = std::fabs(d.x * perp.x + d.z * perp.z);
-        const f32 r = world.tuning.pawnRadius;
-        if (along >= halfAlong(b) + r || side >= halfAcross(b) + r || std::fabs(d.y) > b.halfExtents.y + world.tuning.pawnHalfHeight) continue;
+        const f32 r = tuningOf<PawnTuning>(world).pawnRadius;
+        if (along >= halfAlong(b) + r || side >= halfAcross(b) + r || std::fabs(d.y) > b.halfExtents.y + tuningOf<PawnTuning>(world).pawnHalfHeight) continue;
         const f32 dir = d.x * b.axis.x + d.z * b.axis.z >= 0.0f ? 1.0f : -1.0f;
         const Vec3 out = pastFace(world, b, pawn->position, dir);
         pawn->position = out;
@@ -73,7 +82,7 @@ void raise(World& world, u32 index, u32 by) {
         if (!isTagger(p)) continue;
         cancelAction(world, slot);
         p.lunge = 0;
-        p.stunned.start(s.tick, world.tuning.barrierStun);
+        p.stunned.start(s.tick, tuningOf<BarrierTuning>(world).barrierStun);
         ++s.stuns;
         world.events.push(makeEvent(EventKind::BarrierStun, static_cast<u8>(slot), out, 0.0f, static_cast<u8>(by)));
     }
@@ -88,7 +97,7 @@ f32 barrierSide(const BarrierSpot& b, const Vec3& p) {
 
 void updateBarriers(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const BarrierTuning& tBarrier = tuningOf<BarrierTuning>(world);
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
@@ -105,7 +114,7 @@ void updateBarriers(World& world) {
                 cancelAction(world, slot);
                 continue;
             }
-            if (++p.actionTicks < (raising ? t.barrierRaise.value : t.barrierBreak.value)) continue;
+            if (++p.actionTicks < (raising ? tBarrier.barrierRaise.value : tBarrier.barrierBreak.value)) continue;
             const u32 index = p.actionTarget;
             b.user = kNoSlot;
             p.action = Action::None;
@@ -127,7 +136,7 @@ void updateBarriers(World& world) {
                 const Vec3 from = playerPawn(s, slot)->position;
                 p.moveFrom = from;
                 p.moveTo = pastFace(world, s.barriers[i], from, -barrierSide(s.barriers[i], from));
-                p.moveTicks = std::max(t.barrierPass.value, 1u);
+                p.moveTicks = std::max(tBarrier.barrierPass.value, 1u);
                 p.action = Action::Pass;
                 p.actionTarget = i;
                 p.actionTicks = 0;

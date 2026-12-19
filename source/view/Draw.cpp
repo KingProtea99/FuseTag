@@ -1,9 +1,13 @@
 #include "view/Draw.h"
+#include "sim/Queries.h"
 
 #include "sim/Interact.h"
 
 #include "mealkit/render/ModelDraw.h"
 #include "mealkit/render/SceneLights.h"
+#include "view/ViewTuning.h"
+#include "sim/tuning/CauldronTuning.h"
+#include "sim/tuning/PawnTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -216,7 +220,7 @@ void drawEffects(const World& world, const WorldState& current, u32 local, const
                       Vec3{0.2f, 0.2f, 0.8f}, render::instanceFlash(0, 0.3f)}); // const-ok: a dart
     // Brew Sense: a beacon over every unfinished cauldron, as tall as its progress (always drawn)
     if (mine && hasPerk(world, local, PerkEffect::BrewSense)) {
-        const f32 total = static_cast<f32>(std::max(world.tuning.brewTime.value, 1u));
+        const f32 total = static_cast<f32>(std::max(tuningOf<CauldronTuning>(world).brewTime.value, 1u));
         for (u32 i = 0; i < current.cauldronCount; ++i) {
             const CauldronSpot& c = current.cauldrons[i];
             if (c.done) continue;
@@ -249,7 +253,7 @@ void drawCauldrons(const World& world, const WorldState& current, const ViewTuni
     const render::MeshId box = models.boxMesh();
     const JuiceTuning& j = look.juice;
     const f32 time = static_cast<f32>(viewTime);
-    const f32 total = static_cast<f32>(std::max(world.tuning.brewTime.value, 1u));
+    const f32 total = static_cast<f32>(std::max(tuningOf<CauldronTuning>(world).brewTime.value, 1u));
     for (u32 i = 0; i < current.cauldronCount; ++i) {
         const CauldronSpot& c = current.cauldrons[i];
         if (c.done) { // done: a steady tall pillar everyone can see from afar
@@ -540,7 +544,7 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
         { // the floating capsule figure: the set's color on the body, the set's sign on the head (falls back to the old forms below)
             FigureDraw d;
             const Pawn* body = playerPawn(current, slot);
-            d.ground = at[slot] + l.offset - Vec3{0.0f, body && body->ghost ? world.tuning.pawnHalfHeight : look.footOffset, 0.0f};
+            d.ground = at[slot] + l.offset - Vec3{0.0f, body && body->ghost ? tuningOf<PawnTuning>(world).pawnHalfHeight : look.footOffset, 0.0f};
             const Vec3 move = juice.velocity(slot);
             d.speed = std::sqrt(move.x * move.x + move.z * move.z);
             d.air = std::fabs(move.y) > 1.5f && !downed; // const-ok: rising or falling fast

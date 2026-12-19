@@ -6,9 +6,16 @@
 // A survivor who vaults the same window windowBlockCount times in a row while chased (each within windowStreakTime) blocks it for survivors
 // for windowBlockTime (DbD's entity block); taggers cross blocked and sealed windows.
 // Barrier passes (sim/Barriers.cpp) use the same scripted move.
-#include "sim/Systems.h"
+#include "sim/systems/Info.h"
+#include "sim/Queries.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Windows.h"
 
 #include "mealkit/core/DetMath.h"
+#include "sim/tuning/PawnTuning.h"
+#include "sim/tuning/WindowTuning.h"
 
 #include <cmath>
 
@@ -26,7 +33,8 @@ bool canVault(const World& world, u32 slot) {
 // The window this position can vault (nearest in reach and free), kNoSlot if none
 u32 vaultTarget(const World& world, const Vec3& at, bool ignoreSeal) {
     const WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    const WindowTuning& tWindow = tuningOf<WindowTuning>(world);
     u32 best = kNoSlot;
     f32 bestGap = 0.0f;
     for (u32 i = 0; i < s.windowCount; ++i) {
@@ -36,8 +44,8 @@ u32 vaultTarget(const World& world, const Vec3& at, bool ignoreSeal) {
         const f32 along = std::fabs(d.x * w.axis.x + d.z * w.axis.z) - w.halfDepth;
         const Vec3 perp = flatPerp(w.axis);
         const f32 side = std::fabs(d.x * perp.x + d.z * perp.z);
-        if (along < 0.0f || along > t.vaultReach + t.pawnRadius || side > w.halfWidth) continue;
-        if (at.y < w.center.y - t.pawnHalfHeight * 2.0f || at.y > w.top + t.pawnHalfHeight * 2.0f) continue; // const-ok: two body heights
+        if (along < 0.0f || along > tWindow.vaultReach + tPawn.pawnRadius || side > w.halfWidth) continue;
+        if (at.y < w.center.y - tPawn.pawnHalfHeight * 2.0f || at.y > w.top + tPawn.pawnHalfHeight * 2.0f) continue; // const-ok: two body heights
         if (best == kNoSlot || along < bestGap) best = i, bestGap = along;
     }
     return best;
@@ -45,15 +53,16 @@ u32 vaultTarget(const World& world, const Vec3& at, bool ignoreSeal) {
 
 void startVault(World& world, u32 slot, u32 window) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    const WindowTuning& tWindow = tuningOf<WindowTuning>(world);
     PlayerSlot& p = s.slots[slot];
     WindowSpot& w = s.windows[window];
     const Pawn* pawn = playerPawn(s, slot);
     const Vec3 d = pawn->position - w.center;
     const Vec3 perp = flatPerp(w.axis);
-    const f32 lateral = std::clamp(d.x * perp.x + d.z * perp.z, -std::max(w.halfWidth - t.pawnRadius, 0.0f),
-                                   std::max(w.halfWidth - t.pawnRadius, 0.0f));
-    const f32 out = w.halfDepth + t.pawnRadius + t.vaultReach * 0.25f; // const-ok: land a little past the sill
+    const f32 lateral = std::clamp(d.x * perp.x + d.z * perp.z, -std::max(w.halfWidth - tPawn.pawnRadius, 0.0f),
+                                   std::max(w.halfWidth - tPawn.pawnRadius, 0.0f));
+    const f32 out = w.halfDepth + tPawn.pawnRadius + tWindow.vaultReach * 0.25f; // const-ok: land a little past the sill
     p.moveFrom = pawn->position;
     p.moveTo = w.center + w.axis * (-windowSide(w, pawn->position) * out) + perp * lateral;
     p.moveTo.y = pawn->position.y;
@@ -61,19 +70,19 @@ void startVault(World& world, u32 slot, u32 window) {
     // Fast: facing the window within vaultFastAngle and running for vaultFastRunup before it
     const Vec3 toward = w.axis * -windowSide(w, pawn->position);
     const f32 facing = p.aim.x * toward.x + p.aim.z * toward.z;
-    const bool fast = loud && p.running && p.runTicks >= t.vaultFastRunup.value &&
-                      facing >= mealkit::detCos(t.vaultFastAngle * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
-    p.moveTicks = std::max(isTagger(p) ? t.vaultTagger.value : fast ? t.vaultFast.value : loud ? t.vaultRun.value : t.vaultWalk.value, 1u);
+    const bool fast = loud && p.running && p.runTicks >= tWindow.vaultFastRunup.value &&
+                      facing >= mealkit::detCos(tWindow.vaultFastAngle * (mealkit::kDetPi / 180.0f)); // const-ok: degrees to radians
+    p.moveTicks = std::max(isTagger(p) ? tWindow.vaultTagger.value : fast ? tWindow.vaultFast.value : loud ? tWindow.vaultRun.value : tWindow.vaultWalk.value, 1u);
     if (fast) loudNoise(world, slot, w.center);
     // Entity block: the same survivor vaulting this window again and again while chased (a tagger has them in sight, sim/Perks.cpp);
     // a vault out of a chase starts the count again
-    if (isSurvivor(p) && t.windowBlockCount > 0) {
+    if (isSurvivor(p) && tWindow.windowBlockCount > 0) {
         if (p.chasedBy == kNoSlot) w.streakSlot = kNoSlot, w.streak = 0;
         else if (w.streakSlot == slot && !w.streakTime.ready(s.tick)) ++w.streak;
         else w.streakSlot = slot, w.streak = 1;
-        w.streakTime.start(s.tick, t.windowStreakTime);
-        if (w.streak >= t.windowBlockCount) {
-            w.blocked.start(s.tick, p.moveTicks + t.windowBlockTime.value);
+        w.streakTime.start(s.tick, tWindow.windowStreakTime);
+        if (w.streak >= tWindow.windowBlockCount) {
+            w.blocked.start(s.tick, p.moveTicks + tWindow.windowBlockTime.value);
             w.streak = 0;
             w.streakSlot = kNoSlot;
             world.events.push(makeEvent(EventKind::WindowBlocked, static_cast<u8>(slot), w.center, 0.0f));
@@ -145,7 +154,7 @@ void updateWindows(World& world) {
             Pawn* pawn = s.pawns.get(p.pawn);
             if (!pawn) continue;
             const f32 k = std::min(1.0f, static_cast<f32>(++p.actionTicks) / static_cast<f32>(std::max(p.moveTicks, 1u)));
-            const f32 lift = p.action == Action::Vault ? world.tuning.vaultHeight * mealkit::detSin(mealkit::kDetPi * k) : 0.0f;
+            const f32 lift = p.action == Action::Vault ? tuningOf<WindowTuning>(world).vaultHeight * mealkit::detSin(mealkit::kDetPi * k) : 0.0f;
             const Vec3 at = p.moveFrom + (p.moveTo - p.moveFrom) * k + Vec3{0.0f, lift, 0.0f};
             pawn->velocity = (at - pawn->position) / world.tickDt;
             pawn->position = at;

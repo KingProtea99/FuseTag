@@ -1,9 +1,18 @@
 // Confirmed command processing: at the very start of World::step(), this tick's commands in player index → send order.
 // Game commands are MEALKIT_STRUCTs the view side sends with mealkit::sim::sendCommand(session, value) and reads here with c.read(value).
 #include "sim/Commands.h"
-#include "sim/Systems.h"
+#include "sim/Queries.h"
+#include "sim/systems/ApplyCommands.h"
+#include "sim/systems/Attack.h"
+#include "sim/systems/Escape.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Tag.h"
 
 #include "mealkit/sim/Commands.h"
+#include "sim/tuning/CauldronTuning.h"
 
 namespace fusetag {
 namespace {
@@ -33,11 +42,11 @@ void applyCheat(World& world, const DebugCheat& d) {
     case CheatKind::Recover:
         if (playing && isSurvivor(p)) setHealth(world, d.slot, Health::Healthy);
         break;
-    case CheatKind::ToggleNavDebug: world.tuning.navDebug = !world.tuning.navDebug; break;
+    case CheatKind::ToggleNavDebug: world.navDebug = !world.navDebug; break;
     case CheatKind::PowerGates: // every cauldron done
         if (!playing) return;
         for (u32 i = 0; i < s.cauldronCount; ++i)
-            if (!s.cauldrons[i].done) s.cauldrons[i].done = true, s.cauldrons[i].progress = world.tuning.brewTime.value, ++s.cauldronsDone;
+            if (!s.cauldrons[i].done) s.cauldrons[i].done = true, s.cauldrons[i].progress = tuningOf<CauldronTuning>(world).brewTime.value, ++s.cauldronsDone;
         powerGates(world);
         break;
     case CheatKind::Escape:

@@ -2,7 +2,7 @@
 """Bot self-play balance sweep: runs headless bot matches over many seeds for one or more tuning variants and prints per-variant stats (length = real round length from endTick, timeUp% = rounds that ran out the clock instead of ending with nobody left).
 
   python3 tests/balance/sweep.py --seeds 30                                    # baseline (assets/game.tuning)
-  python3 tests/balance/sweep.py --seeds 30 --sweep brewTime=40,70,100         # one variant per value
+  python3 tests/balance/sweep.py --seeds 30 --sweep brewTime=40,70,100         # one variant per value (a bare name is looked up in sim/tuning/: cauldron.brewTime)
   python3 tests/balance/sweep.py --seeds 20 --set taggerCount=3 --set hitCooldown=2   # one variant with several overrides
   options: --scene academy  --seconds 700 (cap: ticks run)  --jobs N  --first-seed 1  --csv out.csv
 
@@ -34,6 +34,16 @@ def run_one(job):
         if m: row[m[1]] = m[2]
     return row
 
+def resolve_key(key):
+    """A bare field name (brewTime) becomes its tuning path (cauldron.brewTime) using the group structs in source/sim/tuning/."""
+    if '.' in key: return key
+    d = os.path.join(GAME, 'source', 'sim', 'tuning')
+    for f in sorted(os.listdir(d)):
+        m = re.fullmatch(r'(\w+)Tuning\.h', f)
+        if m and f != 'EngineTuning.h' and re.search(r'MEALKIT_FIELD\([^\n]*?,\s*' + re.escape(key) + r',', open(os.path.join(d, f), encoding='utf-8').read()):
+            return m[1][0].lower() + m[1][1:] + '.' + key
+    return key
+
 def num(v):
     return {'true': 1, 'false': 0}.get(v, v) if not re.fullmatch(r'-?\d+(\.\d+)?', str(v)) else float(v)
 
@@ -50,10 +60,11 @@ def main():
     ap.add_argument('--csv', default='')
     a = ap.parse_args()
     if not os.path.exists(a.exe): sys.exit(f'Build first: {a.exe} not found')
-    base = [tuple(s.split('=', 1)) for s in a.set]
+    base = [(resolve_key(k), v) for k, v in (s.split('=', 1) for s in a.set)]
     variants = []
     if a.sweep:
         k, vs = a.sweep.split('=', 1)
+        k = resolve_key(k)
         variants = [(f'{k}={v}', base + [(k, v)]) for v in vs.split(',')]
     else:
         variants = [('+'.join(f'{k}={v}' for k, v in base) or 'baseline', base)]

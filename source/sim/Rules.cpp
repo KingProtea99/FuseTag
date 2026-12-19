@@ -1,8 +1,9 @@
 // Rules as data (engine docs/MODULES.md "Composition"): RuleZone and RuleTimer scene objects are named by their `rule`, and
 // tables/flow.table says what their events do. The action here, "game.speed", is a speed multiplier on a player;
 // sim/Players.cpp reads it. assets/game.compose gives each kind its systems and sets the order.
-#include "sim/Systems.h"
 #include "sim/World.h"
+#include "sim/Queries.h"
+#include "sim/systems/Rules.h"
 
 #include "mealkit/core/SystemRegistry.h"
 #include "mealkit/scene/SceneParts.h"

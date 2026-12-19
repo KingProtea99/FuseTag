@@ -4,7 +4,23 @@
 // active ragdoll (the engine's Ragdoll movement mode kept limp): it flies, tumbles and is shoved by others, and a downed one crawls by
 // dragging its parts along. When the knock ends or the survivor recovers it stands up as a capsule again on the floor under its pelvis.
 // Vaulting and passing a barrier take the body out of physics (ghost) for a script.
-#include "sim/Systems.h"
+#include "sim/systems/Abilities.h"
+#include "sim/Queries.h"
+#include "sim/systems/Bots.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Rules.h"
+#include "sim/tuning/AttackTuning.h"
+#include "sim/tuning/BloodlustTuning.h"
+#include "sim/tuning/BotTuning.h"
+#include "sim/tuning/EngineTuning.h"
+#include "sim/tuning/EscapeTuning.h"
+#include "sim/tuning/KnockTuning.h"
+#include "sim/tuning/PawnTuning.h"
+#include "sim/tuning/SpeedTuning.h"
+#include "sim/tuning/SwapTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,35 +31,35 @@ namespace {
 // The scene's spawn points in turn, stepping aside if there are more players than points. The points are spread over the map, and each
 // round everyone moves on by spawnRoundStep points, so nobody starts in the same corner every round. Without spawn points: a row from the origin
 Vec3 spawnPosition(const World& world, u32 index) {
-    const Tuning& t = world.tuning;
-    if (world.spawns.empty()) return {static_cast<f32>(index) * t.spawnSpacing, t.pawnHalfHeight, 0.0f};
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    if (world.spawns.empty()) return {static_cast<f32>(index) * tPawn.spawnSpacing, tPawn.pawnHalfHeight, 0.0f};
     const u32 n = static_cast<u32>(world.spawns.size());
-    const f32 offset = static_cast<f32>(index / n) * t.spawnSpacing;
-    const u32 turn = world.state.flow.round * t.spawnRoundStep;
+    const f32 offset = static_cast<f32>(index / n) * tPawn.spawnSpacing;
+    const u32 turn = world.state.flow.round * tPawn.spawnRoundStep;
     return world.spawns[(index + turn) % n] + Vec3{offset, 0.0f, 0.0f};
 }
 
 mealkit::sim::Mover createBody(World& world, const Vec3& position, Id<Pawn> id, f32 mass) {
     mealkit::sim::MoverShape shape;
     shape.position = position;
-    shape.halfHeight = world.tuning.pawnHalfHeight;
-    shape.radius = world.tuning.pawnRadius;
+    shape.halfHeight = tuningOf<PawnTuning>(world).pawnHalfHeight;
+    shape.radius = tuningOf<PawnTuning>(world).pawnRadius;
     shape.mass = mass;
     shape.group = id.slot + 1;
     // Floating (docs/IMPROVEMENTS_2026-12-09c/03_CHARACTER.md 4): the capsule hovers on a spring over a ray, so it stands still on a slope
     // (a resting rigid capsule slid down) and rides over small bumps; the character's feet float under it anyway
-    return mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Floating, shape, world.tuning.move);
+    return mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Floating, shape, tuningOf<mealkit::sim::MoveTuning>(world));
 }
 
 // The limp ragdoll of a character standing with its capsule center at `center` (the parts start in the rest pose)
 mealkit::sim::Mover createRagdoll(World& world, const Vec3& center, Id<Pawn> id) {
     mealkit::sim::MoverShape shape;
-    shape.halfHeight = world.tuning.ragdollHeight * 0.5f; // const-ok: half
-    shape.position = center + Vec3{0.0f, shape.halfHeight - world.tuning.pawnHalfHeight, 0.0f}; // the same feet
-    shape.radius = world.tuning.pawnRadius;
-    shape.mass = world.tuning.pawnMass;
+    shape.halfHeight = tuningOf<KnockTuning>(world).ragdollHeight * 0.5f; // const-ok: half
+    shape.position = center + Vec3{0.0f, shape.halfHeight - tuningOf<PawnTuning>(world).pawnHalfHeight, 0.0f}; // the same feet
+    shape.radius = tuningOf<PawnTuning>(world).pawnRadius;
+    shape.mass = tuningOf<PawnTuning>(world).pawnMass;
     shape.group = id.slot + 1; // the parts ignore each other, nothing else
-    mealkit::sim::Mover m = mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Ragdoll, shape, world.tuning.move);
+    mealkit::sim::Mover m = mealkit::sim::createMover(world.physics, mealkit::sim::MoveMode::Ragdoll, shape, tuningOf<mealkit::sim::MoveTuning>(world));
     m.ragdoll.limpTicks = 2; // const-ok: limp from the first tick (kept up while it should stay down)
     return m;
 }
@@ -62,7 +78,7 @@ void makeBody(World& world, u32 slot, Pawn& pawn, const Vec3& center, const Vec3
         mealkit::sim::addRagdollVelocity(world.physics, pawn.mover.ragdoll, velocity);
     } else {
         const bool statue = world.state.slots[slot].role == Role::Escaped;
-        pawn.mover = createBody(world, center, id, statue ? world.tuning.statueMass : world.tuning.pawnMass);
+        pawn.mover = createBody(world, center, id, statue ? tuningOf<EscapeTuning>(world).statueMass : tuningOf<PawnTuning>(world).pawnMass);
         mealkit::sim::setMoverVelocity(world.physics, pawn.mover, velocity);
     }
 }
@@ -71,18 +87,18 @@ void makeBody(World& world, u32 slot, Pawn& pawn, const Vec3& center, const Vec3
 Vec3 standUpCenter(const World& world, const Pawn& pawn) {
     const mealkit::sim::Ragdoll& r = pawn.mover.ragdoll;
     const Vec3 pelvis = r.partPositions[0];
-    const f32 reach = world.tuning.pawnHalfHeight * 2.0f; // const-ok: a body's height below the pelvis
+    const f32 reach = tuningOf<PawnTuning>(world).pawnHalfHeight * 2.0f; // const-ok: a body's height below the pelvis
     mealkit::physics::RayHit hit;
     if (!world.physics.castRay(pelvis, {0.0f, -reach, 0.0f}, hit, pawn.mover.body, r.group)) return pawn.position;
-    return {pelvis.x, pelvis.y - reach * hit.fraction + world.tuning.pawnHalfHeight + world.tuning.move.floatHeight, pelvis.z};
+    return {pelvis.x, pelvis.y - reach * hit.fraction + tuningOf<PawnTuning>(world).pawnHalfHeight + tuningOf<mealkit::sim::MoveTuning>(world).floatHeight, pelvis.z};
 }
 
 // A downed survivor drags itself along the floor: every part is steered toward the wish at the crawl speed (the limbs trail behind)
 void crawl(World& world, Pawn& pawn, Vec3 wish, f32 speed) {
-    const Tuning& t = world.tuning;
+    const mealkit::sim::MoveTuning& tMove = tuningOf<mealkit::sim::MoveTuning>(world);
     if (mealkit::lengthSq(wish) < 1e-4f || pawn.mover.groundGap <= -1.0f) return; // const-ok: no wish / in the air
     const Vec3 v = world.physics.linearVelocity(pawn.mover.body);
-    const f32 k = std::min(1.0f, t.move.groundAccel * world.tickDt);
+    const f32 k = std::min(1.0f, tMove.groundAccel * world.tickDt);
     mealkit::sim::addRagdollVelocity(world.physics, pawn.mover.ragdoll, Vec3{(wish.x * speed - v.x) * k, 0.0f, (wish.z * speed - v.z) * k});
 }
 
@@ -114,10 +130,10 @@ mealkit::sim::MoveIntent intentFromInput(const GameInput& in) {
 } // namespace
 
 bool wading(const World& world, Vec3 center) {
-    const Vec3 feet = center - Vec3{0.0f, world.tuning.pawnHalfHeight, 0.0f};
+    const Vec3 feet = center - Vec3{0.0f, tuningOf<PawnTuning>(world).pawnHalfHeight, 0.0f};
     for (const World::WaterBox& w : world.waters)
         if (feet.x >= w.min.x && feet.x <= w.max.x && feet.z >= w.min.z && feet.z <= w.max.z && feet.y >= w.min.y &&
-            feet.y <= w.max.y - world.tuning.waterDepth)
+            feet.y <= w.max.y - tuningOf<PawnTuning>(world).waterDepth)
             return true;
     return false;
 }
@@ -154,7 +170,7 @@ void setGhost(World& world, u32 slot, bool ghost) {
     if (!pawn || pawn->ghost == ghost) return;
     pawn->ghost = ghost;
     if (ghost) {
-        const f32 halfHeight = world.tuning.pawnHalfHeight;
+        const f32 halfHeight = tuningOf<PawnTuning>(world).pawnHalfHeight;
         mealkit::sim::destroyMover(world.physics, pawn->mover);
         pawn->mover = {};
         pawn->mover.halfHeight = halfHeight;
@@ -197,14 +213,20 @@ void setStatueBody(World& world, u32 slot) {
     if (!pawn->ghost) mealkit::sim::destroyMover(world.physics, pawn->mover);
     pawn->ghost = false;
     pawn->limp = false;
-    pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn, world.tuning.statueMass);
+    pawn->mover = createBody(world, pawn->position, s.slots[slot].pawn, tuningOf<EscapeTuning>(world).statueMass);
 }
 
 void movePawns(World& world) {
     const bool playing = matchPlaying(world); // during countdown and after the end, stand and wait
-    const Tuning& t = world.tuning;
+    const AttackTuning& tAttack = tuningOf<AttackTuning>(world);
+    const BloodlustTuning& tBloodlust = tuningOf<BloodlustTuning>(world);
+    const BotTuning& tBot = tuningOf<BotTuning>(world);
+    const mealkit::sim::MoveTuning& tMove = tuningOf<mealkit::sim::MoveTuning>(world);
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    const SpeedTuning& tSpeed = tuningOf<SpeedTuning>(world);
+    const SwapTuning& tSwap = tuningOf<SwapTuning>(world);
     WorldState& s = world.state;
-    u32 pathBudget = t.botPathsPerTick;
+    u32 pathBudget = tBot.botPathsPerTick;
     for (auto [id, pawn] : s.pawns) { // Pawn slot order
         const u32 slot = pawn.player;
         PlayerSlot& p = s.slots[slot];
@@ -232,74 +254,75 @@ void movePawns(World& world) {
         if (frozen(s, slot) || (p.action != Action::None && p.action != Action::Grab && p.action != Action::Kick)) intent.wish = {};
         if (!p.rooted.ready(s.tick)) intent.wish = {}; // Vine Snare
 
-        f32 speed = t.survivorRun;
+        f32 speed = tSpeed.survivorRun;
         if (p.role == Role::Tagger) {
-            speed = t.taggerSpeed;
+            speed = tSpeed.taggerSpeed;
             if (p.lunge > 0) {
-                speed *= t.lungeSpeed;
+                speed *= tAttack.lungeSpeed;
                 intent.wish = p.aim; // a lunge goes straight where the tagger looks
             } else if (!p.attackCooldown.ready(s.tick)) {
-                speed *= t.cooldownSpeed;
+                speed *= tAttack.cooldownSpeed;
             }
-            speed *= perkSpeed(world, slot) * (1.0f + t.bloodlustStep * static_cast<f32>(p.bloodlust)); // Pursuer, bloodlust
+            speed *= perkSpeed(world, slot) * (1.0f + tBloodlust.bloodlustStep * static_cast<f32>(p.bloodlust)); // Pursuer, bloodlust
         } else if (p.role == Role::Escaped) {
-            speed = t.statueSpeed;
+            speed = tSpeed.statueSpeed;
         } else if (p.health == Health::Downed) {
-            speed = t.crawl;
+            speed = tSpeed.crawl;
         } else {
-            if (p.crouching) speed = p.shadow.ready(s.tick) ? t.crouch : t.survivorRun; // Shadow Step: crouched at run speed
-            else if (p.walking) speed = t.walk;
+            if (p.crouching) speed = p.shadow.ready(s.tick) ? tSpeed.crouch : tSpeed.survivorRun; // Shadow Step: crouched at run speed
+            else if (p.walking) speed = tSpeed.walk;
             speed *= perkSpeed(world, slot) * frostSlow(s, slot);
-            if (!p.hitBoost.ready(s.tick)) speed *= t.hitBoostMul;
-            if (!p.boost.ready(s.tick)) speed *= t.escapeBoost;
+            if (!p.hitBoost.ready(s.tick)) speed *= tAttack.hitBoostMul;
+            if (!p.boost.ready(s.tick)) speed *= tSwap.escapeBoost;
         }
-        if (p.role != Role::Escaped && wading(world, pawn.position)) speed *= t.waterSpeed;
-        speed *= t.speedScale;
-        if (bot) speed *= t.botSpeedScale;
+        if (p.role != Role::Escaped && wading(world, pawn.position)) speed *= tPawn.waterSpeed;
+        speed *= tSpeed.speedScale;
+        if (bot) speed *= tBot.botSpeedScale;
         speed *= ruleSpeed(s, slot); // rule zones and timers (sim/Rules.cpp)
         if (pawn.ghost) continue; // out of physics (no body)
         if (pawn.limp) { // downed or knocked: a limp ragdoll; only the downed crawl
             mealkit::sim::Ragdoll& r = pawn.mover.ragdoll;
             r.limpTicks = std::max(r.limpTicks, 2u); // const-ok: stays limp while it should (move() counts one down)
-            mealkit::sim::move(world.physics, pawn.mover, {}, t.move, 1.0f, t.gravity, world.tickDt);
+            mealkit::sim::move(world.physics, pawn.mover, {}, tMove, 1.0f, tPawn.gravity, world.tickDt);
             if (p.knocked.ready(s.tick)) crawl(world, pawn, intent.wish, speed);
             continue;
         }
         intent.jump = false; // no jumping in rules v2
-        mealkit::sim::move(world.physics, pawn.mover, intent, t.move, speed / std::max(t.move.speed, 0.01f), t.gravity, world.tickDt); // const-ok: no divide by zero
+        mealkit::sim::move(world.physics, pawn.mover, intent, tMove, speed / std::max(tMove.speed, 0.01f), tPawn.gravity, world.tickDt); // const-ok: no divide by zero
     }
 }
 
 void removeFallenPawns(World& world) {
     WorldState& s = world.state;
     for (auto [id, pawn] : s.pawns) {
-        if (pawn.position.y >= world.tuning.fallHeight) continue;
+        if (pawn.position.y >= tuningOf<PawnTuning>(world).fallHeight) continue;
         PlayerSlot& slot = s.slots[pawn.player];
         cancelAction(world, pawn.player);
         slot.pawn = {};
-        slot.respawn.start(s.tick, world.tuning.respawn);
+        slot.respawn.start(s.tick, tuningOf<PawnTuning>(world).respawn);
         world.events.push(makeEvent(EventKind::Fall, static_cast<u8>(pawn.player), pawn.position, 0.0f));
         s.pawns.destroy(id); // the body is deleted at the end of the tick (World::step)
     }
 }
 
 void sensePawns(World& world) {
-    const Tuning& t = world.tuning;
+    const mealkit::sim::MoveTuning& tMove = tuningOf<mealkit::sim::MoveTuning>(world);
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
     for (auto [id, pawn] : world.state.pawns) {
         if (pawn.ghost) continue; // no body: the script moves it
         if (pawn.limp) { // the ragdoll: position = a standing capsule's center over the floor under the pelvis (rules measure from there)
-            mealkit::sim::senseMover(world.physics, pawn.mover, t.move, pawn.position, pawn.velocity);
+            mealkit::sim::senseMover(world.physics, pawn.mover, tMove, pawn.position, pawn.velocity);
             pawn.position = standUpCenter(world, pawn); // the same height a standing capsule floats at
             pawn.fallSpeed = 0.0f;
             continue;
         }
         const bool wasAir = pawn.mover.grounded == 0;
-        mealkit::sim::senseMover(world.physics, pawn.mover, t.move, pawn.position, pawn.velocity);
+        mealkit::sim::senseMover(world.physics, pawn.mover, tMove, pawn.position, pawn.velocity);
         if (pawn.mover.grounded == 0) {
             pawn.fallSpeed = std::max(pawn.fallSpeed, -pawn.velocity.y);
             continue;
         }
-        if (wasAir && pawn.fallSpeed >= t.landSpeed)
+        if (wasAir && pawn.fallSpeed >= tPawn.landSpeed)
             world.events.push(makeEvent(EventKind::Land, static_cast<u8>(pawn.player), pawn.position, pawn.fallSpeed));
         if (wasAir && pawn.fallSpeed > 0.0f) landed(world, pawn.player, pawn.fallSpeed); // Breakfall
         pawn.fallSpeed = 0.0f;

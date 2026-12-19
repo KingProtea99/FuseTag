@@ -2,7 +2,14 @@
 // the glowing footprints running survivors leave every footprintEvery ticks (seen only by taggers for footprintLife; Lightweight
 // shortens it, Hunter's Eye stretches it for that tagger; none while Shadow Step runs), and exhaustion running down while not running.
 // The terror radius is a lookup (inTerrorRadius, World.cpp) for bots, the HUD and the heartbeat.
-#include "sim/Systems.h"
+#include "sim/systems/Helpers.h"
+#include "sim/Queries.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/tuning/InfoTuning.h"
+#include "sim/tuning/PerkTuning.h"
+#include "sim/tuning/SpeedTuning.h"
 
 #include <algorithm>
 
@@ -14,7 +21,7 @@ bool isRunning(const World& world, u32 slot) {
     const Pawn* pawn = playerPawn(world.state, slot);
     if (!isSurvivor(p) || p.health == Health::Downed || scripted(p) || !pawn || p.walking) return false;
     if (p.crouching && p.shadow.ready(world.state.tick)) return false;
-    const f32 threshold = (world.tuning.walk + world.tuning.survivorRun) * 0.5f * world.tuning.speedScale; // const-ok: half way between walk and run
+    const f32 threshold = (tuningOf<SpeedTuning>(world).walk + tuningOf<SpeedTuning>(world).survivorRun) * 0.5f * tuningOf<SpeedTuning>(world).speedScale; // const-ok: half way between walk and run
     const f32 speed2 = pawn->velocity.x * pawn->velocity.x + pawn->velocity.z * pawn->velocity.z;
     return speed2 > threshold * threshold * 0.8f; // const-ok: bots run a little slower (botSpeedScale)
 }
@@ -30,15 +37,15 @@ f32 longestEye(const World& world) {
 
 void exhaust(World& world, u32 slot) {
     PlayerSlot& p = world.state.slots[slot];
-    p.exhaust = std::max(world.tuning.exhaustTime.value, 1u);
+    p.exhaust = std::max(tuningOf<InfoTuning>(world).exhaustTime.value, 1u);
     world.events.push(makeEvent(EventKind::Exhausted, static_cast<u8>(slot), pawnAt(world.state, slot), 0.0f));
 }
 
 // Dark Affinity: underground (below the ground level) or with something solid within darkRoof above
 static bool underCover(const World& world, const Pawn& pawn) {
-    if (pawn.position.y < world.tuning.darkBelow) return true;
+    if (pawn.position.y < tuningOf<PerkTuning>(world).darkBelow) return true;
     mealkit::physics::RayHit hit;
-    return world.physics.castRay(pawn.position, Vec3{0.0f, world.tuning.darkRoof, 0.0f}, hit, pawn.mover.body);
+    return world.physics.castRay(pawn.position, Vec3{0.0f, tuningOf<PerkTuning>(world).darkRoof, 0.0f}, hit, pawn.mover.body);
 }
 
 void loudNoise(World& world, u32 slot, const Vec3& at) {
@@ -58,7 +65,7 @@ void loudNoise(World& world, u32 slot, const Vec3& at) {
 
 void updateInfo(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const InfoTuning& tInfo = tuningOf<InfoTuning>(world);
     if (!matchPlaying(world)) return;
     for (u32 slot = 0; slot < s.playerCount; ++slot) {
         PlayerSlot& p = s.slots[slot];
@@ -83,7 +90,7 @@ void updateInfo(World& world) {
             f.heading = len2 > 1e-4f ? Vec3{v.x, 0.0f, v.z} * (1.0f / std::sqrt(len2)) : Vec3{p.aim.x, 0.0f, p.aim.z}; // const-ok: standing still: the aim
         }
         f.born = s.tick;
-        f.life = t.footprintLife.value;
+        f.life = tInfo.footprintLife.value;
         if (const PerkKind* light = perkOf(world, slot, PerkEffect::Lightweight)) {
             f.life = static_cast<u32>(static_cast<f32>(f.life) * light->amount);
             ++s.perkUses[static_cast<u32>(PerkEffect::Lightweight)]; // counted per shortened footprint (no event: too many)
@@ -93,7 +100,7 @@ void updateInfo(World& world) {
             ++s.perkUses[static_cast<u32>(PerkEffect::DarkAffinity)];
         }
         s.footprints.create(f);
-        p.nextFootprint = s.tick + std::max(t.footprintEvery.value, 1u);
+        p.nextFootprint = s.tick + std::max(tInfo.footprintEvery.value, 1u);
     }
     // Footprints go when no tagger can see them any more (the longest Hunter's Eye)
     const f32 eye = longestEye(world);

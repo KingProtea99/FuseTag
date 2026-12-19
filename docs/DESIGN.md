@@ -7,6 +7,8 @@ Genre references: asymmetric chase-and-survive games (Dead by Daylight and simil
 Rules v2 replaced the fuse rules on 2026-12-07 (Korean draft with the same content: `docs/RULES_V2.md`). **Rules v3 (2026-12-14, `docs/RULES_V3.md`) override this document** where they differ: herbs, herb missions, healing others and cabinets are gone; shared cauldron progress, exit gates, the collapse, the hatch and crows are new. The sections below still describe v2 for the parts v3 keeps.
 
 > **Checked against the code (2026-12-19):** parts marked **(v2, not in the game)** below are rules `source/sim/` no longer has. `Tuning.h` has no `healRange`, `healMultiplier`, `gatherTime`, `sourceStock`, `stockRespawn`, `droppedHerbLife`, `cabinetEnter` or `cabinetOpen`, and `assets/tables/` has no herb table. v3 values live in `Tuning.h` (`cauldronsNeeded`, `brewTime`, `collapseTime`, `gateOpenTime`, `kickTime`, `kickPenalty`, `hatchSurvivors`).
+>
+> **Tuning keys (2026-12-19):** the tuning struct is split per system (`source/sim/tuning/<Name>Tuning.h`), so keys are `<group>.<field>` (`cauldron.brewTime`, `match.taggerCount`, `attack.hitCooldown`); the names in the tables below are the field names, and `move.*` and `nav.*` keep their paths. `tests/balance/sweep.py` still takes bare field names.
 
 ## Setup
 

@@ -1,7 +1,14 @@
 // Interaction prompts: the same selections the systems make, joined (sim/Interact.h).
 #include "sim/Interact.h"
+#include "sim/Queries.h"
 
-#include "sim/Systems.h"
+#include "sim/systems/Barriers.h"
+#include "sim/systems/Cauldrons.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Tag.h"
+#include "sim/systems/Windows.h"
 
 namespace fusetag {
 namespace {

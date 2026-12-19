@@ -3,6 +3,7 @@
 #include "mealkit/core/Log.h"
 #include "mealkit/data/Tables.h"
 #include "mealkit/game/Loadout.h"
+#include "sim/Tuning.h"
 
 #include <cstring>
 

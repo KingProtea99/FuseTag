@@ -8,6 +8,7 @@
 #include "view/Draw.h"
 #include "view/Hud.h"
 #include "view/LocalInput.h"
+#include "sim/Tuning.h" // the whole Tuning: the app side (GameModule, main, GameSession) loads, hashes and edits it
 #include "view/ViewTuning.h"
 
 #include "mealkit/game/SimulationGame.h"

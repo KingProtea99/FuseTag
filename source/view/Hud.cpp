@@ -1,6 +1,12 @@
 #include "view/Hud.h"
+#include "sim/Queries.h"
 
 #include "sim/Interact.h"
+#include "view/ViewTuning.h"
+#include "sim/tuning/AttackTuning.h"
+#include "sim/tuning/CauldronTuning.h"
+#include "sim/tuning/InfoTuning.h"
+#include "sim/tuning/PawnTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -220,7 +226,7 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
     vm.bigMap = false;
     vm.bigDotsCount = 0;
     if (!mine) return;
-    const f32 halfHeight = world.tuning.pawnHalfHeight;
+    const f32 halfHeight = tuningOf<PawnTuning>(world).pawnHalfHeight;
     st.mapLevel = mapLevelOf(mine->position.y - halfHeight, look, st.mapLevel);
     const int myLevel = st.mapLevel;
     vm.mapImage = std::string("ui/minimap_") + kLevelNames[myLevel] + ".png";
@@ -274,7 +280,7 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
         // Ominous Aura (a tagger's perk): survivors stirring a cauldron past `amount` of brewTime flash on the map for a moment every `time`
         if (const PerkKind* aura = me.role == Role::Tagger ? perkOf(world, local, PerkEffect::OminousAura) : nullptr; aura && other && p.role == Role::Survivor &&
             p.action == Action::Stir && p.actionTarget < state.cauldronCount &&
-            static_cast<f32>(state.cauldrons[p.actionTarget].progress) >= aura->amount * static_cast<f32>(world.tuning.brewTime.value)) {
+            static_cast<f32>(state.cauldrons[p.actionTarget].progress) >= aura->amount * static_cast<f32>(tuningOf<CauldronTuning>(world).brewTime.value)) {
             const u32 period = std::max(aura->time.value, 1u);
             visible |= (state.tick % period) < period / 4; // const-ok: on for a quarter of each period
         }
@@ -282,7 +288,7 @@ void fillMap(const World& world, u32 local, const ViewTuning& look, f32 dt, bool
         seen = visible ? std::min(1.0f, seen + step) : std::max(0.0f, seen - step);
         if (seen <= 0.0f || !other) continue;
         const bool tagger = p.role == Role::Tagger;
-        add(other->position - Vec3{0.0f, world.tuning.pawnHalfHeight, 0.0f}, tagger ? look.juice.mapTaggerSize : look.juice.mapSurvivorSize, tagger ? look.juice.taggerColor : Color::rgb(230, 235, 245),
+        add(other->position - Vec3{0.0f, tuningOf<PawnTuning>(world).pawnHalfHeight, 0.0f}, tagger ? look.juice.mapTaggerSize : look.juice.mapSurvivorSize, tagger ? look.juice.taggerColor : Color::rgb(230, 235, 245),
               tagger ? "ui/icons/map_tagger.png" : "ui/icons/map_survivor.png", seen);
     }
     // Me: an arrow turned to where I look, 15 degree steps, last so it is on top, bigger than the others with a white look
@@ -359,7 +365,7 @@ void fillNoises(const World& world, u32 local, const Mat4& viewProj, HudVm& vm) 
     vm.noisesCount = 0;
     if (local >= state.playerCount || state.slots[local].role != Role::Tagger) return;
     const PerkKind* ear = perkOf(world, local, PerkEffect::PredatorEar); // Predator's Ear: shown longer
-    const u32 lifeTicks = static_cast<u32>(static_cast<f32>(world.tuning.noiseLife.value) * (ear ? ear->amount : 1.0f));
+    const u32 lifeTicks = static_cast<u32>(static_cast<f32>(tuningOf<InfoTuning>(world).noiseLife.value) * (ear ? ear->amount : 1.0f));
     const f32 life = static_cast<f32>(std::max(lifeTicks, 1u));
     for (u32 i = 0; i < kMaxNoises && vm.noisesCount < vm.noises.size(); ++i) {
         const NoiseSpot& n = state.noises[i];
@@ -492,18 +498,18 @@ void fillHud(const World& world, u32 local, const SeatNames& names, const loc::S
         vm.perks += strings.get("perk." + world.tables.perks.ids[index]);
         // Exhaustion is a survivor's cooldown (runs down whether running or not: 1.4)
         if (k.exhausts && me->role == Role::Survivor && me->exhaust > 0)
-            fillCooldown(chip, me->exhaust, std::max(world.tuning.exhaustTime.value, 1u), rate);
+            fillCooldown(chip, me->exhaust, std::max(tuningOf<InfoTuning>(world).exhaustTime.value, 1u), rate);
     }
     if (me->role == Role::Survivor) fillHeart(world, local, look, dt, st, vm);
     // No state is written out (3.4): stars, cracks and the portraits show it
     if (me->role == Role::Tagger) {
         const u32 cd = me->attackCooldown.remaining(state.tick);
-        const u32 total = std::max(world.tuning.hitCooldown.value, 1u);
+        const u32 total = std::max(tuningOf<AttackTuning>(world).hitCooldown.value, 1u);
         vm.attackReady = 1.0f - std::min(1.0f, static_cast<f32>(cd) / static_cast<f32>(total));
     } else {
         vm.stirring = me->action == Action::Stir;
         if (vm.stirring && me->actionTarget < state.cauldronCount) { // the shared progress of the cauldron I stir
-            const u32 total = std::max(world.tuning.brewTime.value, 1u);
+            const u32 total = std::max(tuningOf<CauldronTuning>(world).brewTime.value, 1u);
             vm.stir = std::min(1.0f, static_cast<f32>(state.cauldrons[me->actionTarget].progress) / static_cast<f32>(total));
             vm.showStir = true;
         }

@@ -6,7 +6,10 @@
 // A composition system ("game.crows", kind Player, assets/game.compose). The system sees only its own component, so updateCrows (the
 // game's side, called where the crow rule sits among the others) writes what it needs to know into the component and steps it
 // itself (Runner::stepByGame); the view and the bots read the stage with crowStage.
-#include "sim/Systems.h"
+#include "sim/systems/Crows.h"
+#include "sim/Queries.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
 
 #include "mealkit/core/SystemRegistry.h"
 

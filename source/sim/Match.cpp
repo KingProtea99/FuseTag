@@ -4,7 +4,16 @@
 // The round ends when no survivors are left (all escaped, or only taggers remain) or time runs out; when the survivors left drop
 // to endgameSurvivors, more than endgameTime left is cut to endgameTime. Escaping wins (score by escape order), everyone else loses.
 // All peers reach the same phase on the same tick (state field). The screen flow (app/) only reads the phase.
-#include "sim/Systems.h"
+#include "sim/systems/Crows.h"
+#include "sim/Queries.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Rules.h"
+#include "sim/tuning/MatchTuning.h"
+#include "sim/Tuning.h"
 
 #include <algorithm>
 
@@ -26,7 +35,7 @@ std::array<matchflow::MatchPlayer, mealkit::session::kMaxPlayers> matchPlayers(c
 // taggerCount distinct random players from the match seed become taggers (held for startHold)
 void pickTaggers(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const MatchTuning& tMatch = tuningOf<MatchTuning>(world);
     // Test arenas may say who starts as what (TestLoadout objects); the rest are drawn at random
     auto forced = [&](u32 slot) {
         for (const World::TestSeat& seat : world.testSeats)
@@ -41,14 +50,14 @@ void pickTaggers(World& world) {
         if (isSurvivor(s.slots[slot]) && forced(slot) == StartRole::Random) pool[count++] = slot;
     u32 everyone = 0;
     for (u32 slot = 0; slot < s.playerCount; ++slot) everyone += isSurvivor(s.slots[slot]) ? 1u : 0u;
-    const u32 taggers = everyone > 1 ? std::min({t.taggerCount, everyone - 1, count}) : 0u; // at least one survivor
+    const u32 taggers = everyone > 1 ? std::min({tMatch.taggerCount, everyone - 1, count}) : 0u; // at least one survivor
     for (u32 i = 0; i < taggers; ++i) {
         const u32 k = i < fixed ? i : i + s.rng.below(count - i);
         std::swap(pool[i], pool[k]);
         PlayerSlot& p = s.slots[pool[i]];
         p.role = Role::Tagger;
-        p.hold.start(s.tick, t.startHold);
-        p.abilityReady.start(s.tick, t.startHold);
+        p.hold.start(s.tick, tMatch.startHold);
+        p.abilityReady.start(s.tick, tMatch.startHold);
         world.events.push(makeEvent(EventKind::NewTagger, static_cast<u8>(pool[i]), pawnAt(s, pool[i]), 0.0f));
     }
 }
@@ -56,7 +65,7 @@ void pickTaggers(World& world) {
 void startRound(World& world) {
     WorldState& s = world.state;
     s.roundStart = s.tick;
-    s.matchEnd = s.tick + world.tuning.matchTime.value;
+    s.matchEnd = s.tick + tuningOf<MatchTuning>(world).matchTime.value;
     s.endgame = false;
     s.endTick = 0;
     s.endReason = EndReason::None;
@@ -87,10 +96,10 @@ void handle(World& world, FlowEvent event) {
 
 matchflow::MatchRules matchRules(const Tuning& t) {
     matchflow::MatchRules r;
-    r.minPlayers = t.minPlayers;
-    r.countdown = t.countdown.value;
-    r.roundEndDelay = t.roundEndDelay.value;
-    r.rounds = t.rounds;
+    r.minPlayers = t.match.minPlayers;
+    r.countdown = t.match.countdown.value;
+    r.roundEndDelay = t.match.roundEndDelay.value;
+    r.rounds = t.match.rounds;
     return r;
 }
 
@@ -155,12 +164,12 @@ void updateMatch(World& world) {
 
 void checkMatchEnd(World& world) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const MatchTuning& tMatch = tuningOf<MatchTuning>(world);
     if (!matchPlaying(world)) return;
     const u32 left = survivorsLeft(s);
     // Endgame: few survivors left and more than endgameTime to go → endgameTime left
-    if (!s.endgame && left <= t.endgameSurvivors && s.matchEnd > s.tick + t.endgameTime.value) {
-        s.matchEnd = s.tick + t.endgameTime.value;
+    if (!s.endgame && left <= tMatch.endgameSurvivors && s.matchEnd > s.tick + tMatch.endgameTime.value) {
+        s.matchEnd = s.tick + tMatch.endgameTime.value;
         s.endgame = true;
         world.events.push(makeEvent(EventKind::EndgameStart, kNoPlayer, {}, static_cast<f32>(left)));
     }

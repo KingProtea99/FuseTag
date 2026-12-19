@@ -2,7 +2,6 @@
 
 #include "sim/World.h"
 #include "view/Juice.h"
-#include "view/ViewTuning.h"
 
 #include "mealkit/asset/AnimStates.h"
 #include "mealkit/asset/ModelCache.h"
@@ -16,6 +15,9 @@
 
 // Scene drawing. Simulation state is only read.
 namespace fusetag {
+
+struct ViewTuning;
+
 
 // Scene environment → view (sun, sky, fog, HDRI, post effects)
 void applyEnvironment(const mealkit::scene::Environment& env, mealkit::asset::ModelCache& models, mealkit::render::FrameParams& frame);

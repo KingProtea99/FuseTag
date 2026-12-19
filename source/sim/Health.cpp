@@ -2,7 +2,17 @@
 // downedToVulnerable, vulnerable → healthy after vulnerableToHealthy; a hit sets the new state's full timer (the "reset").
 // Nobody heals anyone (rules v3); Second Wind makes one's own timer run faster.
 // A downed survivor crawls as a limp ragdoll (sim/Players.cpp) and can't interact.
-#include "sim/Systems.h"
+#include "sim/systems/Cauldrons.h"
+#include "sim/Queries.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/systems/Players.h"
+#include "sim/systems/Windows.h"
+#include "sim/tuning/HealthTuning.h"
 
 #include <algorithm>
 
@@ -49,10 +59,10 @@ void cancelAction(World& world, u32 slot) {
 
 void setHealth(World& world, u32 slot, Health health) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const HealthTuning& tHealth = tuningOf<HealthTuning>(world);
     PlayerSlot& p = s.slots[slot];
     p.health = health;
-    p.recover = health == Health::Downed ? t.downedToVulnerable.value : health == Health::Vulnerable ? t.vulnerableToHealthy.value : 0u;
+    p.recover = health == Health::Downed ? tHealth.downedToVulnerable.value : health == Health::Vulnerable ? tHealth.vulnerableToHealthy.value : 0u;
     if (health == Health::Downed && !p.unbreakableUsed) // Unbreakable: the first time down a round, up sooner
         if (const PerkKind* tough = perkOf(world, slot, PerkEffect::Unbreakable)) {
             p.recover = static_cast<u32>(static_cast<f32>(p.recover) * tough->amount);

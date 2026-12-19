@@ -10,7 +10,15 @@
 // Interference: letting go, being pushed out of range or hit stops stirring (progress kept). A tagger holding Space at a cauldron with
 // progress for kickTime (Quick Hands: shorter) kicks it: kickPenalty of brewTime is lost, the stirrer lets go, and the cauldron can't be
 // used for kickLockout.
-#include "sim/Systems.h"
+#include "sim/systems/Cauldrons.h"
+#include "sim/Queries.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Info.h"
+#include "sim/systems/Match.h"
+#include "sim/systems/Perks.h"
+#include "sim/tuning/CauldronTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +28,7 @@ namespace {
 
 bool inCauldronRange(const World& world, u32 slot, u32 cauldron) {
     const Pawn* pawn = playerPawn(world.state, slot);
-    const f32 r = world.tuning.cauldronRange;
+    const f32 r = tuningOf<CauldronTuning>(world).cauldronRange;
     return pawn && cauldron < world.state.cauldronCount &&
            flatDistance2(pawn->position, world.state.cauldrons[cauldron].position) <= r * r &&
            sameFloor(world, *pawn, world.state.cauldrons[cauldron].position.y);
@@ -31,7 +39,7 @@ u32 nearestCauldron(const World& world, u32 slot) {
     const Pawn* pawn = playerPawn(s, slot);
     if (!pawn) return kNoSlot;
     u32 best = kNoSlot;
-    f32 bestD2 = world.tuning.cauldronRange * world.tuning.cauldronRange;
+    f32 bestD2 = tuningOf<CauldronTuning>(world).cauldronRange * tuningOf<CauldronTuning>(world).cauldronRange;
     for (u32 i = 0; i < s.cauldronCount; ++i) {
         if (!sameFloor(world, *pawn, s.cauldrons[i].position.y)) continue;
         const f32 d2 = flatDistance2(s.cauldrons[i].position, pawn->position);
@@ -55,7 +63,7 @@ bool kickable(const World& world, const CauldronSpot& c) { return c.progress > 0
 
 u32 kickTicks(const World& world, u32 slot) {
     const PerkKind* quick = perkOf(world, slot, PerkEffect::QuickHands);
-    const f32 base = static_cast<f32>(world.tuning.kickTime.value);
+    const f32 base = static_cast<f32>(tuningOf<CauldronTuning>(world).kickTime.value);
     return static_cast<u32>(quick ? base * (1.0f - quick->amount) : base);
 }
 
@@ -63,7 +71,7 @@ u32 kickTicks(const World& world, u32 slot) {
 
 // Steady Hands: longer to turn the other way
 u32 skillZoneTicks(const World& world, u32 slot) {
-    const u32 base = world.tuning.skillZone.value;
+    const u32 base = tuningOf<CauldronTuning>(world).skillZone.value;
     const PerkKind* steady = perkOf(world, slot, PerkEffect::SteadyHands);
     return steady ? static_cast<u32>(static_cast<f32>(base) * steady->amount) : base;
 }
@@ -76,8 +84,8 @@ f32 degPerTick(const World& world, f32 turnsPerSecond) {
 }
 
 u32 nextCheckDelay(World& world) {
-    const Tuning& t = world.tuning;
-    const u32 lo = t.skillCheckMin.value, hi = std::max(t.skillCheckMax.value, lo);
+    const CauldronTuning& tCauldron = tuningOf<CauldronTuning>(world);
+    const u32 lo = tCauldron.skillCheckMin.value, hi = std::max(tCauldron.skillCheckMax.value, lo);
     return lo + world.state.rng.below(hi - lo + 1);
 }
 
@@ -90,7 +98,7 @@ void endSkillCheck(World& world, u32 slot, bool success, bool great) {
     if (success) {
         if (great) {
             if (p.actionTarget < s.cauldronCount)
-                s.cauldrons[p.actionTarget].progress += world.tuning.brewTime.value * world.tuning.skillGreatBonus / 100; // const-ok: percent
+                s.cauldrons[p.actionTarget].progress += tuningOf<CauldronTuning>(world).brewTime.value * tuningOf<CauldronTuning>(world).skillGreatBonus / 100; // const-ok: percent
             world.events.push(makeEvent(EventKind::SkillGreat, static_cast<u8>(slot), at, 0.0f));
         } else {
             world.events.push(makeEvent(EventKind::SkillHit, static_cast<u8>(slot), at, 0.0f));
@@ -98,7 +106,7 @@ void endSkillCheck(World& world, u32 slot, bool success, bool great) {
         return;
     }
     // Boil Over (a tagger's perk): a longer pause and the cauldron shown to taggers. Steady Hands: the pause shorter
-    u32 pause = world.tuning.skillFailPause.value;
+    u32 pause = tuningOf<CauldronTuning>(world).skillFailPause.value;
     for (u32 tagger = 0; tagger < s.playerCount; ++tagger) {
         const PerkKind* boil = perkOf(world, tagger, PerkEffect::BoilOver);
         if (!boil) continue;
@@ -119,11 +127,11 @@ void endSkillCheck(World& world, u32 slot, bool success, bool great) {
 
 void stir(World& world, u32 slot) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const CauldronTuning& tCauldron = tuningOf<CauldronTuning>(world);
     PlayerSlot& p = s.slots[slot];
     ++p.actionTicks;
     const f32 turn = static_cast<f32>(stirInput(world, slot)) * kStirTurnUnit;
-    p.stirRate += (turn - p.stirRate) * std::clamp(t.stirSmooth, 0.0f, 1.0f);
+    p.stirRate += (turn - p.stirRate) * std::clamp(tCauldron.stirSmooth, 0.0f, 1.0f);
     CauldronSpot& c = s.cauldrons[p.actionTarget];
     if (p.stirPause.ready(s.tick) && !stirTooSlow(world, slot) && !stirTooFast(world, slot)) {
         const u32 step = hasteTick(world, slot) ? 2u : 1u;
@@ -131,17 +139,17 @@ void stir(World& world, u32 slot) {
         p.brewed += step;
     }
     if (p.skillStart == 0 && p.skillNext.ready(s.tick)) { // announce a reverse check
-        p.skillStart = s.tick + 1 + t.skillWarn.value;
+        p.skillStart = s.tick + 1 + tCauldron.skillWarn.value;
         if (hasPerk(world, slot, PerkEffect::SteadyHands)) perkUsed(world, slot, PerkEffect::SteadyHands);
         world.events.push(makeEvent(EventKind::SkillCheck, static_cast<u8>(slot), c.position, 0.0f));
     } else if (p.skillStart != 0 && s.tick + 1 >= p.skillStart) { // before that it is the warning
         if (s.tick + 1 == p.skillStart) p.stirDir = -p.stirDir; // the arrow flips
         const u32 elapsed = s.tick + 1 - p.skillStart;
-        if (p.stirRate * static_cast<f32>(p.stirDir) >= degPerTick(world, t.stirMinRate)) endSkillCheck(world, slot, true, elapsed <= t.skillGreat.value);
+        if (p.stirRate * static_cast<f32>(p.stirDir) >= degPerTick(world, tCauldron.stirMinRate)) endSkillCheck(world, slot, true, elapsed <= tCauldron.skillGreat.value);
         else if (elapsed >= skillZoneTicks(world, slot)) endSkillCheck(world, slot, false, false);
     }
-    if (c.progress < t.brewTime.value) return;
-    c.progress = t.brewTime.value;
+    if (c.progress < tCauldron.brewTime.value) return;
+    c.progress = tCauldron.brewTime.value;
     c.done = true;
     ++s.cauldronsDone;
     cancelAction(world, slot); // StirStop, frees the cauldron
@@ -151,16 +159,16 @@ void stir(World& world, u32 slot) {
 
 void kick(World& world, u32 slot) {
     WorldState& s = world.state;
-    const Tuning& t = world.tuning;
+    const CauldronTuning& tCauldron = tuningOf<CauldronTuning>(world);
     PlayerSlot& p = s.slots[slot];
     CauldronSpot& c = s.cauldrons[p.actionTarget];
     if (++p.actionTicks < kickTicks(world, slot)) return;
     const u32 victim = c.user;
-    const u32 penalty = static_cast<u32>(static_cast<f32>(t.brewTime.value) * t.kickPenalty);
+    const u32 penalty = static_cast<u32>(static_cast<f32>(tCauldron.brewTime.value) * tCauldron.kickPenalty);
     c.progress = c.progress > penalty ? c.progress - penalty : 0u;
     if (victim != kNoSlot) cancelAction(world, victim); // StirStop, frees the cauldron
     if (hasPerk(world, slot, PerkEffect::QuickHands)) perkUsed(world, slot, PerkEffect::QuickHands);
-    c.lockout.start(s.tick, t.kickLockout);
+    c.lockout.start(s.tick, tCauldron.kickLockout);
     ++s.kicks;
     p.action = Action::None;
     p.actionTarget = kNoSlot;
@@ -225,15 +233,15 @@ i32 stirInput(const World& world, u32 slot) {
 }
 
 bool stirTooFast(const World& world, u32 slot) {
-    return std::fabs(world.state.slots[slot].stirRate) > degPerTick(world, world.tuning.stirMaxRate);
+    return std::fabs(world.state.slots[slot].stirRate) > degPerTick(world, tuningOf<CauldronTuning>(world).stirMaxRate);
 }
 
 bool stirTooSlow(const World& world, u32 slot) {
     const PlayerSlot& p = world.state.slots[slot];
-    return p.stirRate * static_cast<f32>(p.stirDir) < degPerTick(world, world.tuning.stirMinRate);
+    return p.stirRate * static_cast<f32>(p.stirDir) < degPerTick(world, tuningOf<CauldronTuning>(world).stirMinRate);
 }
 
-u32 cauldronsNeeded(const World& world) { return std::min(world.tuning.cauldronsNeeded, world.state.cauldronCount); }
+u32 cauldronsNeeded(const World& world) { return std::min(tuningOf<CauldronTuning>(world).cauldronsNeeded, world.state.cauldronCount); }
 
 u32 cauldronQuery(const World& world, u32 slot, u32& mode) {
     const WorldState& s = world.state;

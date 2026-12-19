@@ -20,10 +20,23 @@
 //   downed:   Flee (crawl) from the nearest tagger. Escaped (statues): block taggers
 // Paths are searched in slot order, at most botPathsPerTick per tick.
 // The bot's buttons are state (PlayerSlot::botButtons), read by the systems through heldButtons().
-#include "sim/Systems.h"
+#include "sim/systems/Barriers.h"
+#include "sim/Queries.h"
+#include "sim/systems/Bots.h"
+#include "sim/systems/Exits.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Windows.h"
 
 #include "mealkit/core/DetMath.h"
 #include "mealkit/debug/DebugDraw.h"
+#include "sim/tuning/AttackTuning.h"
+#include "sim/tuning/BarrierTuning.h"
+#include "sim/tuning/BotTuning.h"
+#include "sim/tuning/CauldronTuning.h"
+#include "sim/tuning/InfoTuning.h"
+#include "sim/tuning/PawnTuning.h"
+#include "sim/tuning/SwapTuning.h"
+#include "sim/tuning/WindowTuning.h"
 
 #include <algorithm>
 #include <array>
@@ -64,14 +77,14 @@ u32 nearestTagger(const World& world, u32 self, const Pawn& pawn, f32& d2) {
 
 // Of botFleeSamples random spots botFleeDistance away (on the nav grid, inside the arena), the one farthest from the hunter
 Vec3 fleeSpot(World& world, const Pawn& pawn, const Vec3& hunter) {
-    const Tuning& t = world.tuning;
+    const BotTuning& tBot = tuningOf<BotTuning>(world);
     mealkit::Pcg32& rng = world.state.rng;
     const Vec3 feet = feetOf(pawn);
     Vec3 best = feet;
     f32 bestD2 = -1.0f;
-    for (u32 i = 0; i < t.botFleeSamples; ++i) {
+    for (u32 i = 0; i < tBot.botFleeSamples; ++i) {
         const f32 angle = rng.range(-mealkit::kDetPi, mealkit::kDetPi);
-        const Vec3 at = clampToArena(world, feet + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * t.botFleeDistance);
+        const Vec3 at = clampToArena(world, feet + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * tBot.botFleeDistance);
         const u32 node = world.nav.empty() ? mealkit::sim::NavGrid::kNone : world.nav.nearest(at);
         const Vec3 spot = node == mealkit::sim::NavGrid::kNone ? at : world.nav.position(node);
         const f32 d2 = flatDistance2(spot, hunter);
@@ -83,7 +96,7 @@ Vec3 fleeSpot(World& world, const Pawn& pawn, const Vec3& hunter) {
 Vec3 wanderSpot(World& world, const Pawn& pawn) {
     mealkit::Pcg32& rng = world.state.rng;
     const f32 angle = rng.range(-mealkit::kDetPi, mealkit::kDetPi);
-    const f32 dist = rng.range(0.5f, 1.0f) * world.tuning.botWanderRadius; // const-ok: at least half the radius
+    const f32 dist = rng.range(0.5f, 1.0f) * tuningOf<BotTuning>(world).botWanderRadius; // const-ok: at least half the radius
     return clampToArena(world, feetOf(pawn) + Vec3{mealkit::detSin(angle), 0.0f, mealkit::detCos(angle)} * dist);
 }
 
@@ -97,7 +110,7 @@ u32 nearestFreeCauldron(const World& world, u32 self, const Pawn& pawn, u32 keep
         const CauldronSpot& c = s.cauldrons[i];
         if (c.done || (c.user != kNoSlot && c.user != self) || !c.lockout.ready(s.tick)) continue;
         f32 d2 = flatDistance2(c.position, pawn.position);
-        if (i == keep) d2 *= world.tuning.botKeepTarget * world.tuning.botKeepTarget;
+        if (i == keep) d2 *= tuningOf<BotTuning>(world).botKeepTarget * tuningOf<BotTuning>(world).botKeepTarget;
         if (best == kNoSlot || d2 < bestD2) best = i, bestD2 = d2;
     }
     return best;
@@ -107,7 +120,7 @@ u32 nearestFreeCauldron(const World& world, u32 self, const Pawn& pawn, u32 keep
 u32 nearestKickable(const World& world, const Pawn& pawn, f32& bestD2) {
     const WorldState& s = world.state;
     u32 best = kNoSlot;
-    bestD2 = world.tuning.botKickRadius * world.tuning.botKickRadius;
+    bestD2 = tuningOf<BotTuning>(world).botKickRadius * tuningOf<BotTuning>(world).botKickRadius;
     for (u32 i = 0; i < s.cauldronCount; ++i) {
         const CauldronSpot& c = s.cauldrons[i];
         if (c.progress == 0 || c.done || !c.lockout.ready(s.tick)) continue;
@@ -135,7 +148,7 @@ bool clearLine(const World& world, const Pawn& pawn, const Vec3& to);
 
 // Within botSight and not behind a wall
 bool canSee(const World& world, const Pawn& pawn, const Pawn& other) {
-    const f32 r = world.tuning.botSight;
+    const f32 r = tuningOf<BotTuning>(world).botSight;
     return flatDistance2(pawn.position, other.position) <= r * r && clearLine(world, pawn, other.position);
 }
 
@@ -154,17 +167,17 @@ bool clearLine(const World& world, const Pawn& pawn, const Vec3& to) {
 Vec3 floorAt(const Vec3& p, f32 floorY) { return {p.x, floorY, p.z}; }
 
 // Where to stand to use a map object (on `side` of a window or barrier)
-Vec3 windowFace(const World& world, const WindowSpot& w, f32 side) { return w.center + w.axis * (side * (w.halfDepth + world.tuning.vaultReach * 0.5f)); } // const-ok: half way into reach
+Vec3 windowFace(const World& world, const WindowSpot& w, f32 side) { return w.center + w.axis * (side * (w.halfDepth + tuningOf<WindowTuning>(world).vaultReach * 0.5f)); } // const-ok: half way into reach
 Vec3 barrierFace(const World& world, const BarrierSpot& b, f32 side) {
     const f32 half = b.axis.x != 0.0f ? b.halfExtents.x : b.halfExtents.z;
-    return b.center + b.axis * (side * (half + world.tuning.barrierReach * 0.5f)); // const-ok: half way into reach
+    return b.center + b.axis * (side * (half + tuningOf<BarrierTuning>(world).barrierReach * 0.5f)); // const-ok: half way into reach
 }
 // The nearest window within botWindowRadius where `want(window, mySide)` holds
 template <class Want>
 u32 nearWindow(const World& world, const Pawn& pawn, Want want) {
     const WorldState& s = world.state;
     u32 best = kNoSlot;
-    f32 bestD2 = world.tuning.botWindowRadius * world.tuning.botWindowRadius;
+    f32 bestD2 = tuningOf<BotTuning>(world).botWindowRadius * tuningOf<BotTuning>(world).botWindowRadius;
     for (u32 i = 0; i < s.windowCount; ++i) {
         const WindowSpot& w = s.windows[i];
         const f32 d2 = flatDistance2(w.center, pawn.position);
@@ -177,7 +190,7 @@ template <class Want>
 u32 nearBarrier(const World& world, const Pawn& pawn, Want want) {
     const WorldState& s = world.state;
     u32 best = kNoSlot;
-    f32 bestD2 = world.tuning.botWindowRadius * world.tuning.botWindowRadius;
+    f32 bestD2 = tuningOf<BotTuning>(world).botWindowRadius * tuningOf<BotTuning>(world).botWindowRadius;
     for (u32 i = 0; i < s.barrierCount; ++i) {
         const BarrierSpot& b = s.barriers[i];
         const f32 d2 = flatDistance2(b.center, pawn.position);
@@ -217,21 +230,22 @@ u8 shadowButton(const World& world, u32 self) {
     const PlayerSlot& p = s.slots[self];
     if (p.botTask != BotTask::Flee || !hasPerk(world, self, PerkEffect::ShadowStep)) return 0;
     if (!p.shadow.ready(s.tick)) return kButtonCrouch;
-    return p.exhaust == 0 && nearestTaggerDistance(s, self) > world.tuning.botFleeRadius * 0.5f ? kButtonCrouch : 0; // const-ok: half the flee radius
+    return p.exhaust == 0 && nearestTaggerDistance(s, self) > tuningOf<BotTuning>(world).botFleeRadius * 0.5f ? kButtonCrouch : 0; // const-ok: half the flee radius
 }
 
 // Dead Hard when a tagger is about to swing at a vulnerable runner
 u8 deadHardButton(const World& world, u32 self) {
     const PlayerSlot& p = world.state.slots[self];
     if (!hasPerk(world, self, PerkEffect::DeadHard) || p.health != Health::Vulnerable || !p.running || p.exhaust > 0) return 0;
-    return nearestTaggerDistance(world.state, self) < world.tuning.attackRange * 1.2f ? kButtonPerk : 0; // const-ok: just outside reach
+    return nearestTaggerDistance(world.state, self) < tuningOf<AttackTuning>(world).attackRange * 1.2f ? kButtonPerk : 0; // const-ok: just outside reach
 }
 
 void think(World& world, u32 self, const Pawn& pawn) {
-    const Tuning& t = world.tuning;
+    const BotTuning& tBot = tuningOf<BotTuning>(world);
+    const InfoTuning& tInfo = tuningOf<InfoTuning>(world);
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
-    p.botThink.start(s.tick, t.botThink.value + s.rng.below(t.botThink.value / 2 + 1));
+    p.botThink.start(s.tick, tBot.botThink.value + s.rng.below(tBot.botThink.value / 2 + 1));
     const u32 keptCauldron = p.botTask == BotTask::Stir ? p.botTarget : kNoSlot; // the cauldron it was heading for
     p.botTarget = kNoSlot;
     p.botTask = BotTask::Wander;
@@ -239,11 +253,11 @@ void think(World& world, u32 self, const Pawn& pawn) {
         f32 d2 = 0.0f;
         const u32 hunter = nearest(world, self, pawn, d2, [](const PlayerSlot& o, u32) { return isTagger(o); });
         p.botGoal = feetOf(pawn);
-        if (hunter != kNoSlot && d2 < t.botStatueRadius * t.botStatueRadius) {
+        if (hunter != kNoSlot && d2 < tBot.botStatueRadius * tBot.botStatueRadius) {
             const Pawn* h = playerPawn(s, hunter);
             p.botTask = BotTask::Block;
             p.botTarget = hunter;
-            p.botGoal = floorAt(h->position + s.slots[hunter].aim * t.botStatueAhead, h->position.y - h->mover.halfHeight);
+            p.botGoal = floorAt(h->position + s.slots[hunter].aim * tBot.botStatueAhead, h->position.y - h->mover.halfHeight);
         }
     } else if (isTagger(p)) {
         f32 downD2 = 0.0f, upD2 = 0.0f;
@@ -265,16 +279,16 @@ void think(World& world, u32 self, const Pawn& pawn) {
             for (u32 i = 0; i < s.cauldronCount; ++i) {
                 const CauldronSpot& c = s.cauldrons[i];
                 const f32 d2 = flatDistance2(c.position, pawn.position);
-                const bool stirred = c.user != kNoSlot && d2 <= t.botHearRadius * t.botHearRadius;
-                const bool blew = c.failedAt != 0 && s.tick + 1 < c.failedAt + t.botHearTime.value;
+                const bool stirred = c.user != kNoSlot && d2 <= tBot.botHearRadius * tBot.botHearRadius;
+                const bool blew = c.failedAt != 0 && s.tick + 1 < c.failedAt + tBot.botHearTime.value;
                 if ((stirred || blew || !c.revealed.ready(s.tick)) && (heard == kNoSlot || d2 < heardD2)) heard = i, heardD2 = d2;
             }
             // A loud noise notification (fast vault, a failed check ...) is news too: the newest one in hearing range
             u32 noise = kNoSlot;
             for (u32 i = 0; i < kMaxNoises; ++i) {
                 const NoiseSpot& n = s.noises[i];
-                if (n.born == 0 || s.tick + 1 >= n.born + t.noiseLife.value) continue;
-                if (flatDistance2(n.position, pawn.position) > t.botHearRadius * t.botHearRadius) continue;
+                if (n.born == 0 || s.tick + 1 >= n.born + tInfo.noiseLife.value) continue;
+                if (flatDistance2(n.position, pawn.position) > tBot.botHearRadius * tBot.botHearRadius) continue;
                 if (noise == kNoSlot || n.born > s.noises[noise].born) noise = i;
             }
             if (heard != kNoSlot) {
@@ -290,7 +304,7 @@ void think(World& world, u32 self, const Pawn& pawn) {
                 bool found = false;
                 Vec3 at;
                 for (auto [id, f] : s.footprints) {
-                    if (!footprintVisibleTo(world, f, self) || flatDistance2(f.position, pawn.position) > t.botTrackRadius * t.botTrackRadius) continue;
+                    if (!footprintVisibleTo(world, f, self) || flatDistance2(f.position, pawn.position) > tBot.botTrackRadius * tBot.botTrackRadius) continue;
                     if (!found || f.born > bestBorn) bestBorn = f.born, at = f.position, found = true;
                 }
                 if (found) {
@@ -332,14 +346,14 @@ void think(World& world, u32 self, const Pawn& pawn) {
         const u32 hunter = nearestTagger(world, self, pawn, d2);
         // Inside the terror radius a tagger counts only if it can be seen coming this way (facing within ~60 degrees)
         bool seen = false;
-        if (hunter != kNoSlot && d2 < t.terrorRadius * t.terrorRadius && canSee(world, pawn, *playerPawn(s, hunter))) {
+        if (hunter != kNoSlot && d2 < tInfo.terrorRadius * tInfo.terrorRadius && canSee(world, pawn, *playerPawn(s, hunter))) {
             const Vec3 h = pawnAt(s, hunter);
             const Vec3 toMe{pawn.position.x - h.x, 0.0f, pawn.position.z - h.z};
             const f32 len = std::sqrt(mealkit::lengthSq(toMe));
             const Vec3 aim = s.slots[hunter].aim;
             seen = len > 0.01f && (toMe.x * aim.x + toMe.z * aim.z) > 0.5f * len; // const-ok: zero length; cos 60 degrees
         }
-        if (hunter != kNoSlot && (d2 < t.botFleeRadius * t.botFleeRadius || seen)) {
+        if (hunter != kNoSlot && (d2 < tBot.botFleeRadius * tBot.botFleeRadius || seen)) {
             p.botTask = BotTask::Flee;
             const Vec3 h = pawnAt(s, hunter);
             p.botGoal = fleeSpot(world, pawn, h);
@@ -391,7 +405,11 @@ void think(World& world, u32 self, const Pawn& pawn) {
 } // namespace
 
 mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32& pathBudget) {
-    const Tuning& t = world.tuning;
+    const AttackTuning& tAttack = tuningOf<AttackTuning>(world);
+    const BotTuning& tBot = tuningOf<BotTuning>(world);
+    const CauldronTuning& tCauldron = tuningOf<CauldronTuning>(world);
+    const PawnTuning& tPawn = tuningOf<PawnTuning>(world);
+    const SwapTuning& tSwap = tuningOf<SwapTuning>(world);
     WorldState& s = world.state;
     PlayerSlot& p = s.slots[self];
     const Vec3 feet = feetOf(pawn);
@@ -444,15 +462,15 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     constexpr f32 kWell = 0.8f; // const-ok: act well inside a reach (squared distances below use it squared)
     switch (p.botTask) {
     case BotTask::Grab:
-        if (target && d2 < t.swapRange * t.swapRange * kWell) {
+        if (target && d2 < tSwap.swapRange * tSwap.swapRange * kWell) {
             p.botButtons |= interactButtons(p);
             mealkit::sim::MoveIntent follow; // keeps up with a crawler; standing on top of the ghost body is fine
-            if (d2 > t.pawnRadius * t.pawnRadius) follow.wish = p.aim;
+            if (d2 > tPawn.pawnRadius * tPawn.pawnRadius) follow.wish = p.aim;
             return follow;
         }
         break;
     case BotTask::Chase: {
-        const f32 reach = t.attackRange * t.botAttackReach;
+        const f32 reach = tAttack.attackRange * tBot.botAttackReach;
         if (target && d2 < reach * reach) p.botButtons |= kButtonPrimary;
         break;
     }
@@ -472,19 +490,19 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     case BotTask::Raise:
     case BotTask::Pass:
     case BotTask::Break:
-        if (d2 < t.pawnRadius * t.pawnRadius * 4.0f) { // const-ok: at the spot (two radii)
+        if (d2 < tPawn.pawnRadius * tPawn.pawnRadius * 4.0f) { // const-ok: at the spot (two radii)
             p.botButtons |= interactButtons(p);
             return {};
         }
         break;
     case BotTask::Kick:
-        if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
+        if (d2 < tCauldron.cauldronRange * tCauldron.cauldronRange * kWell) {
             p.botButtons |= interactButtons(p);
             return {};
         }
         break;
     case BotTask::Stir:
-        if (d2 < t.cauldronRange * t.cauldronRange * kWell) {
+        if (d2 < tCauldron.cauldronRange * tCauldron.cauldronRange * kWell) {
             p.botButtons |= interactButtons(p);
             // Stir: circle at botStirRate. Reverse check: turn the new way botReaction after the flip, except botSkillMiss percent
             // of the checks, which they never answer (they keep circling the old way)
@@ -492,11 +510,11 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
             if (p.skillStart != 0) {
                 if (p.botSkillFor != p.skillStart) {
                     p.botSkillFor = p.skillStart;
-                    p.botSkillMiss = s.rng.below(100) < t.botSkillMiss; // const-ok: percent
+                    p.botSkillMiss = s.rng.below(100) < tBot.botSkillMiss; // const-ok: percent
                 }
-                if (s.tick + 1 >= p.skillStart && (p.botSkillMiss || s.tick + 1 - p.skillStart < t.botReaction.value)) dir = -p.stirDir;
+                if (s.tick + 1 >= p.skillStart && (p.botSkillMiss || s.tick + 1 - p.skillStart < tBot.botReaction.value)) dir = -p.stirDir;
             }
-            const f32 units = t.botStirRate * 360.0f / (static_cast<f32>(std::max(world.tickRate, 1u)) * kStirTurnUnit); // const-ok: degrees in a turn
+            const f32 units = tCauldron.botStirRate * 360.0f / (static_cast<f32>(std::max(world.tickRate, 1u)) * kStirTurnUnit); // const-ok: degrees in a turn
             p.botStir = dir * static_cast<i32>(units + 0.5f); // const-ok: rounding
             return {};
         }
@@ -504,14 +522,14 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
     default: break;
     }
     direct = (((p.botTask == BotTask::Chase || p.botTask == BotTask::Grab) && target) || p.botTask == BotTask::Exit) &&
-             d2 < t.botChaseDirect * t.botChaseDirect && clearLine(world, pawn, targetAt);
+             d2 < tBot.botChaseDirect * tBot.botChaseDirect && clearLine(world, pawn, targetAt);
 
     if (p.botRepath && pathBudget > 0) {
         --pathBudget;
         p.botRepath = false;
         u32 count = 0;
         if (!world.nav.empty())
-            mealkit::sim::findPath(world.nav, world.navSearch, feet, p.botGoal, p.botPath.data(), kBotPathPoints, count, t.botPathExpand);
+            mealkit::sim::findPath(world.nav, world.navSearch, feet, p.botGoal, p.botPath.data(), kBotPathPoints, count, tBot.botPathExpand);
         if (count == 0) { // no grid or no path: head straight for the goal
             p.botPath[0] = p.botGoal;
             count = 1;
@@ -552,7 +570,7 @@ mealkit::sim::MoveIntent botIntent(World& world, u32 self, const Pawn& pawn, u32
             goal = p.botGoal;
         }
     }
-    if (t.navDebug) {
+    if (world.navDebug) {
         Vec3 from = feet;
         for (u32 k = p.botPathNext; k < p.botPathCount; ++k) {
             mealkit::debug::line(from, p.botPath[k], isTagger(p) ? mealkit::debug::kRed : mealkit::debug::kGreen);
@@ -633,7 +651,7 @@ void warnUnreachable(World& world) {
     const auto pitEntry = [&](u32 k, Vec3& at) {
         const Vec3 pk = g.position(k);
         const i32 cx = static_cast<i32>(g.cellX(k)), cz = static_cast<i32>(g.cellZ(k));
-        const i32 reach = static_cast<i32>(world.tuning.pitReach);
+        const i32 reach = static_cast<i32>(tuningOf<BotTuning>(world).pitReach);
         for (i32 dz = -reach; dz <= reach; ++dz)
             for (i32 dx = -reach; dx <= reach; ++dx) {
                 const i32 x = cx + dx, z = cz + dz;
@@ -642,7 +660,7 @@ void warnUnreachable(World& world) {
                     const u32 n = g.node(static_cast<u32>(x), static_cast<u32>(z), l);
                     if (!g.walkable(n) || region[n] != 0 || g.height[n] <= pk.y + g.stepHeight) continue;
                     const Vec3 pn = g.position(n);
-                    const f32 mid = g.height[n] + world.tuning.pitProbeHeight; // across at body height, then down into the pit
+                    const f32 mid = g.height[n] + tuningOf<BotTuning>(world).pitProbeHeight; // across at body height, then down into the pit
                     mealkit::physics::RayHit hit;
                     if (world.physics.castRay({pn.x, mid, pn.z}, {pk.x - pn.x, 0.0f, pk.z - pn.z}, hit)) continue;
                     const f32 drop = mid - pk.y + g.stepHeight;
@@ -666,7 +684,7 @@ void warnUnreachable(World& world) {
                          pit.y, pit.z);
             continue;
         }
-        if (cells < world.tuning.navReportCells) continue;
+        if (cells < tuningOf<BotTuning>(world).navReportCells) continue;
         const Vec3 c = sum * (1.0f / static_cast<f32>(cells)); // const-ok: average
         // info, not a warning: roof tops and mound tops are such areas on purpose
         MEALKIT_INFO("Map check: a walkable area of %u cells around (%.1f, %.1f, %.1f) can't be reached from spawn 1", cells, c.x, c.y, c.z);

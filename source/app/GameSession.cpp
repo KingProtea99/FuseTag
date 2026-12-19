@@ -1,7 +1,8 @@
 #include "app/GameSession.h"
+#include "sim/Queries.h"
 #include "app/Headless.h"
 #include "sim/Commands.h"
-#include "sim/Systems.h"
+#include "sim/systems/Abilities.h"
 #include "view/Vfx.h"
 
 #include "mealkit/sim/Commands.h"
@@ -15,6 +16,8 @@
 #include "mealkit/platform/Window.h"
 #include "mealkit/settings/Settings.h"
 #include "mealkit/ui/Ui.h"
+#include "sim/tuning/BotTuning.h"
+#include "sim/Tuning.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -436,7 +439,7 @@ void GameSession::debugUi(game::GameContext& ctx) {
             d.slot = slot;
             sim::sendCommand(ctx.session, d);
         };
-        if (ImGui::Button(world.tuning.navDebug ? "Hide bot paths" : "Show bot paths")) cheat(CheatKind::ToggleNavDebug, 0);
+        if (ImGui::Button(world.navDebug ? "Hide bot paths" : "Show bot paths")) cheat(CheatKind::ToggleNavDebug, 0);
         ImGui::SameLine();
         if (ImGui::Button("Power gates")) cheat(CheatKind::PowerGates, 0);
         static const char* kRole[] = {"survivor", "tagger", "escaped"};

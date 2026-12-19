@@ -12,9 +12,14 @@
 //   Decoy:      a fake tagger runs straight ahead at abilityAmount m/s for abilityTime; it has the tagger's heartbeat.
 //   Toll:       survivors within abilityRange leave footprints for abilityTime even walking or crouching.
 //   SealNote:   the nearest window or barrier within abilityRange in front is sealed for abilityTime (survivors can't vault, raise or pass it).
-#include "sim/Systems.h"
+#include "sim/systems/Abilities.h"
+#include "sim/Queries.h"
+#include "sim/systems/Health.h"
+#include "sim/systems/Helpers.h"
+#include "sim/systems/Match.h"
 
 #include "mealkit/core/DetMath.h"
+#include "sim/tuning/PawnTuning.h"
 
 #include <cmath>
 
@@ -38,8 +43,8 @@ void firewall(World& world, u32 slot, const CharacterSet& set) {
     const Vec3 aim = s.slots[slot].aim;
     FireWall w;
     w.facing = aim;
-    const f32 height = world.tuning.pawnHalfHeight * 2.0f; // const-ok: a body tall
-    const f32 thickness = world.tuning.pawnRadius;
+    const f32 height = tuningOf<PawnTuning>(world).pawnHalfHeight * 2.0f; // const-ok: a body tall
+    const f32 thickness = tuningOf<PawnTuning>(world).pawnRadius;
     w.halfExtents = {set.abilitySize * 0.5f, height * 0.5f, thickness * 0.5f};
     w.center = pawn->position + aim * set.abilityRange;
     w.center.y = pawn->position.y - pawn->mover.halfHeight + height * 0.5f;
@@ -56,7 +61,7 @@ void firewall(World& world, u32 slot, const CharacterSet& set) {
         const Vec3 rel = other.position - w.center;
         const f32 along = rel.x * aim.x + rel.z * aim.z;
         const f32 side = rel.x * across.x + rel.z * across.z;
-        const f32 r = world.tuning.pawnRadius;
+        const f32 r = tuningOf<PawnTuning>(world).pawnRadius;
         if (std::fabs(along) >= w.halfExtents.z + r || std::fabs(side) >= w.halfExtents.x + r) continue;
         const f32 dir = along > 0.0f ? 1.0f : -1.0f;
         Vec3 out = w.center + aim * (dir * (w.halfExtents.z + r + 0.05f)) + across * side; // const-ok: a hair past the face
@@ -81,7 +86,7 @@ void blink(World& world, u32 slot, const CharacterSet& set) {
     WorldState& s = world.state;
     Pawn* pawn = s.pawns.get(s.slots[slot].pawn);
     const Vec3 aim = s.slots[slot].aim;
-    const f32 r = world.tuning.pawnRadius;
+    const f32 r = tuningOf<PawnTuning>(world).pawnRadius;
     mealkit::physics::RayHit hit;
     f32 dist = set.abilityRange;
     if (world.physics.castRay(pawn->position, aim * set.abilityRange, hit, pawn->mover.body)) dist = hit.fraction * set.abilityRange;
@@ -96,7 +101,7 @@ void blink(World& world, u32 slot, const CharacterSet& set) {
 void vineSnare(World& world, u32 slot, const CharacterSet& set) {
     const Vec3 aim = world.state.slots[slot].aim;
     Vine v;
-    v.position = pawnAt(world.state, slot) + aim * (world.tuning.pawnRadius + set.abilitySize);
+    v.position = pawnAt(world.state, slot) + aim * (tuningOf<PawnTuning>(world).pawnRadius + set.abilitySize);
     v.direction = aim;
     v.speed = set.abilityAmount;
     v.left = set.abilityRange;
@@ -118,13 +123,13 @@ void gust(World& world, u32 slot, const CharacterSet& set) {
         if (!pawn || pawn->ghost || pawn->limp) continue;
         const Vec3 rel = pawn->position - me->position;
         const f32 flat = std::sqrt(rel.x * rel.x + rel.z * rel.z);
-        if (flat < 0.01f || flat > set.abilityRange || std::fabs(rel.y) > world.tuning.pawnHalfHeight * 2.0f) continue; // const-ok: on top
+        if (flat < 0.01f || flat > set.abilityRange || std::fabs(rel.y) > tuningOf<PawnTuning>(world).pawnHalfHeight * 2.0f) continue; // const-ok: on top
         const Vec3 dir{rel.x / flat, 0.0f, rel.z / flat};
         if (dir.x * aim.x + dir.z * aim.z < cone || !lineOfSight(world, *me, pawn->position)) continue;
         mealkit::physics::RayHit hit;
         f32 dist = set.abilitySize;
         if (world.physics.castRay(pawn->position, dir * set.abilitySize, hit, pawn->mover.body)) dist = hit.fraction * set.abilitySize;
-        dist = std::max(dist - world.tuning.pawnRadius - 0.1f, 0.0f); // const-ok: a hair before the wall
+        dist = std::max(dist - tuningOf<PawnTuning>(world).pawnRadius - 0.1f, 0.0f); // const-ok: a hair before the wall
         cancelAction(world, other);
         pawn->position = pawn->position + dir * dist;
         world.physics.setTransform(pawn->mover.body, pawn->position, mealkit::Quat{});
@@ -187,7 +192,7 @@ void moveDecoys(World& world) {
         }
         if (d.speed <= 0.0f) continue;
         const f32 step = d.speed * world.tickDt;
-        const f32 r = world.tuning.pawnRadius;
+        const f32 r = tuningOf<PawnTuning>(world).pawnRadius;
         mealkit::physics::RayHit hit;
         if (world.physics.castRay(d.position, d.direction * (step + r), hit) && !isPawnBody(world, hit.body)) {
             d.speed = 0.0f; // a wall: it stands there until it fades
@@ -236,9 +241,9 @@ void moveVines(World& world) {
             if (!isSurvivor(p) || p.health == Health::Downed || scripted(p)) continue;
             const Pawn* pawn = playerPawn(s, slot);
             if (!pawn) continue;
-            const f32 reach = v.radius + world.tuning.pawnRadius;
+            const f32 reach = v.radius + tuningOf<PawnTuning>(world).pawnRadius;
             const f32 dy = pawn->position.y - v.position.y;
-            if (flatDistance2(pawn->position, v.position) <= reach * reach && std::fabs(dy) <= world.tuning.pawnHalfHeight + v.radius) caught = slot;
+            if (flatDistance2(pawn->position, v.position) <= reach * reach && std::fabs(dy) <= tuningOf<PawnTuning>(world).pawnHalfHeight + v.radius) caught = slot;
         }
         if (caught != kNoSlot) {
             s.slots[caught].rooted.start(s.tick, v.rootTicks);

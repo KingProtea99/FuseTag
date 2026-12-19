@@ -1,7 +1,7 @@
 #pragma once
 
 #include "sim/World.h"
-#include "view/ViewTuning.h"
+#include "view/tuning/CameraTuning.h"
 
 #include "mealkit/camera/Brain.h"
 #include "mealkit/input/Actions.h"
