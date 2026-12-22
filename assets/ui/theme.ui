@@ -20,7 +20,7 @@ color lineFaint #E6EBF514
 # Text
 color text #E6EBF5
 color textDim #9BA4B4
-color textMute #5F6878
+color textMute #7A8597
 color textOnAccent #0A0D13
 
 # Light: moon = magic, focus, selection, my own row
@@ -75,9 +75,9 @@ number space5 24
 number space6 32
 number space7 48
 
-# Type sizes (1080p px, multiplied by the UI scale setting)
-number fontMicro 14
-number fontLabel 16
+# Type sizes (1080p px, multiplied by the UI scale setting); nothing under 18 (docs/ART_DIRECTION.md 1)
+number fontMicro 18
+number fontLabel 18
 number fontList 18
 number fontBody 20
 number fontTitle 28

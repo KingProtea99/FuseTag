@@ -234,7 +234,7 @@ board lobby 1920 1080
               text label
                 key lobby.taggerForm
                 fontSize 18
-                color $tagger
+                color $taggerText
               end
             end
           end
@@ -247,19 +247,19 @@ board lobby 1920 1080
           text abilityLabel
             size fill hug
             key lobby.ability
-            fontSize 17
+            fontSize 18
             color $textDim
           end
           text setAbility
             size fill hug
             content {setAbility}
             fontSize 22
-            color $tagger
+            color $taggerText
           end
           text setAbilityDesc
             size fill hug
             content {setAbilityDesc}
-            fontSize 17
+            fontSize 18
             color $textDim
           end
         end
@@ -325,7 +325,7 @@ board lobby 1920 1080
             text desc
               size fill hug
               content {perk1Desc}
-              fontSize 17
+              fontSize 18
               color $textDim
             end
           end
@@ -385,7 +385,7 @@ board lobby 1920 1080
             text desc
               size fill hug
               content {perk2Desc}
-              fontSize 17
+              fontSize 18
               color $textDim
             end
           end
@@ -445,7 +445,7 @@ board lobby 1920 1080
             text desc
               size fill hug
               content {perk3Desc}
-              fontSize 17
+              fontSize 18
               color $textDim
             end
           end

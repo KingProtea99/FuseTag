@@ -9,7 +9,7 @@
 
 | | 기둥 | 판단 질문 | 그래서 | 하지 않는 것 |
 |---|---|---|---|---|
-| I | **한눈에 읽힌다** | 0.5초 안에, 15m 밖에서 누가 술래고 누가 쓰러졌는지 아는가? | 역할은 색 + 모양(생존자 ●, 술래 ◆). 채도는 의미에만. HUD 최소 글자 14px(1080p) | 장식용 강조색, 글자만으로 구분되는 상태 |
+| I | **한눈에 읽힌다** | 0.5초 안에, 15m 밖에서 누가 술래고 누가 쓰러졌는지 아는가? | 역할은 색 + 모양(생존자 ●, 술래 ◆). 채도는 의미에만. HUD 최소 글자 18px(1080p) | 장식용 강조색, 글자만으로 구분되는 상태 |
 | II | **달빛 속 추격** | 쫓기는 밤처럼 느껴지는가? | 푸른 잉크 바탕, 빛은 달빛·촛불 둘. 위험은 가장자리 비네트(`taggerEdge`, 지금 색은 술래 토큰의 보라 #8A4DE0). UI는 얇은 유리: 패널 최소, 모서리 직각 | 양피지·황동 프레임, 둥근 앱 카드, 사실적 고어 |
 | III | **뒤집힌다** | 역할 교체가 가장 큰 순간으로 보이는가? | 가장 큰 글자·연출은 교체에만. 기절 = 곧 술래가 될 사람 → 술래 색 | 탈출·채집에 교체급 연출, 이벤트마다 화면 흔들기 |
 
@@ -28,9 +28,9 @@
 | `ink0` / `ink1` / `ink2` | #0A0D13 / #121722 / #1C2331 | 메뉴 바탕 / 패널 / 호버·선택 행 |
 | `scrim` / `scrimStrong` / `scrimSoft` | #0A0D13B3 / #0A0D13E6 / #0A0D1366 | HUD 패널 / 모달·채팅 입력 / 아주 옅은 바탕 |
 | `line` / `lineStrong` / `lineFaint` | #E6EBF538 / #E6EBF570 / #E6EBF514 | 구분선 / 활성 테두리 / 트랙·빈 칸 |
-| `text` / `textDim` / `textMute` | #E6EBF5 / #9BA4B4 / #5F6878 | 본문 / 라벨 / 비활성 |
+| `text` / `textDim` / `textMute` | #E6EBF5 / #9BA4B4 / #7A8597 | 본문 / 라벨 / 비활성 |
 | `moon` / `tintMoon` | #9FB8FF / #9FB8FF1F | 포커스·선택·내 줄 / 내 줄 바탕 |
-| `tagger` / `taggerText` / `tintTagger` | #8A4DE0 / #B98CFF / #8A4DE059 (`assets/ui/theme.ui`에서 확인. 이 문서의 처음 값은 진홍 #C8102E / #FF5A68 / #C8102E59였고, 지금 빨강은 `error` 토큰 #FF5A68) | 술래 면적 / 술래 글자·아이콘·기절 / 교체 배너 바탕 |
+| `tagger` / `taggerText` / `tintTagger` | #8A4DE0 / #B98CFF / #8A4DE059 (`assets/ui/theme.ui`에서 확인. 이 문서의 처음 값은 진홍 #C8102E / #FF5A68 / #C8102E59였고, 지금 빨강은 `error` 토큰 #FF5A68) | 술래 면적(글자에는 쓰지 않음, 대비 4.0) / 술래 글자·아이콘·기절 / 교체 배너 바탕 |
 | `survivor` / `tintSurvivor` | #2EC4B6 / #2EC4B640 | 생존자·건강·가마솥 진행 / 생존자 배너 바탕 |
 | `vulnerable` | #F2A541 | 취약 |
 | `escaped` | #E9C46A | 탈출·조형물 (금색은 탈출 전용) |
@@ -49,7 +49,7 @@
 
 theme.ui 글꼴 토큰: `font $display`(송명: 배너, 화면 제목, 카운트다운, 결과), `font $bold`(Pretendard Bold: 시간, 키캡). 나머지는 기본 Pretendard Medium.
 
-크기 토큰 (1080p px, UI 배율이 곱해짐): `fontMicro 14` · `fontLabel 16` · `fontList 18` · `fontBody 20` · `fontTitle 28` · `fontBanner 40` · `fontDisplay 96`. `fontDisplay`는 역할 교체 배너에만.
+크기 토큰 (1080p px, UI 배율이 곱해짐): `fontMicro 18` · `fontLabel 18` · `fontList 18` · `fontBody 20` · `fontTitle 28` · `fontBanner 40` · `fontDisplay 96`. `fontDisplay`는 역할 교체 배너에만.
 
 ## 4. 간격·모양·움직임
 
@@ -68,7 +68,7 @@ theme.ui 글꼴 토큰: `font $display`(송명: 배너, 화면 제목, 카운트
 
 | 컴포넌트 | 규칙 |
 |---|---|
-| KeyCap | 1.5px `text` 테두리, `scrim` 바탕, 14px. 키 이름은 입력 설정에서 |
+| KeyCap | 1.5px `text` 테두리, `scrim` 바탕, 18px. 키 이름은 입력 설정에서 |
 | Prompt | 키캡 + 행동 이름(20px) + 흰 진행 바. 패널 없음 |
 | ProgressBar | `barHeight`, 트랙 `lineFaint`, 채움 = 의미색 |
 | RosterRow | 높이 40: 세트 세로선 3px(`sets.table` `uiColor`) · 상태 아이콘 · 플레이어 색 띠 12×4 · 이름(18) · 상태 글자(14, 의미색). 내 줄은 `tintMoon`. 생존자 → 탈출 → 술래(머리글 아래) 순 |

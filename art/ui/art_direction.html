@@ -13,7 +13,7 @@
   --scrim: rgba(10,13,19,.70);
   --line: rgba(230,235,245,.22); --lineStrong: rgba(230,235,245,.44);
   /* 글자 */
-  --text: #E6EBF5; --textDim: #9BA4B4; --textMute: #5F6878;
+  --text: #E6EBF5; --textDim: #9BA4B4; --textMute: #7A8597;
   /* 마법(포커스·선택) — 달빛 */
   --moon: #9FB8FF; --candle: #FFB45A;
   /* 역할·상태 (의미색) */
@@ -218,7 +218,7 @@ pre .v { color: var(--text); }
       <ul>
         <li>역할은 <b>색 + 모양</b> 두 가지로 표시 (생존자 ●, 술래 ▼). 색약도 구분됨</li>
         <li>채도는 의미에만: 술래·생존자·탈출·취약·세트</li>
-        <li>HUD 최소 글자 14px(1080p), 본문 18–20px</li>
+        <li>HUD 최소 글자 18px(1080p), 본문 18–20px</li>
       </ul>
       <ul class="no">
         <li>장식용 강조색</li>
@@ -310,7 +310,7 @@ pre .v { color: var(--text); }
           <div class="herbs">
             <div class="herb"><i style="background:#CFE0FF"></i>월광초</div>
             <div class="herb"><i style="background:#7FB35E"></i>만드라고라</div>
-            <div class="herb off"><i style="background:transparent;border:1px dashed #5F6878"></i>화염이끼</div>
+            <div class="herb off"><i style="background:transparent;border:1px dashed #7A8597"></i>화염이끼</div>
           </div>
           <div class="row"><span class="hud-label">가마솥 진행</span><span class="hud-body num">42%</span></div>
           <div class="bar"><b style="width:42%"></b></div>
@@ -411,7 +411,7 @@ pre .v { color: var(--text); }
     <div class="sw"><div class="chip" style="background:#1C2331"></div><div class="lab"><b>ink2</b><span>버튼 호버, 선택된 행</span><code>#1C2331</code></div></div>
     <div class="sw"><div class="chip" style="background:linear-gradient(90deg,#1E2A48,#4a5f8a);position:relative"><div style="position:absolute;inset:12px;background:rgba(10,13,19,.70)"></div></div><div class="lab"><b>scrim</b><span>HUD 패널 (장면 위)</span><code>#0A0D13B3</code></div></div>
     <div class="sw"><div class="chip" style="background:#121722;box-shadow:inset 0 -1px 0 rgba(230,235,245,.22), inset 0 1px 0 rgba(230,235,245,.22)"></div><div class="lab"><b>line · lineStrong</b><span>구분선 1px / 활성 테두리</span><code>#E6EBF538 · #E6EBF570</code></div></div>
-    <div class="sw"><div class="chip" style="background:#121722;display:flex;align-items:center;gap:10px;padding:0 12px"><span style="color:#E6EBF5">본문</span><span style="color:#9BA4B4">보조</span><span style="color:#5F6878">비활성</span></div><div class="lab"><b>text · textDim · textMute</b><span>본문 / 라벨 / 꺼진 것</span><code>#E6EBF5 · #9BA4B4 · #5F6878</code></div></div>
+    <div class="sw"><div class="chip" style="background:#121722;display:flex;align-items:center;gap:10px;padding:0 12px"><span style="color:#E6EBF5">본문</span><span style="color:#9BA4B4">보조</span><span style="color:#7A8597">비활성</span></div><div class="lab"><b>text · textDim · textMute</b><span>본문 / 라벨 / 꺼진 것</span><code>#E6EBF5 · #9BA4B4 · #7A8597</code></div></div>
   </div>
 
   <div class="group-title"><h3>빛</h3><p>마법과 선택은 달빛, 촛불은 월드 조명 전용.</p></div>
@@ -460,8 +460,8 @@ pre .v { color: var(--text); }
     <div class="ts"><span class="k">fontTitle · 28</span><span class="s" style="font-size:28px;font-weight:700">세트 선택</span></div>
     <div class="ts"><span class="k">fontBody · 20</span><span class="s" style="font-size:20px">화염이끼 채집</span></div>
     <div class="ts"><span class="k">fontList · 18</span><span class="s" style="font-size:18px">이도윤 · 취약</span></div>
-    <div class="ts"><span class="k">fontLabel · 16</span><span class="s" style="font-size:16px;color:var(--textDim);letter-spacing:.04em">가마솥 진행</span></div>
-    <div class="ts"><span class="k">fontMicro · 14</span><span class="s" style="font-size:14px;color:var(--textDim)">질주 · 탈진 (최소 크기)</span></div>
+    <div class="ts"><span class="k">fontLabel · 18</span><span class="s" style="font-size:18px;color:var(--textDim);letter-spacing:.04em">가마솥 진행</span></div>
+    <div class="ts"><span class="k">fontMicro · 18</span><span class="s" style="font-size:18px;color:var(--textDim)">질주 · 탈진 (최소 크기)</span></div>
   </div>
 </section>
 
@@ -506,7 +506,7 @@ pre .v { color: var(--text); }
       <svg style="width:28px;height:28px"><use href="#i-survivor"/></svg><svg style="width:28px;height:28px"><use href="#i-vulnerable"/></svg><svg style="width:28px;height:28px"><use href="#i-downed"/></svg><svg style="width:28px;height:28px"><use href="#i-escaped"/></svg><svg style="width:28px;height:28px"><use href="#i-tagger"/></svg>
     </div></div><div class="txt"><h3>StateIcon</h3><p>건강 ● · 취약 ◐ · 기절 ⊘ · 탈출(받침대) · 술래 ▼. 모양만으로 구분됨.</p></div></div>
     <div class="comp"><div class="demo"><div class="stage" style="gap:26px"><div class="dia ready" style="width:40px;height:40px"></div><div class="dia" style="width:40px;height:40px"><b style="height:55%"></b></div><div class="dia off" style="width:40px;height:40px"></div></div></div><div class="txt"><h3>PerkDiamond</h3><p>준비 · 쿨다운/탈진(아래부터 채움) · 역할에 안 맞음(35%).</p></div></div>
-    <div class="comp"><div class="demo"><div class="stage" style="gap:8px;width:240px"><div class="herb" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;background:#CFE0FF"></i>월광초</div><div class="herb off" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;border:1px dashed #5F6878"></i>화염이끼</div></div></div><div class="txt"><h3>HerbSlot</h3><p>가진 것: 약초 발광색 마름모. 없는 것: 점선, 이름은 유지.</p></div></div>
+    <div class="comp"><div class="demo"><div class="stage" style="gap:8px;width:240px"><div class="herb" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;background:#CFE0FF"></i>월광초</div><div class="herb off" style="height:40px;font-size:15px;flex:1"><i style="width:12px;height:12px;border:1px dashed #7A8597"></i>화염이끼</div></div></div><div class="txt"><h3>HerbSlot</h3><p>가진 것: 약초 발광색 마름모. 없는 것: 점선, 이름은 유지.</p></div></div>
     <div class="comp"><div class="demo" style="background:radial-gradient(ellipse at 50% 50%, rgba(200,16,46,.28), transparent 70%),linear-gradient(180deg,#121B33,#0B0F18)"><div class="stage" style="flex-direction:column;gap:6px"><span style="font-family:var(--fDisplay);font-size:36px;line-height:1;text-shadow:0 0 18px rgba(200,16,46,.7)">역할 교체</span><span style="width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--taggerText),transparent)"></span><span style="font-size:13px;color:var(--textDim)">당신은 이제 화염 마녀</span></div></div><div class="txt"><h3>Banner</h3><p>화면 위 1/3. 교체만 디스플레이 96 + 배경 색, 나머지는 40.</p></div></div>
   </div>
 </section>
@@ -522,7 +522,7 @@ pre .v { color: var(--text); }
 <span class="c"># 바탕·글자</span>
 <span class="v">color ink0 #0A0D13</span>        <span class="v">color ink1 #121722</span>       <span class="v">color ink2 #1C2331</span>
 <span class="v">color scrim #0A0D13B3</span>     <span class="v">color line #E6EBF538</span>     <span class="v">color lineStrong #E6EBF570</span>
-<span class="v">color text #E6EBF5</span>        <span class="v">color textDim #9BA4B4</span>    <span class="v">color textMute #5F6878</span>
+<span class="v">color text #E6EBF5</span>        <span class="v">color textDim #9BA4B4</span>    <span class="v">color textMute #7A8597</span>
 <span class="c"># 빛·의미</span>
 <span class="v">color moon #9FB8FF</span>        <span class="v">color tagger #C8102E</span>     <span class="v">color taggerText #FF5A68</span>
 <span class="v">color survivor #2EC4B6</span>    <span class="v">color vulnerable #F2A541</span> <span class="v">color escaped #E9C46A</span>
@@ -532,7 +532,7 @@ pre .v { color: var(--text); }
 <span class="v">color button #1C2331E6</span> <span class="v">color buttonHover #263045F0</span> <span class="v">color buttonPressed #121722F0</span>
 <span class="c"># 숫자</span>
 <span class="v">number radius 0</span>  <span class="v">number radiusChip 2</span>  <span class="v">number safe 32</span>  <span class="v">number barHeight 4</span>
-<span class="v">number fontMicro 14</span>  <span class="v">number fontLabel 16</span>  <span class="v">number fontList 18</span>  <span class="v">number fontBody 20</span>
+<span class="v">number fontMicro 18</span>  <span class="v">number fontLabel 18</span>  <span class="v">number fontList 18</span>  <span class="v">number fontBody 20</span>
 <span class="v">number fontTitle 28</span>  <span class="v">number fontBanner 40</span>  <span class="v">number fontDisplay 96</span></pre>
 
   <div class="two">
