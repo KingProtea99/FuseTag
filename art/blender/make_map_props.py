@@ -2,12 +2,13 @@
 #
 #   blender -b -P art/blender/make_map_props.py
 #
-# Low-poly shapes with the map textures (art/textures/make_map_textures.py): bark is the wood texture, leaves the hedge texture,
-# rocks the rock texture. Each model is unit sized (-0.5..0.5 on every axis, the bottom at -0.5): the scene stretches it to the
+# Plants use vertex colors. Rocks use the map rock texture from art/textures/make_map_textures.py.
+# Each model is unit sized (-0.5..0.5 on every axis, the bottom at -0.5): the scene stretches it to the
 # prop's box (art/maps/make_academy_scene.py PROP_LOOK). Seeded, so a rerun gives the same shapes. Prop budget: 3000 triangles, 2 materials.
 import math
 import os
 import random
+import sys
 
 import bmesh
 import bpy
@@ -60,15 +61,59 @@ def blob(bm, center, radius, squash=1.0, rough=0.25, seed=0, subdiv=2):
     return verts
 
 
-def cone(bm, center, r1, r2, depth, segments=9, twist=0.0):
-    made = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments, radius1=r1, radius2=r2, depth=depth)
-    for v in made["verts"]:
-        x, y = v.co.x, v.co.y
-        a = twist * (v.co.z / depth + 0.5)
-        v.co.x = x * math.cos(a) - y * math.sin(a) + center[0]
-        v.co.y = x * math.sin(a) + y * math.cos(a) + center[1]
-        v.co.z += center[2]
-    return made["verts"]
+def branch(bm, start, end, base, tip, sides=8):
+    a, b = Vector(start), Vector(end)
+    axis = b - a
+    transform = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    transform.translation = (a + b) / 2
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=base, radius2=tip,
+                          depth=axis.length, matrix=transform)
+
+
+def rooted_trunk(rnd, radius, height):
+    trunk = bmesh.new()
+    branch(trunk, (0, 0, 0), (0, 0, height), radius, radius * 0.47, 10)
+    for k in range(7):
+        a = k * math.tau / 7 + rnd.uniform(-0.17, 0.17)
+        reach = radius * rnd.uniform(1.65, 2.46)
+        branch(trunk, (0, 0, radius * rnd.uniform(0.9, 1.7)),
+               (reach * math.cos(a), reach * math.sin(a), 0.041), radius * 0.63, 0.039, 6)
+    return trunk
+
+
+def paint_plant(mesh, kind):
+    # Vertex color bands follow the local canopy slope and the height of the tree.
+    # Cool recessed leaves, warm tips, and vertical ridges on the bark.
+    layer = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="POINT")
+    mesh.color_attributes.active_color = layer
+    mesh.color_attributes.render_color_index = 0
+    colors = {
+        "bark": ((0.17, 0.079, 0.092), (0.55, 0.324, 0.157)),
+        "needles": ((0.052, 0.12, 0.18), (0.24, 0.56, 0.43)),
+        "leaves": ((0.079, 0.19, 0.174), (0.58, 0.74, 0.28)),
+        "shrub": ((0.06, 0.164, 0.164), (0.34, 0.63, 0.302)),
+        "berries": ((0.52, 0.065, 0.16), (1.0, 0.52, 0.213)),
+    }
+    shade, sun = (Vector(rgb) for rgb in colors[kind])
+    height = max(v.co.z for v in mesh.vertices)
+    for v in mesh.vertices:
+        x, y, z = v.co
+        if kind == "bark":
+            t = 0.46 + 0.25 * math.sin(13 * math.atan2(y, x)) + 0.12 * z / height
+        else:
+            t = 0.22 + 0.42 * z / height + 0.39 * v.normal.z + 0.23 * noise.noise(v.co * 2.5)
+        rgb = shade.lerp(sun, min(1, max(0, t)))
+        layer.data[v.index].color_srgb = (*rgb, 1)
+
+
+def plant_material(name):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (1, 1, 1, 1)
+    shader.inputs["Roughness"].default_value = 0.91
+    return mat
 
 
 def finish(name, parts):
@@ -79,11 +124,14 @@ def finish(name, parts):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(mesh)
         bm.free()
+        if mat.name != "rock":
+            mesh.update()
+            paint_plant(mesh, mat.name)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         mesh.materials.append(mat)
         for p in mesh.polygons:
-            p.use_smooth = mat.name != "rock"
+            p.use_smooth = mat.name not in ("rock", "bark", "needles")
         objs.append(obj)
     for o in bpy.data.objects:
         o.select_set(o in objs)
@@ -110,45 +158,64 @@ def finish(name, parts):
             uv.data[li].uv = (w.y / tile, w.z / tile) if ax == 0 else (w.x / tile, w.z / tile) if ax == 1 else (w.x / tile, w.y / tile)
     obj.data.calc_loop_triangles()
     tris = len(obj.data.loop_triangles)
+    if tris > 3000 or len(parts) > 2:
+        raise ValueError(f"{name}: prop budget exceeded")
     path = os.path.join(OUT, name + ".glb")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_vertex_color="ACTIVE")
     print("%-10s %4d triangles -> %s" % (name, tris, path))
     reset()
 
 
 def tree_oak(seed):
     rnd = random.Random(seed)
-    bark, leaf = material("bark", "wood", 0.9), material("leaves", "hedge", 0.85)
-    trunk = bmesh.new()
-    cone(trunk, (0, 0, 1.2), 0.32, 0.18, 2.4, segments=8, twist=0.4)
-    for a in (0.3, 2.4, 4.4):  # three branches
-        br = bmesh.ops.create_cone(trunk, cap_ends=True, segments=6, radius1=0.12, radius2=0.05, depth=1.3)
-        for v in br["verts"]:
-            z = v.co.z + 0.65
-            x, y = v.co.x + z * 0.55, v.co.y
-            v.co = Vector((x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), z * 0.8 + 2.0))
+    trunk = rooted_trunk(rnd, 0.365, 2.81)
     crown = bmesh.new()
     for k in range(6):
-        a = k * 2 * math.pi / 6 + rnd.uniform(-0.3, 0.3)
-        r = rnd.uniform(0.9, 1.3)
-        blob(crown, (math.cos(a) * 1.0, math.sin(a) * 1.0, 3.3 + rnd.uniform(-0.3, 0.4)), r, 0.8, 0.3, seed * 10 + k)
-    blob(crown, (0, 0, 4.0), 1.5, 0.85, 0.3, seed * 10 + 9)
-    return [(trunk, bark), (crown, leaf)]
+        a = k * math.tau / 6 + rnd.uniform(-0.24, 0.24)
+        x, y = math.cos(a), math.sin(a)
+        z = rnd.uniform(2.78, 3.51)
+        fork = (0.74 * x, 0.74 * y, z - 0.91)
+        branch(trunk, (0, 0, 1.32 + 0.13 * k), fork, 0.187, 0.139)
+        branch(trunk, fork, (1.29 * x, 1.29 * y, z), 0.142, 0.065)
+        blob(crown, (1.19 * x, 1.19 * y, z), rnd.uniform(0.91, 1.24), 0.74, 0.32, seed * 10 + k)
+        for j in range(3):
+            b = a + (j - 1) * 0.37
+            center = (1.85 * math.cos(b), 1.85 * math.sin(b), z + rnd.uniform(-0.24, 0.27))
+            blob(crown, center, rnd.uniform(0.39, 0.64), 0.82, 0.22, 33 * k + j)
+    for k in range(5):
+        a = math.tau * k / 5
+        blob(crown, (0.78 * math.cos(a), 0.78 * math.sin(a), 3.84 + 0.2 * math.sin(a)),
+             1.16, 0.82, 0.25, seed * 40 + k)
+    blob(crown, (0.1, -0.08, 4.38), 1.06, 0.79, 0.22, seed)
+    return [(trunk, plant_material("bark")), (crown, plant_material("leaves"))]
 
 
 def tree_pine(seed):
     rnd = random.Random(seed)
-    bark, leaf = material("bark", "wood", 0.9), material("needles", "hedge", 0.85)
-    trunk = bmesh.new()
-    cone(trunk, (0, 0, 1.0), 0.26, 0.12, 2.0, segments=7)
+    trunk = rooted_trunk(rnd, 0.24, 4.62)
     crown = bmesh.new()
-    for k, (z, r, d) in enumerate(((2.0, 1.7, 2.0), (3.2, 1.35, 1.8), (4.3, 1.0, 1.6), (5.3, 0.6, 1.4))):
-        verts = cone(crown, (0, 0, z), r, 0.05, d, segments=10, twist=rnd.uniform(-0.2, 0.2))
-        for v in verts:  # ragged rims
-            if v.co.z < z:
-                v.co.x *= 1 + 0.15 * noise.noise(Vector((v.co.x, v.co.y, seed + k)))
-                v.co.y *= 1 + 0.15 * noise.noise(Vector((v.co.y, v.co.x, seed - k)))
-    return [(trunk, bark), (crown, leaf)]
+    # Stagger drooping boughs around the trunk, with a raised ridge on each fan.
+    for level, (z, r, count) in enumerate(((1.18, 1.54, 12), (2.01, 1.42, 11), (2.84, 1.21, 10),
+                                           (3.61, 0.99, 9), (4.32, 0.73, 8), (4.98, 0.47, 6))):
+        for k in range(count):
+            a = math.tau * k / count + 0.64 * level
+            length = r * rnd.uniform(0.88, 1.09)
+            base = z + rnd.uniform(-0.16, 0.16)
+            width = length * math.pi / count * 1.35
+            rise = 0.61 + length * 0.57
+
+            def point(u, v, h):
+                return crown.verts.new((length * u * math.cos(a) - width * v * math.sin(a),
+                                        length * u * math.sin(a) + width * v * math.cos(a), base + h * rise))
+
+            root, ridge, tip = point(-0.08, 0, 1), point(0.52, 0, 0.58), point(1.05, 0, 0)
+            left, right = point(0.73, -1, 0.18), point(0.73, 1, 0.18)
+            bottom = point(0.22, 0, 0.16)
+            for side in (left, right):
+                for p, q in ((root, ridge), (ridge, tip), (tip, bottom), (bottom, root)):
+                    crown.faces.new((side, p, q))
+    branch(crown, (0, 0, 4.97), (0.046, 0, 6.16), 0.359, 0.008, 9)
+    return [(trunk, plant_material("bark")), (crown, plant_material("needles"))]
 
 
 def rock(seed, squash):
@@ -160,20 +227,31 @@ def rock(seed, squash):
 
 def bush(seed):
     rnd = random.Random(seed)
-    bm = bmesh.new()
-    for k in range(5):
-        a = k * 2 * math.pi / 5
-        blob(bm, (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.45 + rnd.uniform(0, 0.2)), rnd.uniform(0.55, 0.75), 0.75, 0.3, seed * 7 + k)
-    blob(bm, (0, 0, 0.8), 0.7, 0.8, 0.3, seed * 7 + 6)
-    return [(bm, material("leaves", "hedge", 0.85))]
+    leaves, berries = bmesh.new(), bmesh.new()
+    for k in range(7):
+        a = k * math.tau / 7
+        x, y = math.cos(a), math.sin(a)
+        z = rnd.uniform(0.39, 0.64)
+        blob(leaves, (x * 0.61, y * 0.61, z), 0.585, 0.85, 0.32, seed * 7 + k)
+        for j in range(3):
+            b = a + 0.25 * (j - 1)
+            blob(leaves, (math.cos(b) * 0.92, math.sin(b) * 0.92, z + rnd.uniform(-0.15, 0.2)),
+                 rnd.uniform(0.265, 0.391), 0.9, 0.3, 23 * k + j, subdiv=1)
+        for dx, dz in ((0, 0.061), (-0.074, -0.036), (0.074, -0.036)):
+            blob(berries, (1.001 * x - dx * y, 1.001 * y + dx * x, z + 0.348 + dz), 0.077, 1, 0.07, k, subdiv=1)
+    for k in range(4):
+        a = math.tau * k / 4
+        blob(leaves, (0.34 * math.cos(a), 0.34 * math.sin(a), 0.83), 0.577, 0.88, 0.26, 41 * k)
+    return [(leaves, plant_material("shrub")), (berries, plant_material("berries"))]
 
 
 def main():
     reset()
     finish("tree_oak", tree_oak(3))
     finish("tree_pine", tree_pine(5))
-    finish("rock_a", rock(7, 0.6))
-    finish("rock_b", rock(9, 1.1))
+    if "--plants-only" not in sys.argv:
+        finish("rock_a", rock(7, 0.6))
+        finish("rock_b", rock(9, 1.1))
     finish("bush", bush(11))
 
 

@@ -304,6 +304,7 @@ struct FigureDraw {
     Vec3 scale{1, 1, 1}; // the form's size and the squash
     Quat squash;         // the squash's lean (Juice)
     u32 bodyColor = 0xFFFFFFFFu, limbColor = 0xFFFFFFFFu, headColor = 0xFFFFFFFFu, flash = 0;
+    const std::string* outfit = nullptr;
     const std::string* prop = nullptr;
     const std::string* monster = nullptr; // a tagger's monster form: its own body, head, hand and foot models (sets.table `monster`)
 };
@@ -439,7 +440,9 @@ bool drawFigure(asset::ModelCache& models, const FigureTuning& ft, const Vec3& e
     }
     fig.placed = true;
 
-    addPart(models, body, eye, place({0.0f, bodyY, 0.0f}), bodyRot, s, d.bodyColor, d.flash, out);
+    const Vec3 bodyAt = place({0.0f, bodyY, 0.0f});
+    addPart(models, body, eye, bodyAt, bodyRot, s, d.bodyColor, d.flash, out);
+    if (d.outfit) addPart(models, staticModel(models, *d.outfit), eye, bodyAt, bodyRot, s, d.headColor, d.flash, out);
     const Vec3 headAt = place({0.0f, topY + ft.headGap, 0.0f});
     const Quat headRot = normalize(bodyRot * quatFromAxisAngle({0, 1, 0}, fig.headYaw));
     addPart(models, head, eye, headAt, headRot, s, d.headColor, d.flash, out);
@@ -473,7 +476,9 @@ bool drawRagdollFigure(asset::ModelCache& models, const FigureTuning& ft, const 
     const f32 h = b.height;
     const Vec3 s = d.scale;
     const Quat pelvis = rot(RagdollPart::Pelvis);
-    addPart(models, body, eye, pos(RagdollPart::Pelvis) + rotate(pelvis, Vec3{0.0f, ft.ragdollBodyOffset * h, 0.0f}), pelvis, s, d.bodyColor, d.flash, out);
+    const Vec3 bodyAt = pos(RagdollPart::Pelvis) + rotate(pelvis, Vec3{0.0f, ft.ragdollBodyOffset * h, 0.0f});
+    addPart(models, body, eye, bodyAt, pelvis, s, d.bodyColor, d.flash, out);
+    if (d.outfit) addPart(models, staticModel(models, *d.outfit), eye, bodyAt, pelvis, s, d.headColor, d.flash, out);
     const Quat headRot = rot(RagdollPart::Head);
     const Vec3 headAt = pos(RagdollPart::Head);
     addPart(models, head, eye, headAt, headRot, s, d.headColor, d.flash, out);
@@ -559,6 +564,7 @@ void drawWorld(const World& world, const WorldState& current, const std::array<V
             d.headColor = tagger ? mixColor(Color::rgb(255, 255, 255).value, look.juice.taggerColor.value, look.figure.propTint)
                                  : Color::rgb(255, 255, 255).value; // const-ok: white = the model's own colors
             d.flash = render::instanceFlash(0, l.flash);
+            if (!tagger && hasSet && !world.tables.sets[p.setId].outfit.empty()) d.outfit = &world.tables.sets[p.setId].outfit;
             if (hasSet && !world.tables.sets[p.setId].prop.empty()) d.prop = &world.tables.sets[p.setId].prop;
             if (tagger && hasSet && !world.tables.sets[p.setId].monster.empty()) { // the monster form, in its own colors
                 d.monster = &world.tables.sets[p.setId].monster;

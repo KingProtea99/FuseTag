@@ -437,6 +437,32 @@ def prop_lantern_post():
     for o in parts:
         K.paint(o, ground=0.0)
     K.paint_wind(cage, value=0.15)
+    # Preserve the solid post, roof and cage used by mesh collision. Fit the luminous
+    # panes outside the old cage and mark all new trim as visual only.
+    trim = K.material("iron").copy()
+    trim.name = "lamp_trim"
+    trim["mealkit_noCollide"] = 1.0
+    accents = []
+    for z, radius in ((0.135, 0.121), (0.29, 0.115), (2.397, 0.116), (2.501, 0.115)):
+        accents.append(K.cylinder("lp_binding", radius, 0.053, (0, -0.04 * (z - 1.3), z), (0.04, 0, 0), "lamp_trim", 8))
+    accents.append(K.tube("lp_brace", [(0, -0.033, 2.09), (0.25, 0, 2.41), (0.46, 0, 2.56)],
+                        [0.048, 0.034, 0.023], "lamp_trim", sides=6))
+    lamp = [
+        K.cylinder("lp_glass", 0.143, 0.263, (0.7, 0, 2.046), mat="lantern_glow", verts=8, radius2=0.149),
+        K.cylinder("lp_base", 0.093, 0.065, (0.7, 0, 1.889), mat="lamp_trim", verts=8, radius2=0.147),
+        K.cylinder("lp_cap", 0.171, 0.044, (0.7, 0, 2.193), mat="lamp_trim", verts=8),
+        K.cylinder("lp_roof", 0.211, 0.15, (0.7, 0, 2.28), mat="lamp_trim", verts=8, radius2=0.042),
+        K.ico("lp_drop", 0.056, (0.7, 0, 1.827), 1, "lamp_trim", (1, 1, 1.46)),
+    ]
+    for i in range(4):
+        a = math.tau * i / 4 + math.pi / 4
+        points = [(0.7 + r * math.cos(a), r * math.sin(a), z) for r, z in ((0.148, 1.905), (0.155, 2.19))]
+        lamp.append(K.tube("lp_rib", points, [0.013, 0.016], "lamp_trim", sides=5))
+    for o in accents + lamp:
+        K.paint(o, ground=0.0)
+    for o in lamp:
+        K.paint_wind(o, value=0.15)
+    parts += accents + lamp
     return parts
 
 

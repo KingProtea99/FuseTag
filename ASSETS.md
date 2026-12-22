@@ -4,6 +4,11 @@ Everything under `assets/` and `art/` is made for this game from code:
 
 | Files | Made by |
 |---|---|
+| `assets/models/characters/capsule/*.glb` | `blender -b -P art/blender/make_capsule_character.py` builds the shared parts, head props and torso outfits. Match each prop and outfit to its row in `assets/tables/sets.table`. |
+| `assets/ui/portraits/*_survivor.png` | Run `ROLES=survivor blender -b -P art/blender/render_capsule_portraits.py` after rebuilding the capsule parts. |
+| `assets/models/characters/monster/*.glb`, `assets/ui/portraits/*_tagger.png` | `ROLES=tagger blender -b -P art/blender/make_monsters.py -P art/blender/render_capsule_portraits.py` |
+| Moonmire lanterns | `blender -b --factory-startup -P art/swamp/make_swamp_pack.py -- prop_lantern_post landmark_hollow landmark_dock landmark_glasswake --no-render` rebuilds the standalone lamp and three landmarks with built-in lamps. |
+| Academy oak, pine and bush in `assets/models/props/` | `blender -b --factory-startup -P art/blender/make_map_props.py -- --plants-only` rebuilds just the three vertex-colored plants. |
 | `assets/models/**/*.glb` | `art/blender/make_models.py` in Blender 5.2 (`blender -b -P art/blender/make_models.py`); the `.blend` files next to it are its output, editable by hand |
 | `assets/sounds/*.wav` | `art/sounds/make_sounds.py`; swamp ambience `amb_*.wav` by `art/sounds/make_swamp_ambience.py` (Python standard library, fixed seed); chase music `music_bass/drums/lead.wav` by `art/sounds/make_music_sf.py` (fluidsynth + FluidR3_GM SoundFont + python-mido, fixed seed) |
 | `assets/ui/icons/perk_*.png` | `art/ui/make_perk_icons.py` (Python standard library; `--sheet` writes the review sheet `art/ui/perk_icons_sheet.png`) |

@@ -74,6 +74,7 @@ MEALKIT_STRUCT(CharacterSet) {
     MEALKIT_VIEW_FIELD(std::string, survivorModel, "", "생존자 폼 모델 (화면만, 비우면 view.tuning의 pawnModel)");
     MEALKIT_VIEW_FIELD(std::string, taggerModel, "", "술래 폼 모델 (화면만, 비우면 view.tuning의 pawnModel)");
     MEALKIT_VIEW_FIELD(mealkit::Vec3, survivorScale, (mealkit::Vec3{1.0f, 1.0f, 1.0f}), "생존자 폼 크기 배율 (화면만)");
+    MEALKIT_VIEW_FIELD(std::string, outfit, "", "생존자 몸통에 부착하는 의상 모델");
     MEALKIT_VIEW_FIELD(std::string, prop, "", "캡슐 캐릭터 머리 위 세트 소품 (화면만: models/characters/capsule/prop_*.glb)");
     MEALKIT_VIEW_FIELD(std::string, monster, "", "술래 괴물 모습 부품 앞부분 (화면만: <이것>_body/head/hand/foot.glb, art/blender/make_monsters.py)");
 };

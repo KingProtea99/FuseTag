@@ -103,6 +103,7 @@ def render(form, role, color, prop):
             load(prop + "_" + part, at_, None, s, MONSTERS)
     else:
         load("body", (0, body_y, 0), body, s)
+        load("outfit_" + prop, (0, body_y, 0), None, s)
         load("head", (0, head_y, 0), head_tint, s)
         load("prop_" + prop, (0, head_y, 0), head_tint, s)
         load("hand", (0.5 * s, 0.75 * s, 0.12), hand, s)
@@ -110,10 +111,15 @@ def render(form, role, color, prop):
 
     scene = bpy.context.scene
     cam_d = bpy.data.cameras.new("cam")
-    cam_d.lens = 95
+    # Frame the two tall hats separately so their tips clear the card edge.
+    tall_hat = prop == ("book" if tagger else "flame")
+    cam_d.lens = 82 if tall_hat else (106 if tagger else 95)
     cam = bpy.data.objects.new("cam", cam_d)
     scene.collection.objects.link(cam)
-    target = Vector((0, 0, (head_y - 0.2)))  # Blender z = engine y
+    framing = -0.15
+    if tall_hat:
+        framing = -0.095 if tagger else 0.01
+    target = Vector((0, 0, head_y + framing))
     cam.location = target + Vector((1.15, 3.4, 0.35)) * s * (1.25 if tagger else 1.0)  # monsters have tall hats and horns  # three quarters from the front (+y in Blender = engine +z, the face)
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
