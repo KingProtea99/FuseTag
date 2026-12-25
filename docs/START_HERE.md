@@ -35,7 +35,7 @@
 | 문서 | 무엇 |
 |---|---|
 | `MealKit/docs/ROADMAP.md`, `DECISIONS.md` | 엔진 남은 일과 결정 기록 |
-| `notes/ENGINE_PROPOSALS_FROM_FUSETAG_2026-12-10.md` | 엔진 제안 P1~P12 (P1~P4·P6·P7 구현됨, P5 일부, P8·P9·P12 미구현) |
+| `notes/archive/ENGINE_PROPOSALS_FROM_FUSETAG_2026-12-10.md` | 엔진 제안 P1~P12 (P1~P4·P6·P7 구현됨, 나머지는 엔진 ROADMAP으로 옮김) |
 
 ### 겹치는 것 정리
 
