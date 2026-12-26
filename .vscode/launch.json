@@ -7,7 +7,7 @@
             "name": "Editor (debug game code)",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/../../MealKit/build/windows/Editor/bin/MealKitEditor.exe",
+            "program": "${workspaceFolder}/../../MealKit/build/windows/Editor/bin/MkEditor.exe",
             "args": ["--project", "${workspaceFolder}"],
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",

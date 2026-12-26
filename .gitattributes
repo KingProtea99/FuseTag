@@ -15,7 +15,7 @@
 *.project text
 
 # Big binary assets go through Git LFS (2026-12-15): the repository stays small, and a binary file nobody can merge is locked while someone
-# edits it (MealKit Manager: a project's [...] menu > Locks) instead of being merged. Every PC needs git-lfs (Git for Windows includes it;
+# edits it (MkManager: a project's [...] menu > Locks) instead of being merged. Every PC needs git-lfs (Git for Windows includes it;
 # the Manager checks it). Files committed before this rule stay in older commits as plain blobs (no history rewrite).
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
